@@ -1,6 +1,8 @@
 import {
   Egg,
   LayoutDashboard,
+  LoaderCircle,
+  LogOut,
   Server,
   Settings,
   Users,
@@ -14,6 +16,8 @@ interface SidebarProps {
   user: User
   page: Page
   onNavigate: (page: Page) => void
+  onLogout: () => Promise<void>
+  loggingOut: boolean
 }
 
 export function Brand() {
@@ -42,7 +46,7 @@ const NAV: NavItem[] = [
   { page: 'settings', label: 'Settings', icon: Settings },
 ]
 
-export default function Sidebar({ user, page, onNavigate }: SidebarProps) {
+export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut }: SidebarProps) {
   const items = NAV.filter((item) => !item.adminOnly || user.role === 'admin')
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-white/10 px-4 py-5 lg:flex">
@@ -92,7 +96,22 @@ export default function Sidebar({ user, page, onNavigate }: SidebarProps) {
         })}
       </nav>
 
-      <p className="mt-auto px-2 font-mono text-[11px] text-[#71717a]">gorvix · tahap 5</p>
+      <div className="mt-auto border-t border-white/10 pt-3">
+        <button
+          type="button"
+          onClick={onLogout}
+          disabled={loggingOut}
+          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {loggingOut ? (
+            <LoaderCircle size={17} strokeWidth={1.75} className="animate-spin" />
+          ) : (
+            <LogOut size={17} strokeWidth={1.75} />
+          )}
+          Keluar
+        </button>
+        <p className="mt-2 px-2 font-mono text-[11px] text-[#71717a]">gorvix · tahap 5</p>
+      </div>
     </aside>
   )
 }

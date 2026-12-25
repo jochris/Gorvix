@@ -104,7 +104,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
 
   return (
     <div className="flex min-h-dvh w-full max-w-full overflow-x-clip">
-      <Sidebar user={user} page={page} onNavigate={onNavigate} />
+      <Sidebar user={user} page={page} onNavigate={onNavigate} onLogout={handleLogout} loggingOut={loggingOut} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex min-w-0 items-center gap-3 border-b border-white/10 bg-[#0a0a0a]/90 px-4 py-3 backdrop-blur sm:px-6 sm:py-3.5 lg:px-8">
@@ -133,20 +133,6 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
             >
               {user.email.charAt(0)}
             </span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={loggingOut}
-              aria-label="Keluar"
-              className="flex shrink-0 items-center gap-1.5 rounded-full border border-white px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:px-3.5"
-            >
-              {loggingOut ? (
-                <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
-              ) : (
-                <LogOut size={15} strokeWidth={1.75} />
-              )}
-              <span className="hidden min-[360px]:inline">Keluar</span>
-            </button>
           </div>
         </header>
 
