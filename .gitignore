@@ -1,0 +1,9 @@
+data/
+*.db
+*.db-shm
+*.db-wal
+node_modules/
+web/dist/
+.env
+.env.*
+!.env.example

@@ -1,0 +1,141 @@
+export interface User {
+  id?: string | number
+  email: string
+  name?: string
+  role?: string
+}
+
+export class ApiError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+type JsonRecord = Record<string, unknown>
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function readErrorMessage(data: unknown, fallback: string): string {
+  if (isRecord(data)) {
+    for (const key of ['error', 'message', 'detail']) {
+      const value = data[key]
+      if (typeof value === 'string' && value.trim()) return value
+      if (isRecord(value) && typeof value.message === 'string' && value.message.trim()) {
+        return value.message
+      }
+    }
+  }
+  return fallback
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(path, {
+      ...init,
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...init?.headers,
+      },
+    })
+  } catch {
+    throw new ApiError('Tidak bisa terhubung ke server. Coba lagi sebentar.', 0)
+  }
+
+  const text = await response.text()
+  let data: unknown = null
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = null
+    }
+  }
+
+  if (!response.ok) {
+    const fallback =
+      response.status === 401
+        ? 'Email atau password salah.'
+        : 'Terjadi kesalahan. Coba lagi sebentar.'
+    throw new ApiError(readErrorMessage(data, fallback), response.status)
+  }
+
+  return data as T
+}
+
+/** Terima beberapa bentuk respons umum: { user }, { data: { user } }, atau user langsung. */
+function parseUser(data: unknown): User | null {
+  if (!isRecord(data)) return null
+
+  const candidates: unknown[] = [data.user, data]
+  if (isRecord(data.data)) {
+    candidates.unshift(data.data.user, data.data)
+  }
+
+  for (const candidate of candidates) {
+    if (isRecord(candidate) && typeof candidate.email === 'string' && candidate.email) {
+      return {
+        id:
+          typeof candidate.id === 'string' || typeof candidate.id === 'number'
+            ? candidate.id
+            : undefined,
+        email: candidate.email,
+        name: typeof candidate.name === 'string' ? candidate.name : undefined,
+        role: typeof candidate.role === 'string' ? candidate.role : undefined,
+      }
+    }
+  }
+  return null
+}
+
+export async function fetchMe(): Promise<User | null> {
+  try {
+    const data = await request<unknown>('/api/auth/me')
+    return parseUser(data)
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+      return null
+    }
+    throw error
+  }
+}
+
+export async function login(email: string, password: string): Promise<User | null> {
+  const data = await request<unknown>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  })
+  return parseUser(data)
+}
+
+export async function logout(): Promise<void> {
+  await request<unknown>('/api/auth/logout', { method: 'POST' })
+}
+
+/** Jumlah egg dari GET /api/eggs; null bila endpoint belum siap / bentuknya tidak dikenal. */
+export async function fetchEggCount(): Promise<number | null> {
+  try {
+    const data = await request<unknown>('/api/eggs')
+    if (Array.isArray(data)) return data.length
+    if (isRecord(data)) {
+      for (const key of ['eggs', 'data', 'items']) {
+        const value = data[key]
+        if (Array.isArray(value)) return value.length
+        if (isRecord(value) && Array.isArray(value.eggs)) return value.eggs.length
+      }
+      if (typeof data.count === 'number') return data.count
+      if (typeof data.total === 'number') return data.total
+    }
+    return null
+  } catch {
+    return null
+  }
+}
