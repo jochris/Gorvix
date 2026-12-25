@@ -3,11 +3,13 @@ import {
   LayoutDashboard,
   LoaderCircle,
   LogOut,
+  Menu,
   Server,
   Settings,
   Users,
+  X,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { User } from '../lib/api'
 import Sidebar, { Brand, type Page } from './Sidebar'
 
@@ -22,6 +24,7 @@ interface LayoutProps {
 
 export default function Layout({ user, page, title, onNavigate, onLogout, children }: LayoutProps) {
   const [loggingOut, setLoggingOut] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   async function handleLogout() {
     if (loggingOut) return
@@ -30,19 +33,44 @@ export default function Layout({ user, page, title, onNavigate, onLogout, childr
       await onLogout()
     } finally {
       setLoggingOut(false)
+      setMenuOpen(false)
     }
   }
 
+  useEffect(() => {
+    if (!menuOpen) return
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [menuOpen])
+
   const isAdmin = user.role === 'admin'
+  const menuActive = menuOpen || page === 'users' || page === 'settings'
+
   const dock = [
-    { target: 'dashboard' as Page, label: 'Dashboard', icon: LayoutDashboard, disabled: false },
-    { target: 'servers' as Page, label: 'Servers', icon: Server, disabled: false },
+    { target: 'dashboard' as Page, label: 'Dashboard', icon: LayoutDashboard, active: page === 'dashboard' },
+    { target: 'servers' as Page, label: 'Servers', icon: Server, active: page === 'servers' },
+  ]
+
+  const sheetItems = [
     ...(isAdmin
       ? [{ target: 'users' as Page, label: 'Users', icon: Users, disabled: false }]
       : []),
     { target: null, label: 'Eggs', icon: Egg, disabled: true },
     { target: 'settings' as Page, label: 'Settings', icon: Settings, disabled: false },
   ]
+
+  function navigate(target: Page) {
+    setMenuOpen(false)
+    onNavigate(target)
+  }
 
   return (
     <div className="flex min-h-dvh w-full max-w-full overflow-x-clip">
@@ -91,30 +119,121 @@ export default function Layout({ user, page, title, onNavigate, onLogout, childr
         aria-label="Utama"
         className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-stretch gap-1 rounded-full border border-white/10 bg-[#0a0a0a]/90 p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:hidden"
       >
-        {dock.map(({ target, label, icon: Icon, disabled }) => {
-          const active = target !== null && page === target
-          return (
-            <button
-              key={label}
-              type="button"
-              disabled={disabled}
-              title={disabled ? 'Segera hadir' : undefined}
-              aria-current={active ? 'page' : undefined}
-              onClick={() => target && onNavigate(target)}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-0.5 py-1.5 text-[11px] font-medium leading-tight tracking-tight transition-colors ${
-                active
-                  ? 'bg-white/10 text-[#ededed]'
-                  : disabled
-                    ? 'cursor-not-allowed text-[#52525b]'
-                    : 'text-[#a1a1aa] hover:text-[#ededed]'
-              }`}
-            >
-              <Icon size={19} strokeWidth={1.75} />
-              <span className="max-w-full truncate">{label}</span>
-            </button>
-          )
-        })}
+        {dock.map(({ target, label, icon: Icon, active }) => (
+          <button
+            key={label}
+            type="button"
+            aria-current={active ? 'page' : undefined}
+            onClick={() => navigate(target)}
+            className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-0.5 py-1.5 text-[11px] font-medium leading-tight tracking-tight transition-colors ${
+              active ? 'bg-white/10 text-[#ededed]' : 'text-[#a1a1aa] hover:text-[#ededed]'
+            }`}
+          >
+            <Icon size={19} strokeWidth={1.75} />
+            <span className="max-w-full truncate">{label}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          aria-current={menuActive && !menuOpen ? 'page' : undefined}
+          onClick={() => setMenuOpen(true)}
+          className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-0.5 py-1.5 text-[11px] font-medium leading-tight tracking-tight transition-colors ${
+            menuActive ? 'bg-white/10 text-[#ededed]' : 'text-[#a1a1aa] hover:text-[#ededed]'
+          }`}
+        >
+          <Menu size={19} strokeWidth={1.75} />
+          <span className="max-w-full truncate">Menu</span>
+        </button>
       </nav>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <button
+            type="button"
+            aria-label="Tutup menu"
+            onClick={() => setMenuOpen(false)}
+            className="sheet-backdrop absolute inset-0 h-full w-full cursor-default bg-black/60 backdrop-blur-[2px]"
+          />
+          <div className="sheet-panel absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-t border-white/10 bg-[#0a0a0a] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-14px_36px_rgba(0,0,0,0.45)]">
+            <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-white/20" />
+
+            <div className="mt-3 flex min-w-0 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[13px] font-medium uppercase text-[#ededed]"
+              >
+                {user.email.charAt(0)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-mono text-[13px] text-[#ededed]">{user.email}</p>
+                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
+                  {isAdmin ? 'Admin' : 'User'}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Tutup menu"
+                onClick={() => setMenuOpen(false)}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+              >
+                <X size={17} strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <p className="mt-5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
+              Menu
+            </p>
+            <nav aria-label="Semua halaman" className="mt-2 flex flex-col gap-0.5">
+              {sheetItems.map(({ target, label, icon: Icon, disabled }) => {
+                const active = target !== null && page === target
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    disabled={disabled}
+                    title={disabled ? 'Segera hadir' : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => target && navigate(target)}
+                    className={`flex min-w-0 items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm transition-colors ${
+                      active
+                        ? 'bg-white/10 text-[#ededed]'
+                        : disabled
+                          ? 'cursor-not-allowed text-[#52525b]'
+                          : 'text-[#a1a1aa] hover:bg-white/5 hover:text-[#ededed]'
+                    }`}
+                  >
+                    <Icon size={18} strokeWidth={1.75} className="shrink-0" />
+                    <span className="min-w-0 flex-1 truncate">{label}</span>
+                    {disabled && (
+                      <span className="shrink-0 rounded-full border border-white/10 px-1.5 py-px text-[10px] leading-4 text-[#71717a]">
+                        Segera hadir
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </nav>
+
+            <div className="my-3 border-t border-white/10" />
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="flex w-full min-w-0 items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loggingOut ? (
+                <LoaderCircle size={18} strokeWidth={1.75} className="shrink-0 animate-spin" />
+              ) : (
+                <LogOut size={18} strokeWidth={1.75} className="shrink-0" />
+              )}
+              <span className="min-w-0 flex-1 truncate">Keluar</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
