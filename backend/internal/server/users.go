@@ -137,6 +137,8 @@ func (s *Server) createUser(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat user"})
 	}
+	s.logActivity(currentUser(c), actUserCreate,
+		"user "+created.Email+" dibuat (role "+created.Role+")")
 	return c.JSON(http.StatusCreated, map[string]any{"user": s.userView(created)})
 }
 
@@ -229,6 +231,8 @@ func (s *Server) patchUser(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat user"})
 	}
+	s.logActivity(currentUser(c), actUserUpdate,
+		"user "+updated.Email+" diubah (role "+updated.Role+")")
 	return c.JSON(http.StatusOK, map[string]any{"user": s.userView(updated)})
 }
 
@@ -260,6 +264,8 @@ func (s *Server) resetUserPassword(c echo.Context) error {
 	if err := s.db.DeleteUserSessions(target.ID, ""); err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal menghapus session user"})
 	}
+	s.logActivity(currentUser(c), actUserPasswordReset,
+		"password user "+target.Email+" direset")
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }
 
@@ -293,6 +299,8 @@ func (s *Server) deleteUser(c echo.Context) error {
 	if err := s.db.DeleteUser(target.ID); err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal menghapus user"})
 	}
+	s.logActivity(currentUser(c), actUserDelete,
+		"user "+target.Email+" dihapus")
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }
 

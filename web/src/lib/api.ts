@@ -351,6 +351,47 @@ export async function deleteServer(id: string): Promise<void> {
   await request<unknown>(`/api/servers/${id}`, { method: 'DELETE' })
 }
 
+/**
+ * Duplikat server (owner/admin saja, subuser ditolak backend).
+ * Nama kosong = backend yang menentukan nama salinannya.
+ * Balikan null bila respons 201 tidak memuat data server yang terbaca.
+ */
+export async function cloneServer(id: string, name?: string): Promise<GorvixServer | null> {
+  const trimmed = name?.trim()
+  const data = await request<unknown>(`/api/servers/${id}/clone`, {
+    method: 'POST',
+    body: JSON.stringify(trimmed ? { name: trimmed } : {}),
+  })
+  if (isRecord(data) && isRecord(data.server) && typeof data.server.id === 'string') {
+    return data.server as unknown as GorvixServer
+  }
+  if (isRecord(data) && typeof data.id === 'string') {
+    return data as unknown as GorvixServer
+  }
+  return null
+}
+
+/** Boleh duplikat: owner/admin. Respons lama tanpa access_role dianggap owner. */
+export function serverCanClone(server: GorvixServer): boolean {
+  return server.access_role !== 'subuser'
+}
+
+// --- Activity --------------------------------------------------------------
+
+export interface ActivityEntry {
+  id: number | string
+  email: string
+  action: string
+  detail: string
+  created_at: string
+}
+
+/** Admin dapat semua aktivitas, user biasa cuma miliknya sendiri. */
+export async function fetchActivity(limit = 100): Promise<ActivityEntry[]> {
+  const data = await request<{ activity: ActivityEntry[] }>(`/api/activity?limit=${limit}`)
+  return data.activity ?? []
+}
+
 export async function serverAction(
   id: string,
   action: 'start' | 'stop' | 'restart',

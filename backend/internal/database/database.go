@@ -83,7 +83,7 @@ func Open(path string) (*DB, error) {
 func (db *DB) Close() error { return db.sql.Close() }
 
 // Migrate creates the users, sessions, servers, schedules, api_keys,
-// subusers, server_databases, and custom_eggs tables if needed, adds columns introduced by later stages to older
+// subusers, server_databases, custom_eggs, and activity tables if needed, adds columns introduced by later stages to older
 // databases, and assigns ownerless legacy servers to the first admin
 // (or the first user).
 func (db *DB) Migrate() error {
@@ -178,6 +178,19 @@ func (db *DB) Migrate() error {
 			created_at TEXT NOT NULL,
 			last_used_at TEXT
 		)`,
+		// Tahap 8: activity log. Email is a snapshot and there is no
+		// foreign key, so history survives account deletion. Pruned
+		// to the newest 1000 rows on insert (see activity.go).
+		`CREATE TABLE IF NOT EXISTS activity (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER NOT NULL DEFAULT 0,
+			email TEXT NOT NULL DEFAULT '',
+			action TEXT NOT NULL,
+			detail TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_activity_user
+			ON activity (user_id, id DESC)`,
 	}
 	for _, stmt := range stmts {
 		if _, err := db.sql.Exec(stmt); err != nil {

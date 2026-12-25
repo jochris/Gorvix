@@ -6,7 +6,18 @@ Android lokal.
 
 Dua mode runtime: mode Docker untuk server normal, dan mode proses
 langsung tanpa Docker untuk perangkat kecil (Android, laptop, VPS kentang).
-Tahap 7 sudah jalan (backend 0.7.0): subuser per server (owner/admin
+Tahap 8 sudah jalan (backend 0.8.0): frontend ter-embed ke binary
+backend, jadi panel jalan satu file satu port (API di `/api/*`, selain
+itu UI-nya, fallback SPA), install satu perintah lewat `install.sh`
+(download binary rilis GitHub, verifikasi checksum, password admin
+acak tampil sekali, systemd service kalau tersedia atau nohup buat
+Android/Termux/proot; aman dijalankan ulang buat upgrade), clone
+server (owner/admin, salin config + isi folder kecuali `.gorvix.log`,
+port baru, kena kuota owner), dan activity log (login, server
+create/delete/start/stop/restart/clone, backup, kelola user/subuser,
+API key; admin lihat semua, user cuma miliknya, 1000 terakhir
+disimpan, password/key tidak pernah dicatat). Dari tahap 7: subuser
+per server (owner/admin
 bisa kasih akses ke user terdaftar lain dengan permission per fitur —
 console.view, console.command, power.start/stop/restart, files.read,
 files.write, backup, schedule, database; subuser tanpa permission
@@ -41,17 +52,55 @@ dimatikan kalau lewat limit), limit CPU di bawah 100% menurunkan prioritas
 proses via nice. Mode Docker dapat limit beneran dari --memory/--cpus,
 dan kalau Docker tidak ada di host, panel menandainya tidak tersedia.
 
+## Install (satu perintah)
+
+Di Linux amd64/arm64, termasuk VPS kecil, laptop, dan Android
+(Termux/proot):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jochris/Gorvix/main/install.sh | sh
+```
+
+Script-nya download binary rilis terbaru dari GitHub (frontend sudah
+ter-embed, satu port di `http://localhost:8080`), verifikasi checksum,
+siapkan folder install (`/opt/gorvix` bila root, selain itu
+`~/gorvix`) beserta `data/` dan egg `images/`, generate password
+admin acak yang tampil sekali, lalu jalanin sebagai systemd service
+kalau systemd beneran jalan, atau nohup + pidfile di
+Android/Termux/proot. Kalau download gagal tapi Go + git ada, dia
+build dari source. Jalankan ulang perintah yang sama buat upgrade:
+data dan password lama tidak ditimpa.
+
+Yang bisa diatur lewat env sebelum perintah di atas:
+`GORVIX_INSTALL_DIR`, `GORVIX_VERSION` (mis. `v0.8.0`),
+`GORVIX_ADDR`, `GORVIX_ADMIN_EMAIL`, `GORVIX_ADMIN_PASSWORD`.
+
 ## Struktur
 
 ```
 gorvix/
-├── backend/    Go + Echo + SQLite
+├── backend/    Go + Echo + SQLite (frontend ter-embed di internal/webui)
 ├── web/        React + Vite + TypeScript + Tailwind
 ├── images/     egg images (base, python, nodejs, java, go)
+├── install.sh  installer satu perintah
+├── Makefile    make build = frontend + embed + binary ./gorvix
 └── data/       database lokal (tidak masuk git)
 ```
 
-## Jalanin backend
+## Build dari source
+
+```sh
+make build   # npm build frontend, salin ke embed, compile ./gorvix
+./gorvix     # satu port, default http://localhost:8080
+```
+
+Binary hasil build membaca env yang sama kayak backend di bawah;
+tanpa env, path default-nya relatif ke folder `backend/` (mode dev),
+jadi buat jalanin binary standalone atur `GORVIX_DB`,
+`GORVIX_DATA_DIR`, dan `GORVIX_IMAGES_DIR` (atau pakai `install.sh`
+yang sudah ngurusin itu).
+
+## Jalanin backend (dev)
 
 ```sh
 cd backend
@@ -74,7 +123,7 @@ Env yang bisa diatur:
 Admin pertama dibuat otomatis saat database masih kosong. Default password
 di atas cuma buat development lokal, ganti lewat env sebelum dipakai beneran.
 
-## Jalanin frontend
+## Jalanin frontend (dev)
 
 ```sh
 cd web
@@ -82,7 +131,9 @@ npm install
 npm run dev
 ```
 
-Frontend jalan di `http://localhost:5173` dan proxy `/api` ke backend.
+Frontend dev jalan di `http://localhost:5173` dan proxy `/api` ke
+backend. Buat pemakaian beneran tidak perlu ini: frontend sudah
+ter-embed di binary backend.
 
 Login pakai admin di atas, atau yang kamu set lewat env.
 
@@ -113,3 +164,6 @@ langsung tidak bisa dipakai lagi.
 6. Backup, schedule, API key, dokumentasi. Selesai.
 7. Subuser + permission, database SQLite per server, egg custom
    (import/export). Selesai.
+8. Frontend ter-embed satu binary satu port, install satu perintah
+   (binary rilis + systemd/nohup), clone server, activity log.
+   Selesai.

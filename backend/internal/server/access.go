@@ -271,6 +271,8 @@ func (s *Server) createSubuserHandler(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal menambah subuser"})
 	}
+	s.logActivity(currentUser(c), actSubuserAdd,
+		fmt.Sprintf("%s ditambah jadi subuser server %q", target.Email, srv.Name))
 	return c.JSON(http.StatusCreated, map[string]any{"subuser": viewSubuser(sub)})
 }
 
@@ -314,10 +316,17 @@ func (s *Server) deleteSubuserHandler(c echo.Context) error {
 	if err != nil || userID <= 0 {
 		return c.JSON(http.StatusNotFound, map[string]string{"error": "subuser tidak ditemukan"})
 	}
+	// Snapshot the email for the activity detail before the row goes.
+	removedEmail := ""
+	if sub, err := s.db.GetSubuser(srv.ID, userID); err == nil {
+		removedEmail = sub.Email
+	}
 	if err := s.db.DeleteSubuser(srv.ID, userID); errors.Is(err, database.ErrNotFound) {
 		return c.JSON(http.StatusNotFound, map[string]string{"error": "subuser tidak ditemukan"})
 	} else if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal menghapus subuser"})
 	}
+	s.logActivity(currentUser(c), actSubuserRemove,
+		fmt.Sprintf("%s dihapus dari subuser server %q", removedEmail, srv.Name))
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }

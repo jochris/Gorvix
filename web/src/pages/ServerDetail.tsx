@@ -1,6 +1,7 @@
-import { ArrowLeft, LoaderCircle, Play, RotateCcw, Square, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, LoaderCircle, Play, RotateCcw, Square, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import BackupManager from '../components/BackupManager'
+import CloneServerButton from '../components/CloneServerButton'
 import Console from '../components/Console'
 import DatabaseManager from '../components/DatabaseManager'
 import FileManager from '../components/FileManager'
@@ -14,6 +15,7 @@ import {
   deleteServer,
   fetchServer,
   serverAction,
+  serverCanClone,
   serverHasPermission,
   type GorvixServer,
   type User,
@@ -28,6 +30,8 @@ interface ServerDetailProps {
   onNavigate: (page: Page) => void
   onLogout: () => Promise<void>
   onBack: () => void
+  /** Pindah ke detail server lain (hasil duplikat). */
+  onOpenServer?: (id: string) => void
 }
 
 export default function ServerDetail({
@@ -37,10 +41,12 @@ export default function ServerDetail({
   onNavigate,
   onLogout,
   onBack,
+  onOpenServer,
 }: ServerDetailProps) {
   const [server, setServer] = useState<GorvixServer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [tab, setTab] = useState<ServerTab>(initialTab)
   const tabBarRef = useRef<HTMLDivElement>(null)
 
@@ -140,6 +146,19 @@ export default function ServerDetail({
     }
   }
 
+  function handleCloned(cloned: GorvixServer | null) {
+    setError(null)
+    if (cloned?.id && onOpenServer) {
+      onOpenServer(cloned.id)
+      return
+    }
+    setNotice(
+      cloned?.name
+        ? `Server berhasil diduplikat sebagai "${cloned.name}".`
+        : 'Server berhasil diduplikat. Salinannya ada di daftar server.',
+    )
+  }
+
   const running = server?.status === 'running'
 
   return (
@@ -156,6 +175,13 @@ export default function ServerDetail({
       {error && (
         <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
           {error}
+        </p>
+      )}
+
+      {notice && (
+        <p className="mt-4 flex items-center gap-2 text-sm text-[#ededed]">
+          <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
+          <span className="min-w-0 break-words">{notice}</span>
         </p>
       )}
 
@@ -232,6 +258,14 @@ export default function ServerDetail({
                 )}
                 Stop
               </button>
+              )}
+              {serverCanClone(server) && (
+              <CloneServerButton
+                server={server}
+                disabled={busy !== null}
+                onCloned={handleCloned}
+                className="flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40"
+              />
               )}
               {server.access_role !== 'subuser' && (
               <button

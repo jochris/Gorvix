@@ -558,6 +558,8 @@ func (s *Server) createBackupHandler(c echo.Context) error {
 	if err != nil {
 		return backupError(c, err)
 	}
+	s.logActivity(currentUser(c), actBackupCreate,
+		fmt.Sprintf("backup %s dibuat untuk server %q", backup.Name, srv.Name))
 	return c.JSON(http.StatusCreated, map[string]any{"backup": backup})
 }
 
@@ -587,6 +589,8 @@ func (s *Server) restoreBackupHandler(c echo.Context) error {
 	if err := s.restoreBackup(srv, c.Param("name")); err != nil {
 		return backupError(c, err)
 	}
+	s.logActivity(currentUser(c), actBackupRestore,
+		fmt.Sprintf("backup %s di-restore ke server %q", c.Param("name"), srv.Name))
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }
 

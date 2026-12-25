@@ -22,7 +22,17 @@ go run ./cmd/gorvix
 | `GORVIX_IMAGES_DIR` | `../images` | Egg images dir, relative to `backend/` |
 | `GORVIX_DATA_DIR` | `../data` | Data dir; server workdirs under `data/servers/<id>`, backups under `data/backups/<id>`, databases under `data/databases/<id>` |
 
-## Endpoints (tahap 7, backend 0.7.0)
+## Endpoints (tahap 8, backend 0.8.0)
+
+Everything outside `/api` serves the embedded frontend build
+(`internal/webui`, `go:embed`): static files from `web/dist` copied in
+at build time (`make build` in the repo root, or the release
+workflow), SPA fallback to `index.html`, hashed `assets/` cached
+forever, `index.html` revalidated. Unknown `/api/*` paths stay JSON
+404s and a missing `assets/` file is a plain 404. The repo only
+carries a placeholder `index.html` under `internal/webui/dist/` so
+`go build` works without a frontend build; the rest of that folder is
+gitignored. One binary, one port.
 
 - `GET /api/health` → `{status, version}`
 - `POST /api/auth/login` `{email, password}` → sets `gorvix_session` cookie (httpOnly, SameSite=Lax, 7 days), returns `{user}`
@@ -83,6 +93,8 @@ still answers 404.
 - `POST /api/servers/:id/databases` `{name}` → 201 `{database}`; creates a valid empty SQLite file at `data/databases/<server-id>/<name>.db`. Name must match `^[A-Za-z0-9_-]{1,64}$` (400), duplicate name or a sixth database (max 5 per server) is 409
 - `GET /api/servers/:id/databases/:dbId/download` → the `.db` file as an attachment; unknown id 404
 - `DELETE /api/servers/:id/databases/:dbId` → `{status: "ok"}`, deletes row and file; unknown id 404
+- `POST /api/servers/:id/clone` `{name?}` → 201 `{server}`; owner/admin only (subuser 403, stranger 404). Copies egg, runtime mode, startup command, env, and limits, plus the workdir contents except the root `.gorvix.log` (symlinks and special files are skipped, never followed). The clone keeps the original owner (even when an admin clones), counts against the owner's quota exactly like a create (403 over quota), gets a fresh auto-allocated port, starts `stopped`, and defaults to the name `"<name> salinan"`. Subusers, backups, schedules, and databases are not copied
+- `GET /api/activity?limit=` → `{activity: [{id, user_id, email, action, detail, created_at}]}` newest first; admins see everyone's rows, regular users only their own. `limit` defaults to 100, caps at 200, and an invalid/non-positive value falls back to the default. Recorded actions: `auth.login`, `server.create|delete|start|stop|restart|clone`, `backup.create|restore`, `user.create|update|delete`, `user.password.reset`, `subuser.add|remove`, `api.key.create|revoke`. Email is a snapshot (history survives account deletion), detail never contains passwords or API keys, and the table is pruned to the newest 1000 rows on insert. Schedule-triggered power/backup runs have no acting user and are not recorded
 
 ### Subusers and permissions
 
@@ -141,8 +153,9 @@ schedule on a stopped server records an error instead of queueing.
 
 Older databases migrate in place on open: missing quota/`user_id` columns
 are added (checked via `PRAGMA table_info`), the tahap 6 `schedules` and
-`api_keys` tables and the tahap 7 `subusers`, `server_databases`, and
-`custom_eggs` tables are created if absent, and legacy ownerless servers
+`api_keys` tables, the tahap 7 `subusers`, `server_databases`, and
+`custom_eggs` tables, and the tahap 8 `activity` table are created if
+absent, and legacy ownerless servers
 are assigned to the first admin (smallest id), or the first user when
 there is no admin.
 

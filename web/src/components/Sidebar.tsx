@@ -93,7 +93,7 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut }
           )}
           Keluar
         </button>
-        <p className="mt-2 px-2 font-mono text-[11px] text-[#71717a]">gorvix · tahap 7</p>
+        <p className="mt-2 px-2 font-mono text-[11px] text-[#71717a]">gorvix · tahap 8</p>
       </div>
     </aside>
   )

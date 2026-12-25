@@ -18,7 +18,7 @@ import (
 )
 
 // Version is the backend version reported by GET /api/health.
-const Version = "0.7.0"
+const Version = "0.8.0"
 
 const userContextKey = "gorvix_user"
 
@@ -128,6 +128,13 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.POST("/servers/:id/databases", s.createServerDatabaseHandler, s.requireAuth)
 	api.GET("/servers/:id/databases/:dbId/download", s.downloadServerDatabaseHandler, s.requireAuth)
 	api.DELETE("/servers/:id/databases/:dbId", s.deleteServerDatabaseHandler, s.requireAuth)
+	api.POST("/servers/:id/clone", s.cloneServerHandler, s.requireAuth)
+	api.GET("/activity", s.listActivityHandler, s.requireAuth)
+	// Everything outside /api is the embedded frontend (SPA fallback
+	// included); one binary, one port. Registered last so API routes
+	// win, and serveWebUI still answers unknown /api paths as JSON.
+	s.echo.GET("/*", s.serveWebUI)
+	s.echo.HEAD("/*", s.serveWebUI)
 	return s
 }
 
@@ -182,6 +189,7 @@ func (s *Server) login(c echo.Context) error {
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	})
+	s.logActivity(user, actLogin, "login sebagai "+user.Email)
 	return c.JSON(http.StatusOK, map[string]any{"user": user})
 }
 

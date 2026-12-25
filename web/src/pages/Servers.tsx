@@ -1,5 +1,6 @@
-import { LoaderCircle, Plus, Server, X } from 'lucide-react'
+import { Check, LoaderCircle, Plus, Server, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
+import CloneServerButton from '../components/CloneServerButton'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
 import { INPUT_CLASS, LABEL_CLASS, StatusDot, statusLabel } from '../components/ui'
@@ -10,6 +11,7 @@ import {
   fetchRuntime,
   fetchServers,
   fetchUsers,
+  serverCanClone,
   type AdminUser,
   type Egg,
   type GorvixServer,
@@ -30,6 +32,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   const [eggs, setEggs] = useState<Egg[]>([])
   const [runtime, setRuntime] = useState<RuntimeInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [filesHint, setFilesHint] = useState(
     () => window.sessionStorage.getItem('gorvix:filesHint') === '1',
@@ -85,6 +88,21 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
     }
   }, [])
 
+  async function handleCloned(cloned: GorvixServer | null) {
+    setError(null)
+    if (cloned?.id) {
+      onOpenServer(cloned.id)
+      return
+    }
+    // Respons tidak memuat salinannya: refresh daftar saja.
+    setNotice('Server berhasil diduplikat.')
+    try {
+      setServers(await fetchServers())
+    } catch {
+      // Polling 3 detik bakal menyusul refresh-nya.
+    }
+  }
+
   return (
     <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout}>
       {filesHint && (
@@ -131,6 +149,12 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           {error}
         </p>
       )}
+      {notice && (
+        <p className="mt-4 flex items-center gap-2 text-sm text-[#ededed]">
+          <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
+          <span className="min-w-0">{notice}</span>
+        </p>
+      )}
 
       {showForm && (
         <CreateForm
@@ -163,47 +187,60 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
       ) : (
         <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Daftar server">
           {servers.map((server) => (
-            <button
+            <article
               key={server.id}
-              type="button"
-              onClick={() => onOpenServer(server.id)}
-              className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 text-left transition-colors hover:border-white/20 hover:bg-white/5"
+              className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 transition-colors hover:border-white/20 hover:bg-white/5"
             >
-              <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                <StatusDot status={server.status} />
-                <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-[#ededed]">
-                  {server.name}
-                </span>
-                {server.access_role === 'subuser' && (
-                  <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-400">
-                    Subuser
+              <button
+                type="button"
+                onClick={() => onOpenServer(server.id)}
+                aria-label={`Buka server ${server.name}`}
+                className="block w-full min-w-0 text-left"
+              >
+                <span className="flex min-w-0 flex-wrap items-center gap-2.5">
+                  <StatusDot status={server.status} />
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-[#ededed]">
+                    {server.name}
                   </span>
-                )}
-                <span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]">
-                  {server.egg}
-                </span>
-              </div>
-              <p className="mt-2 truncate font-mono text-[13px] text-[#71717a]">
-                {server.startup_command}
-              </p>
-              {(user.role === 'admin' || server.access_role === 'subuser') &&
-                server.owner_email && (
-                <p className="mt-2 truncate text-[13px] text-[#71717a]">
-                  Owner: <span className="text-[#a1a1aa]">{server.owner_email}</span>
-                </p>
-              )}
-              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#a1a1aa]">
-                <span>{statusLabel(server.status)}</span>
-                <span className="font-mono">:{server.port}</span>
-                <span>{server.runtime_mode === 'docker' ? 'Docker' : 'Proses'}</span>
-                {server.usage && (
-                  <span className="font-mono">
-                    {server.usage.memory_mb.toFixed(0)} MB · {server.usage.cpu_percent.toFixed(0)}%
-                    CPU
+                  {server.access_role === 'subuser' && (
+                    <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-400">
+                      Subuser
+                    </span>
+                  )}
+                  <span className="max-w-[45%] shrink-0 truncate rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]">
+                    {server.egg}
                   </span>
+                </span>
+                <span className="mt-2 block truncate font-mono text-[13px] text-[#71717a]">
+                  {server.startup_command}
+                </span>
+                {(user.role === 'admin' || server.access_role === 'subuser') &&
+                  server.owner_email && (
+                    <span className="mt-2 block truncate text-[13px] text-[#71717a]">
+                      Owner: <span className="text-[#a1a1aa]">{server.owner_email}</span>
+                    </span>
+                  )}
+              </button>
+              <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#a1a1aa]">
+                  <span>{statusLabel(server.status)}</span>
+                  <span className="font-mono">:{server.port}</span>
+                  <span>{server.runtime_mode === 'docker' ? 'Docker' : 'Proses'}</span>
+                  {server.usage && (
+                    <span className="font-mono">
+                      {server.usage.memory_mb.toFixed(0)} MB ·{' '}
+                      {server.usage.cpu_percent.toFixed(0)}% CPU
+                    </span>
+                  )}
+                </div>
+                {serverCanClone(server) && (
+                  <CloneServerButton
+                    server={server}
+                    onCloned={(cloned) => void handleCloned(cloned)}
+                  />
                 )}
               </div>
-            </button>
+            </article>
           ))}
         </section>
       )}

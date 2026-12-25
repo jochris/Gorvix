@@ -172,6 +172,11 @@ func (s *Server) createServer(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat server"})
 	}
 	created, _ := s.db.GetServer(id)
+	detail := fmt.Sprintf("server %q dibuat (egg %s)", created.Name, created.Egg)
+	if owner.ID != currentUser(c).ID {
+		detail += " untuk " + owner.Email
+	}
+	s.logActivity(currentUser(c), actServerCreate, detail)
 	return c.JSON(http.StatusCreated, map[string]any{"server": s.viewFor(currentUser(c), created)})
 }
 
@@ -303,6 +308,8 @@ func (s *Server) deleteServer(c echo.Context) error {
 	_ = os.RemoveAll(srv.Workdir)
 	_ = os.RemoveAll(s.backupDir(srv.ID))
 	_ = os.RemoveAll(s.serverDatabaseDir(srv.ID))
+	s.logActivity(currentUser(c), actServerDelete,
+		fmt.Sprintf("server %q dihapus", srv.Name))
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }
 
@@ -387,6 +394,14 @@ func (s *Server) serverAction(action string) echo.HandlerFunc {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		}
 		updated, _ := s.db.GetServer(srv.ID)
+		act := map[string]string{
+			"start": actServerStart, "stop": actServerStop, "restart": actServerRestart,
+		}[action]
+		verb := map[string]string{
+			"start": "dinyalakan", "stop": "dimatikan", "restart": "di-restart",
+		}[action]
+		s.logActivity(currentUser(c), act,
+			fmt.Sprintf("server %q %s", srv.Name, verb))
 		return c.JSON(http.StatusOK, map[string]any{"server": s.viewFor(currentUser(c), updated)})
 	}
 }

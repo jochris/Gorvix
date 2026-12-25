@@ -84,6 +84,7 @@ export default function App() {
   if (openServerId) {
     return (
       <ServerDetail
+        key={openServerId}
         user={session.user}
         serverId={openServerId}
         initialTab={openServerTab}
@@ -93,6 +94,7 @@ export default function App() {
           setOpenServerId(null)
           setPage('servers')
         }}
+        onOpenServer={openServer}
       />
     )
   }

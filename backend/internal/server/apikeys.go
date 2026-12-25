@@ -70,6 +70,9 @@ func (s *Server) createAPIKeyHandler(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat API key"})
 	}
+	// Name + display prefix only; the key itself is never logged.
+	s.logActivity(currentUser(c), actAPIKeyCreate,
+		"API key "+created.Name+" ("+created.Prefix+"…) dibuat")
 	return c.JSON(http.StatusCreated, map[string]any{"api_key": created, "key": key})
 }
 
@@ -78,6 +81,15 @@ func (s *Server) deleteAPIKeyHandler(c echo.Context) error {
 	if err != nil || id <= 0 {
 		return c.JSON(http.StatusNotFound, map[string]string{"error": "API key tidak ditemukan"})
 	}
+	// Snapshot name/prefix for the activity detail before deleting.
+	detail := "API key dicabut"
+	if keys, err := s.db.ListAPIKeys(currentUser(c).ID); err == nil {
+		for _, k := range keys {
+			if k.ID == id {
+				detail = "API key " + k.Name + " (" + k.Prefix + "…) dicabut"
+			}
+		}
+	}
 	deleted, err := s.db.DeleteAPIKey(currentUser(c).ID, id)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal menghapus API key"})
@@ -85,6 +97,7 @@ func (s *Server) deleteAPIKeyHandler(c echo.Context) error {
 	if !deleted {
 		return c.JSON(http.StatusNotFound, map[string]string{"error": "API key tidak ditemukan"})
 	}
+	s.logActivity(currentUser(c), actAPIKeyRevoke, detail)
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }
 

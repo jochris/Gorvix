@@ -41,6 +41,22 @@ export function formatDateTime(iso: string | null | undefined): string {
   })
 }
 
+/** Waktu relatif id-ID, mis. "5 menit yang lalu" / "kemarin". */
+export function formatRelativeTime(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return '—'
+  const diffSeconds = Math.round((then - Date.now()) / 1000)
+  const abs = Math.abs(diffSeconds)
+  const rtf = new Intl.RelativeTimeFormat('id-ID', { numeric: 'auto' })
+  if (abs < 60) return rtf.format(diffSeconds, 'second')
+  if (abs < 3600) return rtf.format(Math.round(diffSeconds / 60), 'minute')
+  if (abs < 86400) return rtf.format(Math.round(diffSeconds / 3600), 'hour')
+  if (abs < 86400 * 30) return rtf.format(Math.round(diffSeconds / 86400), 'day')
+  if (abs < 86400 * 365) return rtf.format(Math.round(diffSeconds / (86400 * 30)), 'month')
+  return rtf.format(Math.round(diffSeconds / (86400 * 365)), 'year')
+}
+
 export function formatUptime(seconds: number): string {
   if (seconds < 60) return `${seconds} dtk`
   if (seconds < 3600) return `${Math.floor(seconds / 60)} mnt`
