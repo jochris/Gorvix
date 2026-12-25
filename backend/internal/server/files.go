@@ -10,22 +10,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jochris/gorvix/backend/internal/database"
 	"github.com/jochris/gorvix/backend/internal/files"
 
 	"github.com/labstack/echo/v4"
 )
 
-// fileManager loads the server and returns its file manager. On error it
-// writes the JSON response itself and returns nil.
+// fileManager loads the server (owner or admin only, via loadServer) and
+// returns its file manager. On error it writes the JSON response itself
+// and returns nil.
 func (s *Server) fileManager(c echo.Context) *files.Manager {
-	srv, err := s.db.GetServer(c.Param("id"))
-	if errors.Is(err, database.ErrNotFound) {
-		_ = c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
-		return nil
-	}
-	if err != nil {
-		_ = c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat server"})
+	srv, ok := s.loadServer(c)
+	if !ok {
 		return nil
 	}
 	return &files.Manager{Root: srv.Workdir}

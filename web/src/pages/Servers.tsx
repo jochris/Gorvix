@@ -9,6 +9,8 @@ import {
   fetchEggs,
   fetchRuntime,
   fetchServers,
+  fetchUsers,
+  type AdminUser,
   type Egg,
   type GorvixServer,
   type RuntimeInfo,
@@ -24,6 +26,7 @@ interface ServersProps {
 
 export default function Servers({ user, onNavigate, onLogout, onOpenServer }: ServersProps) {
   const [servers, setServers] = useState<GorvixServer[] | null>(null)
+  const [owners, setOwners] = useState<AdminUser[]>([])
   const [eggs, setEggs] = useState<Egg[]>([])
   const [runtime, setRuntime] = useState<RuntimeInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -33,15 +36,19 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
     let cancelled = false
     async function load() {
       try {
-        const [list, eggList, runtimeInfo] = await Promise.all([
+        const [list, eggList, runtimeInfo, ownerList] = await Promise.all([
           fetchServers(),
           fetchEggs(),
           fetchRuntime(),
+          // Daftar owner cuma buat admin; gagal muat tidak boleh
+          // menggagalkan halaman, select-nya cukup berisi diri sendiri.
+          user.role === 'admin' ? fetchUsers().catch(() => []) : Promise.resolve([]),
         ])
         if (cancelled) return
         setServers(list)
         setEggs(eggList)
         setRuntime(runtimeInfo)
+        setOwners(ownerList)
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof ApiError ? err.message : 'Gagal memuat server.')
@@ -97,6 +104,8 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
 
       {showForm && (
         <CreateForm
+          user={user}
+          owners={owners}
           eggs={eggs}
           dockerAvailable={runtime?.docker_available ?? false}
           onCreated={(server) => {
@@ -142,6 +151,11 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
               <p className="mt-2 truncate font-mono text-[13px] text-[#71717a]">
                 {server.startup_command}
               </p>
+              {user.role === 'admin' && server.owner_email && (
+                <p className="mt-2 truncate text-[13px] text-[#71717a]">
+                  Owner: <span className="text-[#a1a1aa]">{server.owner_email}</span>
+                </p>
+              )}
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#a1a1aa]">
                 <span>{statusLabel(server.status)}</span>
                 <span className="font-mono">:{server.port}</span>
@@ -162,14 +176,20 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
 }
 
 function CreateForm({
+  user,
+  owners,
   eggs,
   dockerAvailable,
   onCreated,
 }: {
+  user: User
+  owners: AdminUser[]
   eggs: Egg[]
   dockerAvailable: boolean
   onCreated: (server: GorvixServer) => void
 }) {
+  const isAdmin = user.role === 'admin'
+  const [ownerId, setOwnerId] = useState(String(user.id))
   const [name, setName] = useState('')
   const [eggName, setEggName] = useState('')
   const [mode, setMode] = useState<'process' | 'docker'>('process')
@@ -190,6 +210,7 @@ function CreateForm({
       const server = await createServer({
         name: name.trim(),
         egg: selectedEgg.name,
+        ...(isAdmin ? { owner_id: Number(ownerId) || user.id } : {}),
         runtime_mode: mode,
         startup_command: startup.trim() || undefined,
         memory_limit_mb: Number(memory) || undefined,
@@ -220,6 +241,26 @@ function CreateForm({
             className={`mt-2 ${INPUT_CLASS}`}
           />
         </label>
+        {isAdmin && (
+          <label className="block min-w-0">
+            <span className={LABEL_CLASS}>Owner</span>
+            <select
+              value={ownerId}
+              onChange={(e) => setOwnerId(e.target.value)}
+              className={`mt-2 ${INPUT_CLASS}`}
+            >
+              {(owners.length > 0
+                ? owners
+                : [{ id: user.id, email: user.email } as AdminUser]
+              ).map((owner) => (
+                <option key={owner.id} value={owner.id} className="bg-[#0a0a0a]">
+                  {owner.email}
+                  {owner.id === user.id ? ' (kamu)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="block min-w-0">
           <span className={LABEL_CLASS}>Egg</span>
           <select

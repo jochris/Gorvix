@@ -1,4 +1,12 @@
-import { Egg, LayoutDashboard, LoaderCircle, LogOut, Server, Settings } from 'lucide-react'
+import {
+  Egg,
+  LayoutDashboard,
+  LoaderCircle,
+  LogOut,
+  Server,
+  Settings,
+  Users,
+} from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { User } from '../lib/api'
 import Sidebar, { Brand, type Page } from './Sidebar'
@@ -25,16 +33,20 @@ export default function Layout({ user, page, title, onNavigate, onLogout, childr
     }
   }
 
+  const isAdmin = user.role === 'admin'
   const dock = [
     { target: 'dashboard' as Page, label: 'Dashboard', icon: LayoutDashboard, disabled: false },
     { target: 'servers' as Page, label: 'Servers', icon: Server, disabled: false },
+    ...(isAdmin
+      ? [{ target: 'users' as Page, label: 'Users', icon: Users, disabled: false }]
+      : []),
     { target: null, label: 'Eggs', icon: Egg, disabled: true },
-    { target: null, label: 'Settings', icon: Settings, disabled: true },
+    { target: 'settings' as Page, label: 'Settings', icon: Settings, disabled: false },
   ]
 
   return (
     <div className="flex min-h-dvh w-full max-w-full overflow-x-clip">
-      <Sidebar page={page} onNavigate={onNavigate} />
+      <Sidebar user={user} page={page} onNavigate={onNavigate} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex min-w-0 items-center gap-3 border-b border-white/10 bg-[#0a0a0a]/90 px-4 py-3 backdrop-blur sm:px-6 sm:py-3.5 lg:px-8">
@@ -89,7 +101,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, childr
               title={disabled ? 'Segera hadir' : undefined}
               aria-current={active ? 'page' : undefined}
               onClick={() => target && onNavigate(target)}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-1.5 text-[11px] font-medium leading-tight transition-colors ${
+              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-0.5 py-1.5 text-[11px] font-medium leading-tight tracking-tight transition-colors ${
                 active
                   ? 'bg-white/10 text-[#ededed]'
                   : disabled

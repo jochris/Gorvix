@@ -24,12 +24,9 @@ const maxCommandLength = 4096
 // viewer go to the server stdin and are echoed to every viewer.
 // Auth is the session cookie via requireAuth, checked before upgrade.
 func (s *Server) serverConsole(c echo.Context) error {
-	srv, err := s.db.GetServer(c.Param("id"))
-	if errors.Is(err, database.ErrNotFound) {
-		return c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
-	}
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat server"})
+	srv, ok := s.loadServer(c)
+	if !ok {
+		return nil
 	}
 	if srv.RuntimeMode == "docker" && !runtime.DockerAvailable() {
 		return c.JSON(http.StatusServiceUnavailable,

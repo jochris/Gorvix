@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/jochris/gorvix/backend/internal/auth"
@@ -17,13 +18,34 @@ import (
 // ErrNotFound is returned when a row does not exist.
 var ErrNotFound = errors.New("database: not found")
 
-// User is a row of the users table.
+// ErrEmailTaken is returned when an email already belongs to another user.
+var ErrEmailTaken = errors.New("database: email taken")
+
+// Role values.
+const (
+	RoleAdmin = "admin"
+	RoleUser  = "user"
+)
+
+// User is a row of the users table. A limit of 0 means "unlimited" for
+// admins and "no allocation allowed" for regular users.
 type User struct {
-	ID           int64     `json:"id"`
-	Email        string    `json:"email"`
-	PasswordHash string    `json:"-"`
-	Role         string    `json:"role"`
-	CreatedAt    time.Time `json:"created_at"`
+	ID            int64     `json:"id"`
+	Email         string    `json:"email"`
+	PasswordHash  string    `json:"-"`
+	Role          string    `json:"role"`
+	MaxServers    int       `json:"max_servers"`
+	MaxMemoryMB   int       `json:"max_memory_mb"`
+	MaxCPUPercent int       `json:"max_cpu_percent"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
+const userColumns = `id, email, password_hash, role,
+	max_servers, max_memory_mb, max_cpu_percent, created_at`
+
+// NormalizeEmail lowercases and trims an email for storage and lookup.
+func NormalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }
 
 // DB wraps the SQLite connection.
@@ -60,14 +82,19 @@ func Open(path string) (*DB, error) {
 // Close closes the database.
 func (db *DB) Close() error { return db.sql.Close() }
 
-// Migrate creates the users, sessions, and servers tables if needed.
+// Migrate creates the users, sessions, and servers tables if needed, adds
+// columns introduced by later stages to older databases, and assigns
+// ownerless legacy servers to the first admin (or the first user).
 func (db *DB) Migrate() error {
 	stmts := []string{
 		`CREATE TABLE IF NOT EXISTS users (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			email TEXT NOT NULL UNIQUE,
 			password_hash TEXT NOT NULL,
-			role TEXT NOT NULL DEFAULT 'admin',
+			role TEXT NOT NULL DEFAULT 'user',
+			max_servers INTEGER NOT NULL DEFAULT 0,
+			max_memory_mb INTEGER NOT NULL DEFAULT 0,
+			max_cpu_percent INTEGER NOT NULL DEFAULT 0,
 			created_at TEXT NOT NULL
 		)`,
 		`CREATE TABLE IF NOT EXISTS sessions (
@@ -90,7 +117,8 @@ func (db *DB) Migrate() error {
 			workdir TEXT NOT NULL,
 			pid INTEGER NOT NULL DEFAULT 0,
 			created_at TEXT NOT NULL,
-			updated_at TEXT NOT NULL
+			updated_at TEXT NOT NULL,
+			user_id INTEGER NOT NULL DEFAULT 0
 		)`,
 	}
 	for _, stmt := range stmts {
@@ -98,10 +126,73 @@ func (db *DB) Migrate() error {
 			return fmt.Errorf("database: migrate: %w", err)
 		}
 	}
+	// Columns added in tahap 5; older databases get them in place.
+	additions := []struct{ table, column, definition string }{
+		{"users", "max_servers", "INTEGER NOT NULL DEFAULT 0"},
+		{"users", "max_memory_mb", "INTEGER NOT NULL DEFAULT 0"},
+		{"users", "max_cpu_percent", "INTEGER NOT NULL DEFAULT 0"},
+		{"servers", "user_id", "INTEGER NOT NULL DEFAULT 0"},
+	}
+	for _, add := range additions {
+		if err := db.ensureColumn(add.table, add.column, add.definition); err != nil {
+			return err
+		}
+	}
+	return db.assignOrphanServers()
+}
+
+// ensureColumn adds column to table when PRAGMA table_info shows it missing.
+// Table, column, and definition are internal constants, never user input.
+func (db *DB) ensureColumn(table, column, definition string) error {
+	rows, err := db.sql.Query(`PRAGMA table_info(` + table + `)`)
+	if err != nil {
+		return fmt.Errorf("database: table_info %s: %w", table, err)
+	}
+	found := false
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull, pk int
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dflt, &pk); err != nil {
+			rows.Close()
+			return fmt.Errorf("database: table_info %s: %w", table, err)
+		}
+		if name == column {
+			found = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return fmt.Errorf("database: table_info %s: %w", table, err)
+	}
+	rows.Close()
+	if found {
+		return nil
+	}
+	if _, err := db.sql.Exec(`ALTER TABLE ` + table + ` ADD COLUMN ` + column + ` ` + definition); err != nil {
+		return fmt.Errorf("database: add column %s.%s: %w", table, column, err)
+	}
+	return nil
+}
+
+// assignOrphanServers gives servers without a valid owner to the first
+// admin (smallest id), falling back to the first user. With no users at
+// all the owner stays 0 until SeedAdmin runs.
+func (db *DB) assignOrphanServers() error {
+	_, err := db.sql.Exec(`UPDATE servers SET user_id = COALESCE(
+			(SELECT id FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1),
+			(SELECT id FROM users ORDER BY id ASC LIMIT 1),
+			0)
+		WHERE user_id = 0 OR user_id NOT IN (SELECT id FROM users)`)
+	if err != nil {
+		return fmt.Errorf("database: assign orphan servers: %w", err)
+	}
 	return nil
 }
 
 // SeedAdmin creates the first admin user when the users table is empty.
+// The seeded admin has limits of 0, meaning unlimited.
 func (db *DB) SeedAdmin(email, password string) error {
 	var count int
 	if err := db.sql.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&count); err != nil {
@@ -115,31 +206,34 @@ func (db *DB) SeedAdmin(email, password string) error {
 		return fmt.Errorf("database: hash admin password: %w", err)
 	}
 	_, err = db.sql.Exec(
-		`INSERT INTO users (email, password_hash, role, created_at) VALUES (?, ?, 'admin', ?)`,
-		email, hash, time.Now().UTC().Format(time.RFC3339),
+		`INSERT INTO users (email, password_hash, role, max_servers, max_memory_mb, max_cpu_percent, created_at)
+		 VALUES (?, ?, 'admin', 0, 0, 0, ?)`,
+		NormalizeEmail(email), hash, time.Now().UTC().Format(time.RFC3339),
 	)
 	if err != nil {
 		return fmt.Errorf("database: seed admin: %w", err)
 	}
-	return nil
+	// Legacy servers in a database that had no users now belong to the admin.
+	return db.assignOrphanServers()
 }
 
-// GetUserByEmail returns the user with email, or ErrNotFound.
+// GetUserByEmail returns the user with email (case-insensitive), or ErrNotFound.
 func (db *DB) GetUserByEmail(email string) (User, error) {
-	return db.scanUser(db.sql.QueryRow(
-		`SELECT id, email, password_hash, role, created_at FROM users WHERE email = ?`, email))
+	return scanUser(db.sql.QueryRow(
+		`SELECT `+userColumns+` FROM users WHERE lower(email) = ?`, NormalizeEmail(email)))
 }
 
 // GetUserByID returns the user with id, or ErrNotFound.
 func (db *DB) GetUserByID(id int64) (User, error) {
-	return db.scanUser(db.sql.QueryRow(
-		`SELECT id, email, password_hash, role, created_at FROM users WHERE id = ?`, id))
+	return scanUser(db.sql.QueryRow(
+		`SELECT `+userColumns+` FROM users WHERE id = ?`, id))
 }
 
-func (db *DB) scanUser(row *sql.Row) (User, error) {
+func scanUser(row rowScanner) (User, error) {
 	var u User
 	var createdAt string
-	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Role, &createdAt)
+	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Role,
+		&u.MaxServers, &u.MaxMemoryMB, &u.MaxCPUPercent, &createdAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
@@ -190,6 +284,17 @@ func (db *DB) DeleteSession(tokenHash string) error {
 	_, err := db.sql.Exec(`DELETE FROM sessions WHERE token_hash = ?`, tokenHash)
 	if err != nil {
 		return fmt.Errorf("database: delete session: %w", err)
+	}
+	return nil
+}
+
+// DeleteUserSessions removes every session of a user except exceptTokenHash
+// (pass "" to remove all of them).
+func (db *DB) DeleteUserSessions(userID int64, exceptTokenHash string) error {
+	_, err := db.sql.Exec(
+		`DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?`, userID, exceptTokenHash)
+	if err != nil {
+		return fmt.Errorf("database: delete user sessions: %w", err)
 	}
 	return nil
 }

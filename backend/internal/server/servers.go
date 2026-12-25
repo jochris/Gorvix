@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -59,7 +60,7 @@ func (s *Server) getEgg(c echo.Context) error {
 }
 
 func (s *Server) listServers(c echo.Context) error {
-	servers, err := s.db.ListServers()
+	servers, err := s.db.ListServersForUser(currentUser(c))
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat server"})
 	}
@@ -79,6 +80,9 @@ type createServerRequest struct {
 	MemoryLimitMB   int               `json:"memory_limit_mb"`
 	CPULimitPercent int               `json:"cpu_limit_percent"`
 	Port            int               `json:"port"`
+	// OwnerID lets an admin create a server for another user. Regular
+	// users always own what they create, whatever they send here.
+	OwnerID *int64 `json:"owner_id"`
 }
 
 func (s *Server) createServer(c echo.Context) error {
@@ -89,6 +93,19 @@ func (s *Server) createServer(c echo.Context) error {
 	req.Name = strings.TrimSpace(req.Name)
 	if req.Name == "" {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "nama server wajib diisi"})
+	}
+	s.quotaMu.Lock()
+	defer s.quotaMu.Unlock()
+	owner := currentUser(c)
+	if isAdmin(owner) && req.OwnerID != nil {
+		target, err := s.db.GetUserByID(*req.OwnerID)
+		if errors.Is(err, database.ErrNotFound) {
+			return c.JSON(http.StatusBadRequest, map[string]string{"error": "owner tidak ditemukan"})
+		}
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat owner"})
+		}
+		owner = target
 	}
 	e, err := egg.Get(s.cfg.ImagesDir, req.Egg)
 	if err != nil {
@@ -112,6 +129,11 @@ func (s *Server) createServer(c echo.Context) error {
 	cpu := req.CPULimitPercent
 	if cpu <= 0 {
 		cpu = 100
+	}
+	if msg, err := s.checkQuota(owner, 1, memory, cpu, ""); err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memeriksa kuota"})
+	} else if msg != "" {
+		return c.JSON(http.StatusForbidden, map[string]string{"error": msg})
 	}
 	port := req.Port
 	if port < 0 || port > 65535 {
@@ -139,7 +161,7 @@ func (s *Server) createServer(c echo.Context) error {
 		workdir = abs
 	}
 	srv := database.Server{
-		ID: id, Name: req.Name, Egg: e.Name, RuntimeMode: mode,
+		ID: id, UserID: owner.ID, Name: req.Name, Egg: e.Name, RuntimeMode: mode,
 		Status: database.StatusStopped, StartupCommand: startup, Env: env,
 		MemoryLimitMB: memory, CPULimitPercent: cpu, Port: port, Workdir: workdir,
 	}
@@ -147,6 +169,7 @@ func (s *Server) createServer(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat folder server"})
 	}
 	if err := s.db.CreateServer(srv); err != nil {
+		_ = os.RemoveAll(workdir)
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat server"})
 	}
 	created, _ := s.db.GetServer(id)
@@ -172,24 +195,129 @@ func newServerID() string {
 	return hex.EncodeToString(b)
 }
 
-func (s *Server) getServer(c echo.Context) error {
+// loadServer loads the server named by :id if the caller may access it:
+// admins reach every server, regular users only their own. Anything else
+// answers the same 404 as a missing server, so existence never leaks.
+// On failure it writes the response itself and returns ok=false.
+func (s *Server) loadServer(c echo.Context) (database.Server, bool) {
 	srv, err := s.db.GetServer(c.Param("id"))
 	if errors.Is(err, database.ErrNotFound) {
-		return c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
+		_ = c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
+		return database.Server{}, false
 	}
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat server"})
+		_ = c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat server"})
+		return database.Server{}, false
+	}
+	user := currentUser(c)
+	if !isAdmin(user) && srv.UserID != user.ID {
+		_ = c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
+		return database.Server{}, false
+	}
+	return srv, true
+}
+
+// checkQuota reports whether adding addServers servers using memoryMB and
+// cpuPercent (on top of the owner's current allocation, excluding
+// excludeServerID) fits the owner's quota. It returns an Indonesian error
+// message naming the exceeded quota, or "" when everything fits. A limit
+// of 0 is unlimited for admins and allows nothing for regular users.
+// addServers=0 (a limit edit) skips the server-count check.
+func (s *Server) checkQuota(owner database.User, addServers, memoryMB, cpuPercent int, excludeServerID string) (string, error) {
+	count, usedMemory, usedCPU, err := s.db.OwnerUsage(owner.ID, excludeServerID)
+	if err != nil {
+		return "", err
+	}
+	over := func(limit, total int) bool {
+		if limit == 0 && isAdmin(owner) {
+			return false
+		}
+		return total > limit
+	}
+	if addServers > 0 && over(owner.MaxServers, count+addServers) {
+		return fmt.Sprintf("kuota server terlampaui: maksimal %d server", owner.MaxServers), nil
+	}
+	if over(owner.MaxMemoryMB, usedMemory+memoryMB) {
+		return fmt.Sprintf("kuota RAM terlampaui: maksimal %d MB", owner.MaxMemoryMB), nil
+	}
+	if over(owner.MaxCPUPercent, usedCPU+cpuPercent) {
+		return fmt.Sprintf("kuota CPU terlampaui: maksimal %d%%", owner.MaxCPUPercent), nil
+	}
+	return "", nil
+}
+
+type patchServerRequest struct {
+	MemoryLimitMB   *int `json:"memory_limit_mb"`
+	CPULimitPercent *int `json:"cpu_limit_percent"`
+}
+
+// patchServer edits a server's memory/CPU limits (owner or admin),
+// re-checking the owner's quota with this server excluded.
+func (s *Server) patchServer(c echo.Context) error {
+	srv, ok := s.loadServer(c)
+	if !ok {
+		return nil
+	}
+	var req patchServerRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "request tidak valid"})
+	}
+	if req.MemoryLimitMB == nil && req.CPULimitPercent == nil {
+		return c.JSON(http.StatusBadRequest,
+			map[string]string{"error": "memory_limit_mb atau cpu_limit_percent wajib diisi"})
+	}
+	memory, cpu := srv.MemoryLimitMB, srv.CPULimitPercent
+	if req.MemoryLimitMB != nil {
+		if *req.MemoryLimitMB <= 0 {
+			return c.JSON(http.StatusBadRequest, map[string]string{"error": "memory_limit_mb harus lebih dari 0"})
+		}
+		memory = *req.MemoryLimitMB
+	}
+	if req.CPULimitPercent != nil {
+		if *req.CPULimitPercent <= 0 {
+			return c.JSON(http.StatusBadRequest, map[string]string{"error": "cpu_limit_percent harus lebih dari 0"})
+		}
+		cpu = *req.CPULimitPercent
+	}
+	s.quotaMu.Lock()
+	defer s.quotaMu.Unlock()
+	// Re-load under the lock so the quota math uses fresh values, and
+	// re-check ownership in case it changed since loadServer.
+	fresh, err := s.db.GetServer(srv.ID)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
+	}
+	if user := currentUser(c); !isAdmin(user) && fresh.UserID != user.ID {
+		return c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
+	}
+	if owner, err := s.db.GetUserByID(fresh.UserID); err == nil {
+		if msg, err := s.checkQuota(owner, 0, memory, cpu, fresh.ID); err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memeriksa kuota"})
+		} else if msg != "" {
+			return c.JSON(http.StatusForbidden, map[string]string{"error": msg})
+		}
+	} else if !errors.Is(err, database.ErrNotFound) {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat owner"})
+	}
+	if err := s.db.UpdateServerLimits(fresh.ID, memory, cpu); err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memperbarui limit server"})
+	}
+	updated, _ := s.db.GetServer(fresh.ID)
+	return c.JSON(http.StatusOK, map[string]any{"server": s.view(updated)})
+}
+
+func (s *Server) getServer(c echo.Context) error {
+	srv, ok := s.loadServer(c)
+	if !ok {
+		return nil
 	}
 	return c.JSON(http.StatusOK, map[string]any{"server": s.view(srv)})
 }
 
 func (s *Server) deleteServer(c echo.Context) error {
-	srv, err := s.db.GetServer(c.Param("id"))
-	if errors.Is(err, database.ErrNotFound) {
-		return c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
-	}
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat server"})
+	srv, ok := s.loadServer(c)
+	if !ok {
+		return nil
 	}
 	_ = s.stopServer(srv)
 	if err := s.db.DeleteServer(srv.ID); err != nil {
@@ -245,13 +373,11 @@ func (s *Server) stopServer(srv database.Server) error {
 
 func (s *Server) serverAction(action string) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		srv, err := s.db.GetServer(c.Param("id"))
-		if errors.Is(err, database.ErrNotFound) {
-			return c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
+		srv, ok := s.loadServer(c)
+		if !ok {
+			return nil
 		}
-		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat server"})
-		}
+		var err error
 
 		switch action {
 		case "start":

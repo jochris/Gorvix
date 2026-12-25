@@ -15,9 +15,12 @@ const (
 	StatusError   = "error"
 )
 
-// Server is a row of the servers table.
+// Server is a row of the servers table. UserID is the owner; OwnerEmail is
+// filled in by a join for display and is not a stored column.
 type Server struct {
 	ID              string            `json:"id"`
+	UserID          int64             `json:"user_id"`
+	OwnerEmail      string            `json:"owner_email"`
 	Name            string            `json:"name"`
 	Egg             string            `json:"egg"`
 	RuntimeMode     string            `json:"runtime_mode"` // "docker" or "process"
@@ -33,19 +36,26 @@ type Server struct {
 	UpdatedAt       time.Time         `json:"updated_at"`
 }
 
-const serverColumns = `id, name, egg, runtime_mode, status, startup_command,
-	env_json, memory_limit_mb, cpu_limit_percent, port, workdir, pid,
-	created_at, updated_at`
+const serverColumns = `servers.id, servers.user_id, COALESCE(users.email, ''),
+	servers.name, servers.egg, servers.runtime_mode, servers.status,
+	servers.startup_command, servers.env_json, servers.memory_limit_mb,
+	servers.cpu_limit_percent, servers.port, servers.workdir, servers.pid,
+	servers.created_at, servers.updated_at`
+
+const serverFrom = ` FROM servers LEFT JOIN users ON users.id = servers.user_id`
 
 // CreateServer inserts a server row.
 func (db *DB) CreateServer(s Server) error {
 	env, _ := json.Marshal(s.Env)
 	now := time.Now().UTC().Format(time.RFC3339)
 	_, err := db.sql.Exec(
-		`INSERT INTO servers (`+serverColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO servers (id, name, egg, runtime_mode, status, startup_command,
+			env_json, memory_limit_mb, cpu_limit_percent, port, workdir, pid,
+			created_at, updated_at, user_id)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		s.ID, s.Name, s.Egg, s.RuntimeMode, s.Status, s.StartupCommand,
 		string(env), s.MemoryLimitMB, s.CPULimitPercent, s.Port, s.Workdir, s.PID,
-		now, now,
+		now, now, s.UserID,
 	)
 	if err != nil {
 		return fmt.Errorf("database: create server: %w", err)
@@ -55,7 +65,22 @@ func (db *DB) CreateServer(s Server) error {
 
 // ListServers returns all servers, newest first.
 func (db *DB) ListServers() ([]Server, error) {
-	rows, err := db.sql.Query(`SELECT ` + serverColumns + ` FROM servers ORDER BY created_at DESC`)
+	return db.queryServers(`SELECT ` + serverColumns + serverFrom + ` ORDER BY servers.created_at DESC`)
+}
+
+// ListServersForUser returns the servers visible to user: everything for an
+// admin, only their own servers for a regular user.
+func (db *DB) ListServersForUser(user User) ([]Server, error) {
+	if user.Role == RoleAdmin {
+		return db.ListServers()
+	}
+	return db.queryServers(
+		`SELECT `+serverColumns+serverFrom+` WHERE servers.user_id = ? ORDER BY servers.created_at DESC`,
+		user.ID)
+}
+
+func (db *DB) queryServers(query string, args ...any) ([]Server, error) {
+	rows, err := db.sql.Query(query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("database: list servers: %w", err)
 	}
@@ -73,7 +98,8 @@ func (db *DB) ListServers() ([]Server, error) {
 
 // GetServer returns one server by id, or ErrNotFound.
 func (db *DB) GetServer(id string) (Server, error) {
-	return scanServer(db.sql.QueryRow(`SELECT `+serverColumns+` FROM servers WHERE id = ?`, id))
+	return scanServer(db.sql.QueryRow(
+		`SELECT `+serverColumns+serverFrom+` WHERE servers.id = ?`, id))
 }
 
 // DeleteServer removes a server row.
@@ -97,6 +123,18 @@ func (db *DB) SetServerState(id, status string, pid int) error {
 	return nil
 }
 
+// UpdateServerLimits changes a server's memory and CPU limits.
+func (db *DB) UpdateServerLimits(id string, memoryMB, cpuPercent int) error {
+	_, err := db.sql.Exec(
+		`UPDATE servers SET memory_limit_mb = ?, cpu_limit_percent = ?, updated_at = ? WHERE id = ?`,
+		memoryMB, cpuPercent, time.Now().UTC().Format(time.RFC3339), id,
+	)
+	if err != nil {
+		return fmt.Errorf("database: update server limits: %w", err)
+	}
+	return nil
+}
+
 // PortInUse reports whether another server already uses port.
 func (db *DB) PortInUse(port int) (bool, error) {
 	var count int
@@ -110,9 +148,9 @@ func scanServer(row rowScanner) (Server, error) {
 	var s Server
 	var envJSON, createdAt, updatedAt string
 	err := row.Scan(
-		&s.ID, &s.Name, &s.Egg, &s.RuntimeMode, &s.Status, &s.StartupCommand,
-		&envJSON, &s.MemoryLimitMB, &s.CPULimitPercent, &s.Port, &s.Workdir, &s.PID,
-		&createdAt, &updatedAt,
+		&s.ID, &s.UserID, &s.OwnerEmail, &s.Name, &s.Egg, &s.RuntimeMode, &s.Status,
+		&s.StartupCommand, &envJSON, &s.MemoryLimitMB, &s.CPULimitPercent, &s.Port,
+		&s.Workdir, &s.PID, &createdAt, &updatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Server{}, ErrNotFound

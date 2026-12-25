@@ -5,6 +5,8 @@ import type { Page } from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
 import ServerDetail from './pages/ServerDetail'
 import Servers from './pages/Servers'
+import Settings from './pages/Settings'
+import Users from './pages/Users'
 import Login from './pages/Login'
 
 type SessionState =
@@ -83,6 +85,22 @@ export default function App() {
         onNavigate={navigate}
         onLogout={handleLogout}
         onOpenServer={setOpenServerId}
+      />
+    )
+  }
+
+  // User biasa tidak bisa ke halaman Users, jatuh ke Dashboard.
+  if (page === 'users' && session.user.role === 'admin') {
+    return <Users user={session.user} onNavigate={navigate} onLogout={handleLogout} />
+  }
+
+  if (page === 'settings') {
+    return (
+      <Settings
+        user={session.user}
+        onNavigate={navigate}
+        onLogout={handleLogout}
+        onUserChange={(user) => setSession({ status: 'authenticated', user })}
       />
     )
   }

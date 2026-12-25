@@ -1,8 +1,17 @@
-import { Egg, LayoutDashboard, Server, Settings, type LucideIcon } from 'lucide-react'
+import {
+  Egg,
+  LayoutDashboard,
+  Server,
+  Settings,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+import type { User } from '../lib/api'
 
-export type Page = 'dashboard' | 'servers'
+export type Page = 'dashboard' | 'servers' | 'users' | 'settings'
 
 interface SidebarProps {
+  user: User
   page: Page
   onNavigate: (page: Page) => void
 }
@@ -18,17 +27,23 @@ export function Brand() {
   )
 }
 
-const NAV: { page: Page; label: string; icon: LucideIcon }[] = [
+interface NavItem {
+  page: Page | null
+  label: string
+  icon: LucideIcon
+  adminOnly?: boolean
+}
+
+const NAV: NavItem[] = [
   { page: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { page: 'servers', label: 'Servers', icon: Server },
+  { page: 'users', label: 'Users', icon: Users, adminOnly: true },
+  { page: null, label: 'Eggs', icon: Egg },
+  { page: 'settings', label: 'Settings', icon: Settings },
 ]
 
-const SOON: { label: string; icon: LucideIcon }[] = [
-  { label: 'Eggs', icon: Egg },
-  { label: 'Settings', icon: Settings },
-]
-
-export default function Sidebar({ page, onNavigate }: SidebarProps) {
+export default function Sidebar({ user, page, onNavigate }: SidebarProps) {
+  const items = NAV.filter((item) => !item.adminOnly || user.role === 'admin')
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-white/10 px-4 py-5 lg:flex">
       <div className="px-2">
@@ -39,7 +54,24 @@ export default function Sidebar({ page, onNavigate }: SidebarProps) {
         Menu
       </p>
       <nav className="mt-2 flex flex-col gap-0.5" aria-label="Utama">
-        {NAV.map(({ page: target, label, icon: Icon }) => {
+        {items.map(({ page: target, label, icon: Icon }) => {
+          if (target === null) {
+            return (
+              <button
+                key={label}
+                type="button"
+                disabled
+                title="Segera hadir"
+                className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[#71717a]"
+              >
+                <Icon size={17} strokeWidth={1.75} />
+                <span className="flex-1">{label}</span>
+                <span className="rounded-full border border-white/10 px-1.5 py-px text-[10px] leading-4 text-[#71717a]">
+                  Segera hadir
+                </span>
+              </button>
+            )
+          }
           const active = page === target
           return (
             <button
@@ -58,24 +90,9 @@ export default function Sidebar({ page, onNavigate }: SidebarProps) {
             </button>
           )
         })}
-        {SOON.map(({ label, icon: Icon }) => (
-          <button
-            key={label}
-            type="button"
-            disabled
-            title="Segera hadir"
-            className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[#71717a]"
-          >
-            <Icon size={17} strokeWidth={1.75} />
-            <span className="flex-1">{label}</span>
-            <span className="rounded-full border border-white/10 px-1.5 py-px text-[10px] leading-4 text-[#71717a]">
-              Segera hadir
-            </span>
-          </button>
-        ))}
       </nav>
 
-      <p className="mt-auto px-2 font-mono text-[11px] text-[#71717a]">gorvix · tahap 2</p>
+      <p className="mt-auto px-2 font-mono text-[11px] text-[#71717a]">gorvix · tahap 5</p>
     </aside>
   )
 }

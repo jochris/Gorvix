@@ -4,6 +4,7 @@ package server
 import (
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/jochris/gorvix/backend/internal/auth"
@@ -18,7 +19,7 @@ import (
 )
 
 // Version is the backend version reported by GET /api/health.
-const Version = "0.4.0"
+const Version = "0.5.0"
 
 const userContextKey = "gorvix_user"
 
@@ -29,6 +30,9 @@ type Server struct {
 	echo    *echo.Echo
 	runtime *runtime.Manager
 	console *console.Hub
+	// quotaMu serializes quota check + write so concurrent creates or
+	// limit edits cannot both slip past an owner's quota.
+	quotaMu sync.Mutex
 }
 
 // New builds a Server with all routes registered.
@@ -47,7 +51,7 @@ func New(cfg config.Config, db *database.DB) *Server {
 	// Dev frontend (Vite) with credentials for the session cookie.
 	s.echo.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins:     []string{"http://localhost:5173", "http://127.0.0.1:5173"},
-		AllowMethods:     []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions},
+		AllowMethods:     []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions},
 		AllowHeaders:     []string{echo.HeaderContentType, echo.HeaderAuthorization},
 		AllowCredentials: true,
 	}))
@@ -57,12 +61,20 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.POST("/auth/login", s.login)
 	api.POST("/auth/logout", s.logout)
 	api.GET("/auth/me", s.me, s.requireAuth)
+	api.PUT("/auth/email", s.changeEmail, s.requireAuth)
+	api.PUT("/auth/password", s.changePassword, s.requireAuth)
+	api.GET("/users", s.listUsers, s.requireAdmin)
+	api.POST("/users", s.createUser, s.requireAdmin)
+	api.PATCH("/users/:id", s.patchUser, s.requireAdmin)
+	api.POST("/users/:id/reset-password", s.resetUserPassword, s.requireAdmin)
+	api.DELETE("/users/:id", s.deleteUser, s.requireAdmin)
 	api.GET("/eggs", s.listEggs, s.requireAuth)
 	api.GET("/eggs/:name", s.getEgg, s.requireAuth)
 	api.GET("/runtime", s.runtimeInfo, s.requireAuth)
 	api.GET("/servers", s.listServers, s.requireAuth)
 	api.POST("/servers", s.createServer, s.requireAuth)
 	api.GET("/servers/:id", s.getServer, s.requireAuth)
+	api.PATCH("/servers/:id", s.patchServer, s.requireAuth)
 	api.DELETE("/servers/:id", s.deleteServer, s.requireAuth)
 	api.POST("/servers/:id/start", s.serverAction("start"), s.requireAuth)
 	api.POST("/servers/:id/stop", s.serverAction("stop"), s.requireAuth)
@@ -99,7 +111,11 @@ type loginRequest struct {
 
 func (s *Server) login(c echo.Context) error {
 	var req loginRequest
-	if err := c.Bind(&req); err != nil || req.Email == "" || req.Password == "" {
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "email and password are required"})
+	}
+	req.Email = normalizeEmail(req.Email)
+	if req.Email == "" || req.Password == "" {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "email and password are required"})
 	}
 	user, err := s.db.GetUserByEmail(req.Email)
@@ -142,8 +158,7 @@ func (s *Server) logout(c echo.Context) error {
 }
 
 func (s *Server) me(c echo.Context) error {
-	user := c.Get(userContextKey).(database.User)
-	return c.JSON(http.StatusOK, map[string]any{"user": user})
+	return c.JSON(http.StatusOK, map[string]any{"user": currentUser(c)})
 }
 
 func (s *Server) listEggs(c echo.Context) error {

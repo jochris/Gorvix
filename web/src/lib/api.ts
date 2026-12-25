@@ -1,8 +1,36 @@
+export type UserRole = 'admin' | 'user'
+
 export interface User {
-  id?: string | number
+  id: number
   email: string
-  name?: string
-  role?: string
+  role: UserRole
+  max_servers: number
+  max_memory_mb: number
+  max_cpu_percent: number
+  created_at?: string
+}
+
+/** User dari GET /api/users, lengkap dengan pemakaian alokasinya. */
+export interface AdminUser extends User {
+  server_count: number
+  allocated_memory_mb: number
+  allocated_cpu_percent: number
+}
+
+export interface CreateUserInput {
+  email: string
+  password: string
+  role: UserRole
+  max_servers: number
+  max_memory_mb: number
+  max_cpu_percent: number
+}
+
+export interface UpdateUserInput {
+  role: UserRole
+  max_servers: number
+  max_memory_mb: number
+  max_cpu_percent: number
 }
 
 export class ApiError extends Error {
@@ -82,14 +110,17 @@ function parseUser(data: unknown): User | null {
 
   for (const candidate of candidates) {
     if (isRecord(candidate) && typeof candidate.email === 'string' && candidate.email) {
+      const num = (value: unknown) =>
+        typeof value === 'number' && Number.isFinite(value) ? value : 0
       return {
-        id:
-          typeof candidate.id === 'string' || typeof candidate.id === 'number'
-            ? candidate.id
-            : undefined,
+        id: num(candidate.id),
         email: candidate.email,
-        name: typeof candidate.name === 'string' ? candidate.name : undefined,
-        role: typeof candidate.role === 'string' ? candidate.role : undefined,
+        role: candidate.role === 'admin' ? 'admin' : 'user',
+        max_servers: num(candidate.max_servers),
+        max_memory_mb: num(candidate.max_memory_mb),
+        max_cpu_percent: num(candidate.max_cpu_percent),
+        created_at:
+          typeof candidate.created_at === 'string' ? candidate.created_at : undefined,
       }
     }
   }
@@ -118,6 +149,65 @@ export async function login(email: string, password: string): Promise<User | nul
 
 export async function logout(): Promise<void> {
   await request<unknown>('/api/auth/logout', { method: 'POST' })
+}
+
+export async function updateEmail(email: string, password: string): Promise<User> {
+  const data = await request<unknown>('/api/auth/email', {
+    method: 'PUT',
+    body: JSON.stringify({ email, password }),
+  })
+  const user = parseUser(data)
+  if (!user) throw new ApiError('Email berubah, tapi data user tidak terbaca.', 0)
+  return user
+}
+
+export async function updatePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await request<unknown>('/api/auth/password', {
+    method: 'PUT',
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+    }),
+  })
+}
+
+export async function fetchUsers(): Promise<AdminUser[]> {
+  const data = await request<{ users: AdminUser[] }>('/api/users')
+  return data.users ?? []
+}
+
+export async function createUser(input: CreateUserInput): Promise<User> {
+  const data = await request<unknown>('/api/users', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  const user = parseUser(data)
+  if (!user) throw new ApiError('User dibuat, tapi datanya tidak terbaca.', 0)
+  return user
+}
+
+export async function updateUser(id: number, input: UpdateUserInput): Promise<User> {
+  const data = await request<unknown>(`/api/users/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+  const user = parseUser(data)
+  if (!user) throw new ApiError('User diperbarui, tapi datanya tidak terbaca.', 0)
+  return user
+}
+
+export async function resetUserPassword(id: number, password: string): Promise<void> {
+  await request<unknown>(`/api/users/${id}/reset-password`, {
+    method: 'POST',
+    body: JSON.stringify({ password }),
+  })
+}
+
+export async function deleteUser(id: number): Promise<void> {
+  await request<unknown>(`/api/users/${id}`, { method: 'DELETE' })
 }
 
 /** Jumlah egg dari GET /api/eggs; null bila endpoint belum siap / bentuknya tidak dikenal. */
@@ -160,6 +250,8 @@ export interface ServerUsage {
 
 export interface GorvixServer {
   id: string
+  user_id?: number
+  owner_email?: string
   name: string
   egg: string
   runtime_mode: 'process' | 'docker'
@@ -184,6 +276,8 @@ export interface RuntimeInfo {
 export interface CreateServerInput {
   name: string
   egg: string
+  /** Hanya admin: buat server atas nama user lain. */
+  owner_id?: number
   runtime_mode: 'process' | 'docker'
   startup_command?: string
   memory_limit_mb?: number
