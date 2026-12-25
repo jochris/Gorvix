@@ -30,7 +30,8 @@ func fileError(c echo.Context, err error) error {
 	status := http.StatusInternalServerError
 	switch {
 	case errors.Is(err, files.ErrInvalidPath), errors.Is(err, files.ErrBinary),
-		errors.Is(err, files.ErrIsDir), errors.Is(err, files.ErrNotDir):
+		errors.Is(err, files.ErrIsDir), errors.Is(err, files.ErrNotDir),
+		errors.Is(err, files.ErrInvalidArchive):
 		status = http.StatusBadRequest
 	case errors.Is(err, files.ErrProtected):
 		status = http.StatusForbidden
@@ -206,4 +207,45 @@ func (s *Server) downloadFile(c echo.Context) error {
 	http.ServeContent(c.Response(), c.Request(), entry.Name,
 		entry.ModTime.Truncate(time.Second), f)
 	return nil
+}
+
+type extractFileRequest struct {
+	Path        string `json:"path"`
+	Destination string `json:"destination"`
+}
+
+func (s *Server) extractFile(c echo.Context) error {
+	m := s.fileManager(c, permFilesWrite)
+	if m == nil {
+		return nil
+	}
+	var req extractFileRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "request tidak valid"})
+	}
+	result, err := m.Extract(req.Path, req.Destination)
+	if err != nil {
+		return fileError(c, err)
+	}
+	return c.JSON(http.StatusOK, map[string]any{"status": "ok", "result": result})
+}
+
+type compressFileRequest struct {
+	Path string `json:"path"`
+}
+
+func (s *Server) compressFile(c echo.Context) error {
+	m := s.fileManager(c, permFilesWrite)
+	if m == nil {
+		return nil
+	}
+	var req compressFileRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "request tidak valid"})
+	}
+	result, err := m.Compress(req.Path)
+	if err != nil {
+		return fileError(c, err)
+	}
+	return c.JSON(http.StatusCreated, map[string]any{"status": "ok", "result": result})
 }

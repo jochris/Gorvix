@@ -1,4 +1,5 @@
 import {
+  Archive,
   ChevronRight,
   Download,
   File,
@@ -11,6 +12,7 @@ import {
   FolderPlus,
   Home,
   LoaderCircle,
+  PackageOpen,
   Pencil,
   Plus,
   RefreshCw,
@@ -22,8 +24,10 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ApiError,
+  compressFileEntry,
   createFileEntry,
   deleteFileEntry,
+  extractFileEntry,
   fetchFileContent,
   fetchFiles,
   fileDownloadUrl,
@@ -67,6 +71,11 @@ function EntryIcon({ entry }: { entry: FileEntry }) {
   return <File {...props} />
 }
 
+function isArchive(name: string): boolean {
+  const lower = name.toLowerCase()
+  return lower.endsWith('.zip') || lower.endsWith('.tar.gz') || lower.endsWith('.tgz')
+}
+
 const TOOL_BUTTON =
   'flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 py-2 sm:flex-none sm:px-3.5 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
 const ICON_BUTTON =
@@ -91,6 +100,8 @@ export default function FileManager({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [archiving, setArchiving] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [saving, setSaving] = useState(false)
   const uploadRef = useRef<HTMLInputElement>(null)
@@ -209,6 +220,48 @@ export default function FileManager({
     }
   }
 
+  async function extract(entry: FileEntry) {
+    const label = `Extract "${entry.name}" di folder ini? File dengan nama yang sama akan ditimpa.`
+    if (!window.confirm(label)) return
+    setArchiving(entry.path)
+    setError(null)
+    setNotice(null)
+    try {
+      const result = await extractFileEntry(serverId, entry.path)
+      setNotice(
+        `"${entry.name}" berhasil di-extract, ${result.entries} entri (${formatSize(result.bytes)}).`,
+      )
+      await load(dir)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Extract gagal.')
+    } finally {
+      setArchiving(null)
+    }
+  }
+
+  async function compress(entry: FileEntry) {
+    const label = entry.is_dir
+      ? `Compress folder "${entry.name}" jadi ${entry.name}.zip?`
+      : `Compress "${entry.name}" jadi ${entry.name}.zip?`
+    if (!window.confirm(label)) return
+    setArchiving(entry.path)
+    setError(null)
+    setNotice(null)
+    try {
+      const result = await compressFileEntry(serverId, entry.path)
+      const skipped =
+        result.skipped > 0 ? ` ${result.skipped} symlink/file khusus dilewati.` : ''
+      setNotice(
+        `Berhasil dibuat "${result.path.split('/').pop()}" (${formatSize(result.size)}).${skipped}`,
+      )
+      await load(dir)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Compress gagal.')
+    } finally {
+      setArchiving(null)
+    }
+  }
+
   async function onUpload(files: FileList | null) {
     if (!files || files.length === 0) return
     setBusy(true)
@@ -319,6 +372,12 @@ export default function FileManager({
         </p>
       )}
 
+      {notice && (
+        <p className="mt-4 rounded-xl border border-emerald-400/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+          {notice}
+        </p>
+      )}
+
       {error && (
         <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
           {error}
@@ -375,6 +434,38 @@ export default function FileManager({
                 )}
                 {canWrite && (
                 <>
+                {!entry.is_dir && isArchive(entry.name) && (
+                  <button
+                    type="button"
+                    className={ICON_BUTTON}
+                    disabled={archiving !== null}
+                    onClick={() => void extract(entry)}
+                    aria-label={`Extract ${entry.name}`}
+                    title="Extract"
+                  >
+                    {archiving === entry.path ? (
+                      <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
+                    ) : (
+                      <PackageOpen size={15} strokeWidth={1.75} />
+                    )}
+                  </button>
+                )}
+                {!entry.is_symlink && (
+                  <button
+                    type="button"
+                    className={ICON_BUTTON}
+                    disabled={archiving !== null}
+                    onClick={() => void compress(entry)}
+                    aria-label={`Compress ${entry.name}`}
+                    title="Compress jadi zip"
+                  >
+                    {archiving === entry.path && !isArchive(entry.name) ? (
+                      <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
+                    ) : (
+                      <Archive size={15} strokeWidth={1.75} />
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   className={ICON_BUTTON}

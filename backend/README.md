@@ -22,7 +22,7 @@ go run ./cmd/gorvix
 | `GORVIX_IMAGES_DIR` | `../images` | Egg images dir, relative to `backend/` |
 | `GORVIX_DATA_DIR` | `../data` | Data dir; server workdirs under `data/servers/<id>`, backups under `data/backups/<id>`, databases under `data/databases/<id>` |
 
-## Endpoints (tahap 8, backend 0.8.2)
+## Endpoints (tahap 8, backend 0.8.3)
 
 Everything outside `/api` serves the embedded frontend build
 (`internal/webui`, `go:embed`): static files from `web/dist` copied in
@@ -69,6 +69,8 @@ gitignored. One binary, one port.
 - `POST /api/servers/:id/files/rename` `{from, to}` → rename/pindah, tujuan tidak boleh sudah ada
 - `POST /api/servers/:id/files/upload?path=` → multipart `file`, streaming, maks 100 MB per file, menimpa nama yang sama
 - `GET /api/servers/:id/files/download?path=` → download file
+- `POST /api/servers/:id/files/extract` `{path, destination?}` → extract `.zip`/`.tar.gz`/`.tgz` ke folder arsipnya (atau `destination` yang sudah ada); semua entri divalidasi dulu, traversal/absolut/symlink/hardlink/device ditolak 400, maks 1 GiB hasil extract dan 10000 entri, entri `.gorvix.log` di root dilewati, butuh `files.write`
+- `POST /api/servers/:id/files/compress` `{path}` → compress file/folder jadi `<nama>.zip` di folder yang sama (nama bentrok jadi `<nama> (1).zip`, tidak pernah menimpa), symlink/file khusus dilewati, maks 1 GiB isi, butuh `files.write`
 - Semua path file divalidasi: `../`, path absolut, dan symlink keluar workdir ditolak; `.gorvix.log` tidak bisa dibaca/diedit/dihapus dari file manager (403)
 - `POST /api/servers/:id/console/command` `{command}` → `{status: "ok"}`; HTTP version of typing in the console (session or API key, needs `console.command`), echoed to live viewers; stopped server 409
 - `GET /api/servers/:id/backups` → `{backups: [{name, size, created_at}]}` newest first

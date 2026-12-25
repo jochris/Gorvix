@@ -484,6 +484,42 @@ export async function uploadFiles(
   return []
 }
 
+export interface ExtractResult {
+  path: string
+  entries: number
+  bytes: number
+  skipped: number
+}
+
+export async function extractFileEntry(
+  id: string,
+  path: string,
+): Promise<ExtractResult> {
+  const data = await request<{ result: ExtractResult }>(`${filesBase(id)}/extract`, {
+    method: 'POST',
+    body: JSON.stringify({ path }),
+  })
+  return data.result
+}
+
+export interface CompressResult {
+  path: string
+  size: number
+  entries: number
+  skipped: number
+}
+
+export async function compressFileEntry(
+  id: string,
+  path: string,
+): Promise<CompressResult> {
+  const data = await request<{ result: CompressResult }>(`${filesBase(id)}/compress`, {
+    method: 'POST',
+    body: JSON.stringify({ path }),
+  })
+  return data.result
+}
+
 export function fileDownloadUrl(id: string, path: string): string {
   return `${filesBase(id)}/download?path=${encodeURIComponent(path)}`
 }

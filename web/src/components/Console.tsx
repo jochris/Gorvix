@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Eraser, Pause, Play } from 'lucide-react'
+import { ArrowDownToLine, Eraser } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ServerStatus } from '../lib/api'
 import { LABEL_CLASS } from './ui'
@@ -197,18 +197,6 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
                 ? 'Menyambung'
                 : 'Terputus, nyambung ulang'}
           </span>
-          <button
-            type="button"
-            onClick={() => setFollowing((v) => !v)}
-            className="flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40"
-          >
-            {following ? (
-              <Pause size={13} strokeWidth={1.75} />
-            ) : (
-              <Play size={13} strokeWidth={1.75} />
-            )}
-            {following ? 'Pause' : 'Lanjut'}
-          </button>
           <button
             type="button"
             onClick={() => setLines([])}
