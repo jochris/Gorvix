@@ -20,7 +20,9 @@ type Config struct {
 //   - GORVIX_DB             default "../data/gorvix.db" (gorvix/data/, sibling of backend/)
 //   - GORVIX_ADMIN_EMAIL    default "admin@gorvix.local"
 //   - GORVIX_ADMIN_PASSWORD default "gorvix-admin" (dev only, change in production)
-//   - GORVIX_IMAGES_DIR     default "../images" (gorvix/images/, sibling of backend/)
+//   - GORVIX_IMAGES_DIR     default: "./images" when it exists (binary in the
+//     install root, images/ beside it), else "../images" when that exists
+//     (binary run from backend/), else "./images"
 //   - GORVIX_DATA_DIR       default "../data" (server working dirs live under data/servers/)
 func FromEnv() Config {
 	return Config{
@@ -28,7 +30,7 @@ func FromEnv() Config {
 		DBPath:        envOr("GORVIX_DB", "../data/gorvix.db"),
 		AdminEmail:    envOr("GORVIX_ADMIN_EMAIL", "admin@gorvix.local"),
 		AdminPassword: envOr("GORVIX_ADMIN_PASSWORD", "gorvix-admin"),
-		ImagesDir:     envOr("GORVIX_IMAGES_DIR", "../images"),
+		ImagesDir:     imagesDir(),
 		DataDir:       envOr("GORVIX_DATA_DIR", "../data"),
 	}
 }
@@ -38,4 +40,20 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// imagesDir returns GORVIX_IMAGES_DIR when set. Otherwise it probes
+// "./images" first (installed binary sitting next to images/), then
+// "../images" (dev run from backend/), and defaults to "./images" when
+// neither exists.
+func imagesDir() string {
+	if v := os.Getenv("GORVIX_IMAGES_DIR"); v != "" {
+		return v
+	}
+	for _, candidate := range []string{"./images", "../images"} {
+		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
+			return candidate
+		}
+	}
+	return "./images"
 }
