@@ -82,9 +82,10 @@ func Open(path string) (*DB, error) {
 // Close closes the database.
 func (db *DB) Close() error { return db.sql.Close() }
 
-// Migrate creates the users, sessions, and servers tables if needed, adds
-// columns introduced by later stages to older databases, and assigns
-// ownerless legacy servers to the first admin (or the first user).
+// Migrate creates the users, sessions, servers, schedules, and api_keys
+// tables if needed, adds columns introduced by later stages to older
+// databases, and assigns ownerless legacy servers to the first admin
+// (or the first user).
 func (db *DB) Migrate() error {
 	stmts := []string{
 		`CREATE TABLE IF NOT EXISTS users (
@@ -119,6 +120,32 @@ func (db *DB) Migrate() error {
 			created_at TEXT NOT NULL,
 			updated_at TEXT NOT NULL,
 			user_id INTEGER NOT NULL DEFAULT 0
+		)`,
+		// Tahap 6: per-server cron schedules. Deleting a server deletes
+		// its schedules with it.
+		`CREATE TABLE IF NOT EXISTS schedules (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			server_id TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+			name TEXT NOT NULL,
+			cron TEXT NOT NULL,
+			action TEXT NOT NULL,
+			command TEXT NOT NULL DEFAULT '',
+			enabled INTEGER NOT NULL DEFAULT 1,
+			last_run_at TEXT,
+			last_status TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL
+		)`,
+		// Tahap 6: API keys. Only the SHA256 hash is stored; prefix is
+		// the first characters of the key, kept for display. Deleting a
+		// user deletes their keys with it.
+		`CREATE TABLE IF NOT EXISTS api_keys (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			name TEXT NOT NULL,
+			key_hash TEXT NOT NULL UNIQUE,
+			prefix TEXT NOT NULL,
+			created_at TEXT NOT NULL,
+			last_used_at TEXT
 		)`,
 	}
 	for _, stmt := range stmts {

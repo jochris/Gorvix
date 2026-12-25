@@ -16,6 +16,14 @@ import (
 
 func newTestServer(t *testing.T) http.Handler {
 	t.Helper()
+	h, _ := newTestServerDir(t)
+	return h
+}
+
+// newTestServerDir is newTestServer plus the temp root, so tests can
+// inspect data/ (server workdirs, backups) on disk.
+func newTestServerDir(t *testing.T) (http.Handler, string) {
+	t.Helper()
 	dir := t.TempDir()
 
 	imagesDir := filepath.Join(dir, "images")
@@ -46,7 +54,7 @@ func newTestServer(t *testing.T) http.Handler {
 	if err := db.SeedAdmin(cfg.AdminEmail, cfg.AdminPassword); err != nil {
 		t.Fatal(err)
 	}
-	return server.New(cfg, db).Handler()
+	return server.New(cfg, db).Handler(), dir
 }
 
 func do(t *testing.T, h http.Handler, method, path, body string, cookie *http.Cookie) *httptest.ResponseRecorder {
@@ -82,7 +90,8 @@ func TestAuthFlow(t *testing.T) {
 
 	// Health is public.
 	if rec := do(t, h, http.MethodGet, "/api/health", "", nil); rec.Code != http.StatusOK ||
-		!strings.Contains(rec.Body.String(), `"status":"ok"`) {
+		!strings.Contains(rec.Body.String(), `"status":"ok"`) ||
+		!strings.Contains(rec.Body.String(), `"version":"0.6.0"`) {
 		t.Fatalf("health: code=%d body=%s", rec.Code, rec.Body)
 	}
 

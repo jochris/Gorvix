@@ -411,3 +411,141 @@ export async function uploadFiles(
 export function fileDownloadUrl(id: string, path: string): string {
   return `${filesBase(id)}/download?path=${encodeURIComponent(path)}`
 }
+
+export interface Backup {
+  name: string
+  size: number
+  created_at: string
+}
+
+const backupsBase = (id: string) => `/api/servers/${id}/backups`
+
+export async function fetchBackups(id: string): Promise<Backup[]> {
+  const data = await request<{ backups: Backup[] }>(backupsBase(id))
+  return data.backups ?? []
+}
+
+export async function createBackup(id: string, name?: string): Promise<Backup> {
+  const data = await request<{ backup: Backup }>(backupsBase(id), {
+    method: 'POST',
+    body: JSON.stringify(name ? { name } : {}),
+  })
+  return data.backup
+}
+
+/** Download backup lewat blob supaya cookie sesi ikut terkirim dan error API bisa ditampilkan. */
+export async function downloadBackup(id: string, name: string): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(`${backupsBase(id)}/${encodeURIComponent(name)}/download`, {
+      credentials: 'include',
+    })
+  } catch {
+    throw new ApiError('Tidak bisa terhubung ke server. Coba lagi sebentar.', 0)
+  }
+  if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null)
+    throw new ApiError(readErrorMessage(data, 'Download backup gagal. Coba lagi.'), response.status)
+  }
+  const blob = await response.blob()
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = name
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export async function restoreBackup(id: string, name: string): Promise<void> {
+  await request<unknown>(`${backupsBase(id)}/${encodeURIComponent(name)}/restore`, {
+    method: 'POST',
+  })
+}
+
+export async function deleteBackup(id: string, name: string): Promise<void> {
+  await request<unknown>(`${backupsBase(id)}/${encodeURIComponent(name)}`, {
+    method: 'DELETE',
+  })
+}
+
+export type ScheduleAction = 'restart' | 'start' | 'stop' | 'backup' | 'command'
+
+export interface Schedule {
+  id: number | string
+  server_id: string
+  name: string
+  cron: string
+  action: ScheduleAction
+  command: string
+  enabled: boolean
+  last_run_at: string | null
+  last_status: string | null
+  created_at: string
+}
+
+export interface ScheduleInput {
+  name: string
+  cron: string
+  action: ScheduleAction
+  command: string
+  enabled: boolean
+}
+
+const schedulesBase = (id: string) => `/api/servers/${id}/schedules`
+
+export async function fetchSchedules(id: string): Promise<Schedule[]> {
+  const data = await request<{ schedules: Schedule[] }>(schedulesBase(id))
+  return data.schedules ?? []
+}
+
+export async function createSchedule(id: string, input: ScheduleInput): Promise<Schedule> {
+  const data = await request<{ schedule: Schedule }>(schedulesBase(id), {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  return data.schedule
+}
+
+export async function updateSchedule(
+  id: string,
+  scheduleId: number | string,
+  input: ScheduleInput,
+): Promise<Schedule> {
+  const data = await request<{ schedule: Schedule }>(`${schedulesBase(id)}/${scheduleId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+  return data.schedule
+}
+
+export async function deleteSchedule(id: string, scheduleId: number | string): Promise<void> {
+  await request<unknown>(`${schedulesBase(id)}/${scheduleId}`, { method: 'DELETE' })
+}
+
+export interface ApiKey {
+  id: number | string
+  name: string
+  prefix: string
+  created_at: string
+  last_used_at: string | null
+}
+
+export async function fetchApiKeys(): Promise<ApiKey[]> {
+  const data = await request<{ api_keys: ApiKey[] }>('/api/auth/api-keys')
+  return data.api_keys ?? []
+}
+
+/** Key utuh cuma dikembalikan sekali di sini; setelah itu yang tersimpan cuma prefix-nya. */
+export async function createApiKey(name: string): Promise<{ apiKey: ApiKey; key: string }> {
+  const data = await request<{ api_key: ApiKey; key: string }>('/api/auth/api-keys', {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  })
+  return { apiKey: data.api_key, key: data.key }
+}
+
+export async function deleteApiKey(id: number | string): Promise<void> {
+  await request<unknown>(`/api/auth/api-keys/${id}`, { method: 'DELETE' })
+}

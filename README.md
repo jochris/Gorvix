@@ -6,7 +6,16 @@ Android lokal.
 
 Dua mode runtime: mode Docker untuk server normal, dan mode proses
 langsung tanpa Docker untuk perangkat kecil (Android, laptop, VPS kentang).
-Tahap 5 sudah jalan (backend 0.5.0): role admin/user, tiap server ada
+Tahap 6 sudah jalan (backend 0.6.0): backup per server (tar.gz isi
+folder server kecuali .gorvix.log, maksimal 10 per server, download,
+restore pas server berhenti dengan validasi arsip penuh — traversal,
+symlink/hardlink, dan device ditolak sebelum folder server disentuh),
+schedule cron 5 field per server (aksi restart/start/stop/backup/
+command, timezone host, hasil run terakhir tercatat), API key
+`gvx_...` buat akses API tanpa session (key cuma tampil sekali, yang
+disimpan hash-nya; endpoint sensitif kayak ganti email/password, kelola
+API key, dan kelola user tetap session-only), dan kirim command console
+lewat HTTP. Dari tahap 5: role admin/user, tiap server ada
 pemiliknya (user biasa cuma bisa lihat dan akses server sendiri, server
 orang lain jawab 404), kuota per user (jumlah server, total RAM, total
 CPU; admin limit 0 = tanpa batas), admin bisa kelola user dan bikin
@@ -49,7 +58,7 @@ Env yang bisa diatur:
 | `GORVIX_ADMIN_EMAIL` | `admin@gorvix.local` | email admin pertama |
 | `GORVIX_ADMIN_PASSWORD` | `gorvix-admin` | password admin pertama |
 | `GORVIX_IMAGES_DIR` | `../images` | folder egg images |
-| `GORVIX_DATA_DIR` | `../data` | folder data, server di `data/servers/<id>` |
+| `GORVIX_DATA_DIR` | `../data` | folder data, server di `data/servers/<id>`, backup di `data/backups/<id>` |
 
 Admin pertama dibuat otomatis saat database masih kosong. Default password
 di atas cuma buat development lokal, ganti lewat env sebelum dipakai beneran.
@@ -66,6 +75,23 @@ Frontend jalan di `http://localhost:5173` dan proxy `/api` ke backend.
 
 Login pakai admin di atas, atau yang kamu set lewat env.
 
+## API key
+
+Buat API key dari panel (pengaturan akun) atau lewat API pakai session
+login; key utuhnya cuma tampil sekali. Habis itu API bisa diakses pakai
+header `Authorization: Bearer`, misalnya buat script/CI:
+
+```sh
+curl localhost:8080/api/servers -H 'Authorization: Bearer gvx_...'
+curl -X POST localhost:8080/api/servers/<id>/restart -H 'Authorization: Bearer gvx_...'
+curl -X POST localhost:8080/api/servers/<id>/backups -H 'Authorization: Bearer gvx_...'
+```
+
+API key jalan sebagai pemiliknya (ownership dan kuota tetap berlaku),
+tapi tidak bisa ganti email/password, bikin/cabut API key, atau kelola
+user — itu tetap harus login session. Cabut key dari panel dan key-nya
+langsung tidak bisa dipakai lagi.
+
 ## Tahapan
 
 1. Fondasi: struktur, auth admin, dashboard kosong. Selesai.
@@ -73,4 +99,4 @@ Login pakai admin di atas, atau yang kamu set lewat env.
 3. Console: log realtime dan kirim command. Selesai.
 4. File manager. Selesai.
 5. User dan permission, kuota server/RAM/CPU. Selesai.
-6. Backup, schedule, API key, dokumentasi.
+6. Backup, schedule, API key, dokumentasi. Selesai.

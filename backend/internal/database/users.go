@@ -99,9 +99,12 @@ func (db *DB) UpdateUserPasswordHash(id int64, hash string) error {
 	return nil
 }
 
-// DeleteUser removes a user and all of their sessions.
+// DeleteUser removes a user, all of their sessions, and their API keys.
 func (db *DB) DeleteUser(id int64) error {
 	if err := db.DeleteUserSessions(id, ""); err != nil {
+		return err
+	}
+	if err := db.DeleteUserAPIKeys(id); err != nil {
 		return err
 	}
 	if _, err := db.sql.Exec(`DELETE FROM users WHERE id = ?`, id); err != nil {

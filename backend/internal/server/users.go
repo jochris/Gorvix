@@ -29,9 +29,10 @@ func currentUser(c echo.Context) database.User {
 
 func isAdmin(user database.User) bool { return user.Role == database.RoleAdmin }
 
-// requireAdmin is requireAuth plus an admin-role check (403 for regular users).
+// requireAdmin is a session-only check plus an admin-role check (403
+// for regular users, and for API keys even when the owner is an admin).
 func (s *Server) requireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
-	return s.requireAuth(func(c echo.Context) error {
+	return s.requireSession(func(c echo.Context) error {
 		if !isAdmin(currentUser(c)) {
 			return c.JSON(http.StatusForbidden,
 				map[string]string{"error": "hanya admin yang bisa mengakses ini"})

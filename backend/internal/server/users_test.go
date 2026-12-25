@@ -63,6 +63,7 @@ type ownedServerJSON struct {
 	UserID          int64  `json:"user_id"`
 	OwnerEmail      string `json:"owner_email"`
 	Name            string `json:"name"`
+	Workdir         string `json:"workdir"`
 	MemoryLimitMB   int    `json:"memory_limit_mb"`
 	CPULimitPercent int    `json:"cpu_limit_percent"`
 }

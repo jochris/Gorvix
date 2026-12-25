@@ -1,5 +1,6 @@
 import { Check, LoaderCircle } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import ApiKeys from '../components/ApiKeys'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
 import { INPUT_CLASS, LABEL_CLASS } from '../components/ui'
@@ -33,7 +34,7 @@ export default function Settings({ user, onNavigate, onLogout, onUserChange }: S
     >
       <p className={LABEL_CLASS}>Akun kamu</p>
       <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">Settings</h1>
-      <p className="mt-1.5 text-sm text-[#a1a1aa]">Profil, email, dan password akun kamu.</p>
+      <p className="mt-1.5 text-sm text-[#a1a1aa]">Profil, email, password, dan API key akun kamu.</p>
 
       <section
         aria-label="Profil"
@@ -61,6 +62,8 @@ export default function Settings({ user, onNavigate, onLogout, onUserChange }: S
         <ChangeEmailForm user={user} onUserChange={onUserChange} />
         <ChangePasswordForm />
       </div>
+
+      <ApiKeys />
     </Layout>
   )
 }

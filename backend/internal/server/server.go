@@ -19,9 +19,13 @@ import (
 )
 
 // Version is the backend version reported by GET /api/health.
-const Version = "0.5.0"
+const Version = "0.6.0"
 
 const userContextKey = "gorvix_user"
+
+// authMethodContextKey records how the caller authenticated:
+// "session" (login cookie) or "api_key" (Authorization: Bearer).
+const authMethodContextKey = "gorvix_auth_method"
 
 // Server is the Gorvix HTTP API.
 type Server struct {
@@ -33,6 +37,12 @@ type Server struct {
 	// quotaMu serializes quota check + write so concurrent creates or
 	// limit edits cannot both slip past an owner's quota.
 	quotaMu sync.Mutex
+	// backupMu serializes backup create/restore/delete so a restore
+	// swap never races another backup operation.
+	backupMu sync.Mutex
+	// scheduleMu serializes scheduler passes so a schedule never runs
+	// twice in the same minute.
+	scheduleMu sync.Mutex
 }
 
 // New builds a Server with all routes registered.
@@ -61,8 +71,14 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.POST("/auth/login", s.login)
 	api.POST("/auth/logout", s.logout)
 	api.GET("/auth/me", s.me, s.requireAuth)
-	api.PUT("/auth/email", s.changeEmail, s.requireAuth)
-	api.PUT("/auth/password", s.changePassword, s.requireAuth)
+	// Sensitive account endpoints are session-only: an API key must not
+	// change the account or mint/revoke keys. requireAdmin (the /users
+	// routes below) is session-only too.
+	api.PUT("/auth/email", s.changeEmail, s.requireSession)
+	api.PUT("/auth/password", s.changePassword, s.requireSession)
+	api.GET("/auth/api-keys", s.listAPIKeysHandler, s.requireSession)
+	api.POST("/auth/api-keys", s.createAPIKeyHandler, s.requireSession)
+	api.DELETE("/auth/api-keys/:id", s.deleteAPIKeyHandler, s.requireSession)
 	api.GET("/users", s.listUsers, s.requireAdmin)
 	api.POST("/users", s.createUser, s.requireAdmin)
 	api.PATCH("/users/:id", s.patchUser, s.requireAdmin)
@@ -88,14 +104,27 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.POST("/servers/:id/files/rename", s.renameFile, s.requireAuth)
 	api.POST("/servers/:id/files/upload", s.uploadFiles, s.requireAuth)
 	api.GET("/servers/:id/files/download", s.downloadFile, s.requireAuth)
+	api.POST("/servers/:id/console/command", s.consoleCommandHandler, s.requireAuth)
+	api.GET("/servers/:id/backups", s.listBackupsHandler, s.requireAuth)
+	api.POST("/servers/:id/backups", s.createBackupHandler, s.requireAuth)
+	api.GET("/servers/:id/backups/:name/download", s.downloadBackupHandler, s.requireAuth)
+	api.POST("/servers/:id/backups/:name/restore", s.restoreBackupHandler, s.requireAuth)
+	api.DELETE("/servers/:id/backups/:name", s.deleteBackupHandler, s.requireAuth)
+	api.GET("/servers/:id/schedules", s.listSchedulesHandler, s.requireAuth)
+	api.POST("/servers/:id/schedules", s.createScheduleHandler, s.requireAuth)
+	api.PATCH("/servers/:id/schedules/:sid", s.patchScheduleHandler, s.requireAuth)
+	api.DELETE("/servers/:id/schedules/:sid", s.deleteScheduleHandler, s.requireAuth)
 	return s
 }
 
 // Handler returns the HTTP handler (for tests).
 func (s *Server) Handler() http.Handler { return s.echo }
 
-// Start listens on cfg.Addr.
-func (s *Server) Start() error { return s.echo.Start(s.cfg.Addr) }
+// Start listens on cfg.Addr and runs the schedule scheduler.
+func (s *Server) Start() error {
+	go s.schedulerLoop()
+	return s.echo.Start(s.cfg.Addr)
+}
 
 func (s *Server) health(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]string{
@@ -169,21 +198,70 @@ func (s *Server) listEggs(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]any{"eggs": eggs})
 }
 
-// requireAuth rejects requests without a valid session cookie with 401 JSON.
+// sessionUser resolves the login cookie to its user, or ErrNotFound.
+func (s *Server) sessionUser(c echo.Context) (database.User, error) {
+	cookie, err := c.Cookie(auth.CookieName)
+	if err != nil || cookie.Value == "" {
+		return database.User{}, database.ErrNotFound
+	}
+	return s.db.GetSessionUser(auth.HashToken(cookie.Value))
+}
+
+func unauthorized(c echo.Context) error {
+	return c.JSON(http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+}
+
+// requireAuth accepts either a valid session cookie or an API key via
+// Authorization: Bearer. The caller acts as the key's owner, so
+// ownership and quota checks apply exactly as with a session. A bearer
+// header, when present, is authoritative: an invalid key is a 401 even
+// alongside a valid cookie.
 func (s *Server) requireAuth(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		cookie, err := c.Cookie(auth.CookieName)
-		if err != nil || cookie.Value == "" {
-			return c.JSON(http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
-		}
-		user, err := s.db.GetSessionUser(auth.HashToken(cookie.Value))
-		if err != nil {
+		if key, ok := bearerKey(c); ok {
+			user, err := s.authenticateBearer(key)
 			if errors.Is(err, database.ErrNotFound) {
-				return c.JSON(http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+				return unauthorized(c)
 			}
+			if err != nil {
+				return c.JSON(http.StatusInternalServerError, map[string]string{"error": "failed to load api key"})
+			}
+			c.Set(userContextKey, user)
+			c.Set(authMethodContextKey, "api_key")
+			return next(c)
+		}
+		user, err := s.sessionUser(c)
+		if errors.Is(err, database.ErrNotFound) {
+			return unauthorized(c)
+		}
+		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"error": "failed to load session"})
 		}
 		c.Set(userContextKey, user)
+		c.Set(authMethodContextKey, "session")
 		return next(c)
+	}
+}
+
+// requireSession is requireAuth for sensitive endpoints (account
+// settings, API key management, admin user management): only a login
+// session passes. A valid API key gets a clear 403, no credentials 401.
+func (s *Server) requireSession(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		user, err := s.sessionUser(c)
+		if err == nil {
+			c.Set(userContextKey, user)
+			c.Set(authMethodContextKey, "session")
+			return next(c)
+		}
+		if !errors.Is(err, database.ErrNotFound) {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"error": "failed to load session"})
+		}
+		if key, ok := bearerKey(c); ok {
+			if _, err := s.authenticateBearer(key); err == nil {
+				return c.JSON(http.StatusForbidden, map[string]string{"error": errSessionOnly.Error()})
+			}
+		}
+		return unauthorized(c)
 	}
 }

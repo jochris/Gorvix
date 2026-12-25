@@ -146,6 +146,43 @@ func (s *Server) serverConsole(c echo.Context) error {
 	}
 }
 
+type consoleCommandRequest struct {
+	Command string `json:"command"`
+}
+
+// consoleCommandHandler is the HTTP version of typing in the console:
+// POST /api/servers/:id/console/command {"command": "..."}. It works
+// with a session or an API key, and echoes the command to live viewers.
+func (s *Server) consoleCommandHandler(c echo.Context) error {
+	srv, ok := s.loadServer(c)
+	if !ok {
+		return nil
+	}
+	var req consoleCommandRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "request tidak valid"})
+	}
+	text := strings.TrimRight(req.Command, "\r\n")
+	if strings.TrimSpace(text) == "" {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "command wajib diisi"})
+	}
+	if len(text) > maxCommandLength {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "command terlalu panjang"})
+	}
+	if err := s.sendConsoleCommand(srv, text); err != nil {
+		status := http.StatusInternalServerError
+		switch {
+		case errors.Is(err, runtime.ErrNotRunning), errors.Is(err, runtime.ErrStdinUnavailable):
+			status = http.StatusConflict
+		case errors.Is(err, runtime.ErrDockerUnavailable):
+			status = http.StatusServiceUnavailable
+		}
+		return c.JSON(status, map[string]string{"error": err.Error()})
+	}
+	s.console.Broadcast(srv.ID, console.Line{Stream: "command", Text: text})
+	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
+}
+
 // sendConsoleCommand delivers one command line to the server stdin.
 // It re-reads the server row so a stopped/restarted server answers
 // honestly instead of using the state from connect time.

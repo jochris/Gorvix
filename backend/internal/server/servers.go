@@ -324,6 +324,7 @@ func (s *Server) deleteServer(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal menghapus server"})
 	}
 	_ = os.RemoveAll(srv.Workdir)
+	_ = os.RemoveAll(s.backupDir(srv.ID))
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }
 

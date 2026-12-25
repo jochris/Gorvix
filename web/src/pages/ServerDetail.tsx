@@ -1,8 +1,10 @@
 import { ArrowLeft, LoaderCircle, Play, RotateCcw, Square, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import BackupManager from '../components/BackupManager'
 import Console from '../components/Console'
 import FileManager from '../components/FileManager'
 import Layout from '../components/Layout'
+import ScheduleManager from '../components/ScheduleManager'
 import type { Page } from '../components/Sidebar'
 import { LABEL_CLASS, StatusDot, formatUptime, statusLabel } from '../components/ui'
 import {
@@ -14,10 +16,12 @@ import {
   type User,
 } from '../lib/api'
 
+export type ServerTab = 'console' | 'files' | 'backup' | 'schedule'
+
 interface ServerDetailProps {
   user: User
   serverId: string
-  initialTab?: 'console' | 'files'
+  initialTab?: ServerTab
   onNavigate: (page: Page) => void
   onLogout: () => Promise<void>
   onBack: () => void
@@ -34,7 +38,15 @@ export default function ServerDetail({
   const [server, setServer] = useState<GorvixServer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [tab, setTab] = useState<'console' | 'files'>(initialTab)
+  const [tab, setTab] = useState<ServerTab>(initialTab)
+  const tabBarRef = useRef<HTMLDivElement>(null)
+
+  // Tab aktif (mis. Files dari dock mobile) selalu kelihatan walau tab bar-nya scroll.
+  useEffect(() => {
+    tabBarRef.current
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [tab])
 
   useEffect(() => {
     window.localStorage.setItem('gorvix:lastServerId', serverId)
@@ -231,11 +243,18 @@ export default function ServerDetail({
             </dl>
           </section>
 
-          <div className="mt-6 flex gap-2" role="tablist" aria-label="Console dan files">
+          <div
+            ref={tabBarRef}
+            className="mt-6 flex max-w-full gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="tablist"
+            aria-label="Console, files, backup, dan schedule"
+          >
             {(
               [
                 ['console', 'Console'],
                 ['files', 'Files'],
+                ['backup', 'Backup'],
+                ['schedule', 'Schedule'],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -244,7 +263,7 @@ export default function ServerDetail({
                 role="tab"
                 aria-selected={tab === value}
                 onClick={() => setTab(value)}
-                className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
                   tab === value
                     ? 'border-white bg-white text-black'
                     : 'border-white/20 text-[#ededed] hover:border-white/40'
@@ -255,11 +274,12 @@ export default function ServerDetail({
             ))}
           </div>
 
-          {tab === 'console' ? (
+          {tab === 'console' && (
             <Console serverId={server.id} status={server.status} runtimeMode={server.runtime_mode} />
-          ) : (
-            <FileManager serverId={server.id} />
           )}
+          {tab === 'files' && <FileManager serverId={server.id} />}
+          {tab === 'backup' && <BackupManager serverId={server.id} status={server.status} />}
+          {tab === 'schedule' && <ScheduleManager serverId={server.id} />}
         </>
       )}
     </Layout>

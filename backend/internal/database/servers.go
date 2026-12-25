@@ -102,8 +102,11 @@ func (db *DB) GetServer(id string) (Server, error) {
 		`SELECT `+serverColumns+serverFrom+` WHERE servers.id = ?`, id))
 }
 
-// DeleteServer removes a server row.
+// DeleteServer removes a server row and its schedules.
 func (db *DB) DeleteServer(id string) error {
+	if _, err := db.sql.Exec(`DELETE FROM schedules WHERE server_id = ?`, id); err != nil {
+		return fmt.Errorf("database: delete server schedules: %w", err)
+	}
 	_, err := db.sql.Exec(`DELETE FROM servers WHERE id = ?`, id)
 	if err != nil {
 		return fmt.Errorf("database: delete server: %w", err)
