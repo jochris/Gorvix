@@ -42,9 +42,11 @@ interface ConsoleProps {
   serverId: string
   status: ServerStatus
   runtimeMode: 'process' | 'docker'
+  /** false buat subuser yang cuma boleh lihat console. */
+  canCommand?: boolean
 }
 
-export default function Console({ serverId, status, runtimeMode }: ConsoleProps) {
+export default function Console({ serverId, status, runtimeMode, canCommand = true }: ConsoleProps) {
   const [lines, setLines] = useState<ConsoleLine[]>([])
   const [connection, setConnection] = useState<ConnectionState>('menyambung')
   const [following, setFollowing] = useState(true)
@@ -172,7 +174,7 @@ export default function Console({ serverId, status, runtimeMode }: ConsoleProps)
 
   const running = status === 'running'
   const connected = connection === 'terhubung'
-  const canSend = connected && running
+  const canSend = canCommand && connected && running
 
   return (
     <section
@@ -256,6 +258,11 @@ export default function Console({ serverId, status, runtimeMode }: ConsoleProps)
         )}
       </div>
 
+      {!canCommand ? (
+        <p className="mt-3 text-[13px] text-[#71717a]">
+          Kamu cuma bisa lihat console server ini, kirim command tidak diizinkan.
+        </p>
+      ) : (
       <form onSubmit={send} className="mt-3 flex items-center gap-2">
         <span aria-hidden="true" className="font-mono text-sm text-[#71717a]">
           &gt;
@@ -285,6 +292,7 @@ export default function Console({ serverId, status, runtimeMode }: ConsoleProps)
           Kirim
         </button>
       </form>
+      )}
       <p className="mt-3 text-[13px] text-[#71717a]">
         {runtimeMode === 'docker'
           ? 'Mode Docker: log dari container, command dikirim ke stdin container.'

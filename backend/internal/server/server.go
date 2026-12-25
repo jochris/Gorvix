@@ -11,7 +11,6 @@ import (
 	"github.com/jochris/gorvix/backend/internal/config"
 	"github.com/jochris/gorvix/backend/internal/console"
 	"github.com/jochris/gorvix/backend/internal/database"
-	"github.com/jochris/gorvix/backend/internal/egg"
 	"github.com/jochris/gorvix/backend/internal/runtime"
 
 	"github.com/labstack/echo/v4"
@@ -19,7 +18,7 @@ import (
 )
 
 // Version is the backend version reported by GET /api/health.
-const Version = "0.6.0"
+const Version = "0.7.0"
 
 const userContextKey = "gorvix_user"
 
@@ -43,6 +42,9 @@ type Server struct {
 	// scheduleMu serializes scheduler passes so a schedule never runs
 	// twice in the same minute.
 	scheduleMu sync.Mutex
+	// databaseMu serializes per-server database create/delete so the
+	// limit and duplicate checks cannot race file creation.
+	databaseMu sync.Mutex
 }
 
 // New builds a Server with all routes registered.
@@ -86,6 +88,10 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.DELETE("/users/:id", s.deleteUser, s.requireAdmin)
 	api.GET("/eggs", s.listEggs, s.requireAuth)
 	api.GET("/eggs/:name", s.getEgg, s.requireAuth)
+	// Egg import/export/delete are admin + session only.
+	api.POST("/eggs/import", s.importEggHandler, s.requireAdmin)
+	api.GET("/eggs/:name/export", s.exportEggHandler, s.requireAdmin)
+	api.DELETE("/eggs/:name", s.deleteEggHandler, s.requireAdmin)
 	api.GET("/runtime", s.runtimeInfo, s.requireAuth)
 	api.GET("/servers", s.listServers, s.requireAuth)
 	api.POST("/servers", s.createServer, s.requireAuth)
@@ -114,6 +120,14 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.POST("/servers/:id/schedules", s.createScheduleHandler, s.requireAuth)
 	api.PATCH("/servers/:id/schedules/:sid", s.patchScheduleHandler, s.requireAuth)
 	api.DELETE("/servers/:id/schedules/:sid", s.deleteScheduleHandler, s.requireAuth)
+	api.GET("/servers/:id/subusers", s.listSubusersHandler, s.requireAuth)
+	api.POST("/servers/:id/subusers", s.createSubuserHandler, s.requireAuth)
+	api.PATCH("/servers/:id/subusers/:userId", s.patchSubuserHandler, s.requireAuth)
+	api.DELETE("/servers/:id/subusers/:userId", s.deleteSubuserHandler, s.requireAuth)
+	api.GET("/servers/:id/databases", s.listServerDatabasesHandler, s.requireAuth)
+	api.POST("/servers/:id/databases", s.createServerDatabaseHandler, s.requireAuth)
+	api.GET("/servers/:id/databases/:dbId/download", s.downloadServerDatabaseHandler, s.requireAuth)
+	api.DELETE("/servers/:id/databases/:dbId", s.deleteServerDatabaseHandler, s.requireAuth)
 	return s
 }
 
@@ -188,14 +202,6 @@ func (s *Server) logout(c echo.Context) error {
 
 func (s *Server) me(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]any{"user": currentUser(c)})
-}
-
-func (s *Server) listEggs(c echo.Context) error {
-	eggs, err := egg.List(s.cfg.ImagesDir)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "failed to list eggs"})
-	}
-	return c.JSON(http.StatusOK, map[string]any{"eggs": eggs})
 }
 
 // sessionUser resolves the login cookie to its user, or ErrNotFound.

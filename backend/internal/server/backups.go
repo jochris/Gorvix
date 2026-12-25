@@ -528,7 +528,7 @@ func backupError(c echo.Context, err error) error {
 }
 
 func (s *Server) listBackupsHandler(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerPerm(c, permBackup)
 	if !ok {
 		return nil
 	}
@@ -544,7 +544,7 @@ type createBackupRequest struct {
 }
 
 func (s *Server) createBackupHandler(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerPerm(c, permBackup)
 	if !ok {
 		return nil
 	}
@@ -562,7 +562,7 @@ func (s *Server) createBackupHandler(c echo.Context) error {
 }
 
 func (s *Server) downloadBackupHandler(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerPerm(c, permBackup)
 	if !ok {
 		return nil
 	}
@@ -580,7 +580,7 @@ func (s *Server) downloadBackupHandler(c echo.Context) error {
 }
 
 func (s *Server) restoreBackupHandler(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerPerm(c, permBackup)
 	if !ok {
 		return nil
 	}
@@ -591,7 +591,7 @@ func (s *Server) restoreBackupHandler(c echo.Context) error {
 }
 
 func (s *Server) deleteBackupHandler(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerPerm(c, permBackup)
 	if !ok {
 		return nil
 	}

@@ -15,11 +15,11 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// fileManager loads the server (owner or admin only, via loadServer) and
-// returns its file manager. On error it writes the JSON response itself
-// and returns nil.
-func (s *Server) fileManager(c echo.Context) *files.Manager {
-	srv, ok := s.loadServer(c)
+// fileManager loads the server for a caller holding perm (files.read
+// or files.write) and returns its file manager. On error it writes
+// the JSON response itself and returns nil.
+func (s *Server) fileManager(c echo.Context, perm string) *files.Manager {
+	srv, _, ok := s.loadServerPerm(c, perm)
 	if !ok {
 		return nil
 	}
@@ -45,7 +45,7 @@ func fileError(c echo.Context, err error) error {
 }
 
 func (s *Server) listFiles(c echo.Context) error {
-	m := s.fileManager(c)
+	m := s.fileManager(c, permFilesRead)
 	if m == nil {
 		return nil
 	}
@@ -57,7 +57,7 @@ func (s *Server) listFiles(c echo.Context) error {
 }
 
 func (s *Server) readFile(c echo.Context) error {
-	m := s.fileManager(c)
+	m := s.fileManager(c, permFilesRead)
 	if m == nil {
 		return nil
 	}
@@ -77,7 +77,7 @@ type writeFileRequest struct {
 }
 
 func (s *Server) writeFile(c echo.Context) error {
-	m := s.fileManager(c)
+	m := s.fileManager(c, permFilesWrite)
 	if m == nil {
 		return nil
 	}
@@ -98,7 +98,7 @@ type createFileRequest struct {
 }
 
 func (s *Server) createFile(c echo.Context) error {
-	m := s.fileManager(c)
+	m := s.fileManager(c, permFilesWrite)
 	if m == nil {
 		return nil
 	}
@@ -118,7 +118,7 @@ type renameFileRequest struct {
 }
 
 func (s *Server) renameFile(c echo.Context) error {
-	m := s.fileManager(c)
+	m := s.fileManager(c, permFilesWrite)
 	if m == nil {
 		return nil
 	}
@@ -133,7 +133,7 @@ func (s *Server) renameFile(c echo.Context) error {
 }
 
 func (s *Server) deleteFile(c echo.Context) error {
-	m := s.fileManager(c)
+	m := s.fileManager(c, permFilesWrite)
 	if m == nil {
 		return nil
 	}
@@ -144,7 +144,7 @@ func (s *Server) deleteFile(c echo.Context) error {
 }
 
 func (s *Server) uploadFiles(c echo.Context) error {
-	m := s.fileManager(c)
+	m := s.fileManager(c, permFilesWrite)
 	if m == nil {
 		return nil
 	}
@@ -186,7 +186,7 @@ func (s *Server) uploadFiles(c echo.Context) error {
 }
 
 func (s *Server) downloadFile(c echo.Context) error {
-	m := s.fileManager(c)
+	m := s.fileManager(c, permFilesRead)
 	if m == nil {
 		return nil
 	}

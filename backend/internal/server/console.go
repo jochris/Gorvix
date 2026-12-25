@@ -24,7 +24,7 @@ const maxCommandLength = 4096
 // viewer go to the server stdin and are echoed to every viewer.
 // Auth is the session cookie via requireAuth, checked before upgrade.
 func (s *Server) serverConsole(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, access, ok := s.loadServerPerm(c, permConsoleView)
 	if !ok {
 		return nil
 	}
@@ -50,7 +50,8 @@ func (s *Server) serverConsole(c echo.Context) error {
 	live, unsubscribe := s.console.Subscribe(srv.ID)
 	defer unsubscribe()
 
-	canCommand := srv.Status == database.StatusRunning &&
+	canCommand := access.has(permConsoleCommand) &&
+		srv.Status == database.StatusRunning &&
 		(srv.RuntimeMode == "docker" || s.runtime.Running(srv.ID))
 	if err := wsjson.Write(ctx, conn, console.Status{
 		Type:        "status",
@@ -101,6 +102,13 @@ func (s *Server) serverConsole(c echo.Context) error {
 			}
 			text := strings.TrimRight(in.Text, "\r\n")
 			if strings.TrimSpace(text) == "" {
+				continue
+			}
+			if !access.has(permConsoleCommand) {
+				_ = wsjson.Write(ctx, conn, console.Error{
+					Type:    "error",
+					Message: "kamu tidak punya izin console.command untuk server ini",
+				})
 				continue
 			}
 			if len(text) > maxCommandLength {
@@ -154,7 +162,7 @@ type consoleCommandRequest struct {
 // POST /api/servers/:id/console/command {"command": "..."}. It works
 // with a session or an API key, and echoes the command to live viewers.
 func (s *Server) consoleCommandHandler(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerPerm(c, permConsoleCommand)
 	if !ok {
 		return nil
 	}

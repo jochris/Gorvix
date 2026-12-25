@@ -99,13 +99,17 @@ func (db *DB) UpdateUserPasswordHash(id int64, hash string) error {
 	return nil
 }
 
-// DeleteUser removes a user, all of their sessions, and their API keys.
+// DeleteUser removes a user, all of their sessions, their API keys, and
+// their subuser grants on other people's servers.
 func (db *DB) DeleteUser(id int64) error {
 	if err := db.DeleteUserSessions(id, ""); err != nil {
 		return err
 	}
 	if err := db.DeleteUserAPIKeys(id); err != nil {
 		return err
+	}
+	if _, err := db.sql.Exec(`DELETE FROM subusers WHERE user_id = ?`, id); err != nil {
+		return fmt.Errorf("database: delete user subusers: %w", err)
 	}
 	if _, err := db.sql.Exec(`DELETE FROM users WHERE id = ?`, id); err != nil {
 		return fmt.Errorf("database: delete user: %w", err)

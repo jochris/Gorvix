@@ -6,7 +6,18 @@ Android lokal.
 
 Dua mode runtime: mode Docker untuk server normal, dan mode proses
 langsung tanpa Docker untuk perangkat kecil (Android, laptop, VPS kentang).
-Tahap 6 sudah jalan (backend 0.6.0): backup per server (tar.gz isi
+Tahap 7 sudah jalan (backend 0.7.0): subuser per server (owner/admin
+bisa kasih akses ke user terdaftar lain dengan permission per fitur —
+console.view, console.command, power.start/stop/restart, files.read,
+files.write, backup, schedule, database; subuser tanpa permission
+terkait kena 403, orang asing tetap 404 seolah servernya tidak ada,
+edit limit dan hapus server tetap owner/admin saja), database SQLite
+lokal per server (maksimal 5, file asli di data/databases/<id>/,
+bisa didownload), dan egg custom (admin bisa import egg format
+Gorvix atau Pterodactyl — docker_images/variables/startup {{VAR}}
+di-mapping otomatis — export lagi jadi JSON Gorvix, dan hapus egg
+custom; egg bawaan tidak bisa dihapus atau ditimpa). Dari tahap 6:
+backup per server (tar.gz isi
 folder server kecuali .gorvix.log, maksimal 10 per server, download,
 restore pas server berhenti dengan validasi arsip penuh — traversal,
 symlink/hardlink, dan device ditolak sebelum folder server disentuh),
@@ -16,8 +27,8 @@ command, timezone host, hasil run terakhir tercatat), API key
 disimpan hash-nya; endpoint sensitif kayak ganti email/password, kelola
 API key, dan kelola user tetap session-only), dan kirim command console
 lewat HTTP. Dari tahap 5: role admin/user, tiap server ada
-pemiliknya (user biasa cuma bisa lihat dan akses server sendiri, server
-orang lain jawab 404), kuota per user (jumlah server, total RAM, total
+pemiliknya (user biasa cuma bisa lihat dan akses server sendiri atau
+yang dia jadi subuser-nya, server orang lain jawab 404), kuota per user (jumlah server, total RAM, total
 CPU; admin limit 0 = tanpa batas), admin bisa kelola user dan bikin
 server buat user lain, dan tiap user bisa ganti email/password sendiri.
 Fitur sebelumnya tetap jalan: bikin server dari egg, start/stop/restart, status,
@@ -58,7 +69,7 @@ Env yang bisa diatur:
 | `GORVIX_ADMIN_EMAIL` | `admin@gorvix.local` | email admin pertama |
 | `GORVIX_ADMIN_PASSWORD` | `gorvix-admin` | password admin pertama |
 | `GORVIX_IMAGES_DIR` | `../images` | folder egg images |
-| `GORVIX_DATA_DIR` | `../data` | folder data, server di `data/servers/<id>`, backup di `data/backups/<id>` |
+| `GORVIX_DATA_DIR` | `../data` | folder data, server di `data/servers/<id>`, backup di `data/backups/<id>`, database di `data/databases/<id>` |
 
 Admin pertama dibuat otomatis saat database masih kosong. Default password
 di atas cuma buat development lokal, ganti lewat env sebelum dipakai beneran.
@@ -100,3 +111,5 @@ langsung tidak bisa dipakai lagi.
 4. File manager. Selesai.
 5. User dan permission, kuota server/RAM/CPU. Selesai.
 6. Backup, schedule, API key, dokumentasi. Selesai.
+7. Subuser + permission, database SQLite per server, egg custom
+   (import/export). Selesai.

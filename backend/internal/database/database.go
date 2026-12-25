@@ -82,8 +82,8 @@ func Open(path string) (*DB, error) {
 // Close closes the database.
 func (db *DB) Close() error { return db.sql.Close() }
 
-// Migrate creates the users, sessions, servers, schedules, and api_keys
-// tables if needed, adds columns introduced by later stages to older
+// Migrate creates the users, sessions, servers, schedules, api_keys,
+// subusers, server_databases, and custom_eggs tables if needed, adds columns introduced by later stages to older
 // databases, and assigns ownerless legacy servers to the first admin
 // (or the first user).
 func (db *DB) Migrate() error {
@@ -133,6 +133,37 @@ func (db *DB) Migrate() error {
 			enabled INTEGER NOT NULL DEFAULT 1,
 			last_run_at TEXT,
 			last_status TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL
+		)`,
+		// Tahap 7: subusers — users granted permissions on someone
+		// else's server. Deleting the server or the user removes the
+		// grant with it.
+		`CREATE TABLE IF NOT EXISTS subusers (
+			server_id TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			permissions TEXT NOT NULL DEFAULT '[]',
+			created_at TEXT NOT NULL,
+			PRIMARY KEY (server_id, user_id)
+		)`,
+		// Tahap 7: per-server local SQLite databases (the files live
+		// under data/databases/<server-id>/). Deleting a server
+		// deletes its database rows with it.
+		`CREATE TABLE IF NOT EXISTS server_databases (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			server_id TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+			name TEXT NOT NULL,
+			created_at TEXT NOT NULL,
+			UNIQUE (server_id, name)
+		)`,
+		// Tahap 7: eggs imported by an admin (Gorvix or Pterodactyl
+		// format; source records which one).
+		`CREATE TABLE IF NOT EXISTS custom_eggs (
+			name TEXT PRIMARY KEY,
+			description TEXT NOT NULL DEFAULT '',
+			image TEXT NOT NULL DEFAULT '',
+			startup_command TEXT NOT NULL,
+			env_json TEXT NOT NULL DEFAULT '{}',
+			source TEXT NOT NULL,
 			created_at TEXT NOT NULL
 		)`,
 		// Tahap 6: API keys. Only the SHA256 hash is stored; prefix is

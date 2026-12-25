@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import type { User } from '../lib/api'
 
-export type Page = 'dashboard' | 'servers' | 'users' | 'settings'
+export type Page = 'dashboard' | 'servers' | 'users' | 'eggs' | 'settings'
 
 interface SidebarProps {
   user: User
@@ -32,7 +32,7 @@ export function Brand() {
 }
 
 interface NavItem {
-  page: Page | null
+  page: Page
   label: string
   icon: LucideIcon
   adminOnly?: boolean
@@ -42,7 +42,7 @@ const NAV: NavItem[] = [
   { page: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { page: 'servers', label: 'Servers', icon: Server },
   { page: 'users', label: 'Users', icon: Users, adminOnly: true },
-  { page: null, label: 'Eggs', icon: Egg },
+  { page: 'eggs', label: 'Eggs', icon: Egg },
   { page: 'settings', label: 'Settings', icon: Settings },
 ]
 
@@ -59,23 +59,6 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut }
       </p>
       <nav className="mt-2 flex flex-col gap-0.5" aria-label="Utama">
         {items.map(({ page: target, label, icon: Icon }) => {
-          if (target === null) {
-            return (
-              <button
-                key={label}
-                type="button"
-                disabled
-                title="Segera hadir"
-                className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[#71717a]"
-              >
-                <Icon size={17} strokeWidth={1.75} />
-                <span className="flex-1">{label}</span>
-                <span className="rounded-full border border-white/10 px-1.5 py-px text-[10px] leading-4 text-[#71717a]">
-                  Segera hadir
-                </span>
-              </button>
-            )
-          }
           const active = page === target
           return (
             <button
@@ -110,7 +93,7 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut }
           )}
           Keluar
         </button>
-        <p className="mt-2 px-2 font-mono text-[11px] text-[#71717a]">gorvix · tahap 5</p>
+        <p className="mt-2 px-2 font-mono text-[11px] text-[#71717a]">gorvix · tahap 7</p>
       </div>
     </aside>
   )

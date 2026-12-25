@@ -78,7 +78,14 @@ interface EditorState {
   saved: string
 }
 
-export default function FileManager({ serverId }: { serverId: string }) {
+export default function FileManager({
+  serverId,
+  canWrite = true,
+}: {
+  serverId: string
+  /** false buat subuser yang cuma boleh baca file. */
+  canWrite?: boolean
+}) {
   const [dir, setDir] = useState('')
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -263,6 +270,8 @@ export default function FileManager({ serverId }: { serverId: string }) {
           </nav>
         </div>
         <div className="grid w-full grid-cols-[1fr_1fr_1fr_auto] gap-2 sm:flex sm:w-auto sm:flex-wrap">
+          {canWrite && (
+          <>
           <button type="button" className={TOOL_BUTTON} onClick={() => void create(false)}>
             <Plus size={14} strokeWidth={1.75} />
             File baru
@@ -284,6 +293,8 @@ export default function FileManager({ serverId }: { serverId: string }) {
             )}
             Upload
           </button>
+          </>
+          )}
           <button
             type="button"
             className={`${TOOL_BUTTON} w-10 flex-none px-0 sm:w-auto sm:px-3.5`}
@@ -301,6 +312,12 @@ export default function FileManager({ serverId }: { serverId: string }) {
           />
         </div>
       </div>
+
+      {!canWrite && (
+        <p className="mt-3 text-[13px] text-[#71717a]">
+          Kamu cuma bisa baca dan download file server ini, mengubah file tidak diizinkan.
+        </p>
+      )}
 
       {error && (
         <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
@@ -356,6 +373,8 @@ export default function FileManager({ serverId }: { serverId: string }) {
                     <Download size={15} strokeWidth={1.75} />
                   </a>
                 )}
+                {canWrite && (
+                <>
                 <button
                   type="button"
                   className={ICON_BUTTON}
@@ -374,6 +393,8 @@ export default function FileManager({ serverId }: { serverId: string }) {
                 >
                   <Trash2 size={15} strokeWidth={1.75} />
                 </button>
+                </>
+                )}
               </span>
             </li>
           ))}
@@ -392,6 +413,7 @@ export default function FileManager({ serverId }: { serverId: string }) {
               )}
             </p>
             <div className="flex shrink-0 gap-2">
+              {canWrite && (
               <button
                 type="button"
                 disabled={!dirty || saving}
@@ -405,6 +427,7 @@ export default function FileManager({ serverId }: { serverId: string }) {
                 )}
                 Simpan
               </button>
+              )}
               <button
                 type="button"
                 className={TOOL_BUTTON}
@@ -438,6 +461,7 @@ export default function FileManager({ serverId }: { serverId: string }) {
               }
             }}
             spellCheck={false}
+            readOnly={!canWrite}
             className={`${INPUT_CLASS} min-h-56 w-full max-w-full sm:min-h-72 resize-y rounded-none border-0 bg-transparent font-mono text-[13px] leading-relaxed focus:border-transparent`}
             aria-label={`Editor ${editor.path}`}
           />

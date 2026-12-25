@@ -169,11 +169,16 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
               onClick={() => onOpenServer(server.id)}
               className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 text-left transition-colors hover:border-white/20 hover:bg-white/5"
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-2.5">
                 <StatusDot status={server.status} />
                 <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-[#ededed]">
                   {server.name}
                 </span>
+                {server.access_role === 'subuser' && (
+                  <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-400">
+                    Subuser
+                  </span>
+                )}
                 <span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]">
                   {server.egg}
                 </span>
@@ -181,7 +186,8 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
               <p className="mt-2 truncate font-mono text-[13px] text-[#71717a]">
                 {server.startup_command}
               </p>
-              {user.role === 'admin' && server.owner_email && (
+              {(user.role === 'admin' || server.access_role === 'subuser') &&
+                server.owner_email && (
                 <p className="mt-2 truncate text-[13px] text-[#71717a]">
                   Owner: <span className="text-[#a1a1aa]">{server.owner_email}</span>
                 </p>

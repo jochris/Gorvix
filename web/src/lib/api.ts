@@ -237,7 +237,24 @@ export interface Egg {
   description: string
   startup_command: string
   env: Record<string, string>
+  /** 'builtin' = bawaan Gorvix, 'custom' = hasil import admin. */
+  source?: 'builtin' | 'custom'
+  custom?: boolean
 }
+
+export type ServerPermission =
+  | 'console.view'
+  | 'console.command'
+  | 'power.start'
+  | 'power.stop'
+  | 'power.restart'
+  | 'files.read'
+  | 'files.write'
+  | 'backup'
+  | 'schedule'
+  | 'database'
+
+export type ServerAccessRole = 'admin' | 'owner' | 'subuser'
 
 export type ServerStatus = 'running' | 'stopped' | 'error'
 
@@ -266,6 +283,24 @@ export interface GorvixServer {
   created_at: string
   updated_at: string
   usage?: ServerUsage
+  /** Peran user yang lagi login terhadap server ini. */
+  access_role?: ServerAccessRole
+  /** Permission efektif user yang lagi login; owner/admin dapat semua. */
+  permissions?: string[]
+}
+
+/**
+ * Cek permission efektif di server. Owner/admin selalu boleh semua.
+ * Respons lama tanpa access_role/permissions dianggap akses penuh
+ * (perilaku sebelum subuser ada).
+ */
+export function serverHasPermission(
+  server: GorvixServer,
+  permission: ServerPermission,
+): boolean {
+  if (server.access_role === 'admin' || server.access_role === 'owner') return true
+  if (server.permissions) return server.permissions.includes(permission)
+  return server.access_role === undefined
 }
 
 export interface RuntimeInfo {
@@ -433,29 +468,41 @@ export async function createBackup(id: string, name?: string): Promise<Backup> {
   return data.backup
 }
 
-/** Download backup lewat blob supaya cookie sesi ikut terkirim dan error API bisa ditampilkan. */
-export async function downloadBackup(id: string, name: string): Promise<void> {
+/**
+ * Download lewat blob supaya cookie sesi ikut terkirim dan error API
+ * bisa ditampilkan, bukan jadi halaman error mentah.
+ */
+async function downloadBlob(path: string, fallbackName: string, fallbackError: string): Promise<void> {
   let response: Response
   try {
-    response = await fetch(`${backupsBase(id)}/${encodeURIComponent(name)}/download`, {
-      credentials: 'include',
-    })
+    response = await fetch(path, { credentials: 'include' })
   } catch {
     throw new ApiError('Tidak bisa terhubung ke server. Coba lagi sebentar.', 0)
   }
   if (!response.ok) {
     const data: unknown = await response.json().catch(() => null)
-    throw new ApiError(readErrorMessage(data, 'Download backup gagal. Coba lagi.'), response.status)
+    throw new ApiError(readErrorMessage(data, fallbackError), response.status)
   }
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const matched = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
+  const filename = matched ? decodeURIComponent(matched[1]) : fallbackName
   const blob = await response.blob()
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = name
+  anchor.download = filename
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export async function downloadBackup(id: string, name: string): Promise<void> {
+  await downloadBlob(
+    `${backupsBase(id)}/${encodeURIComponent(name)}/download`,
+    name,
+    'Download backup gagal. Coba lagi.',
+  )
 }
 
 export async function restoreBackup(id: string, name: string): Promise<void> {
@@ -548,4 +595,129 @@ export async function createApiKey(name: string): Promise<{ apiKey: ApiKey; key:
 
 export async function deleteApiKey(id: number | string): Promise<void> {
   await request<unknown>(`/api/auth/api-keys/${id}`, { method: 'DELETE' })
+}
+
+// --- Subuser ---------------------------------------------------------------
+
+export interface Subuser {
+  user_id: number
+  email: string
+  permissions: string[]
+  created_at: string
+}
+
+export interface SubusersResponse {
+  subusers: Subuser[]
+  my_permissions: string[]
+  can_manage: boolean
+}
+
+const subusersBase = (id: string) => `/api/servers/${id}/subusers`
+
+export async function fetchSubusers(id: string): Promise<SubusersResponse> {
+  const data = await request<Partial<SubusersResponse>>(subusersBase(id))
+  return {
+    subusers: data.subusers ?? [],
+    my_permissions: data.my_permissions ?? [],
+    can_manage: data.can_manage ?? false,
+  }
+}
+
+export async function addSubuser(
+  id: string,
+  email: string,
+  permissions: ServerPermission[],
+): Promise<void> {
+  await request<unknown>(subusersBase(id), {
+    method: 'POST',
+    body: JSON.stringify({ email, permissions }),
+  })
+}
+
+export async function updateSubuser(
+  id: string,
+  userId: number,
+  permissions: ServerPermission[],
+): Promise<void> {
+  await request<unknown>(`${subusersBase(id)}/${userId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ permissions }),
+  })
+}
+
+export async function deleteSubuser(id: string, userId: number): Promise<void> {
+  await request<unknown>(`${subusersBase(id)}/${userId}`, { method: 'DELETE' })
+}
+
+// --- Database (SQLite lokal) ----------------------------------------------
+
+export interface ServerDatabase {
+  id: number | string
+  name: string
+  filename: string
+  path: string
+  size: number
+  created_at: string
+}
+
+const databasesBase = (id: string) => `/api/servers/${id}/databases`
+
+export async function fetchDatabases(id: string): Promise<ServerDatabase[]> {
+  const data = await request<{ databases: ServerDatabase[] }>(databasesBase(id))
+  return data.databases ?? []
+}
+
+export async function createDatabase(id: string, name: string): Promise<ServerDatabase> {
+  const data = await request<{ database: ServerDatabase }>(databasesBase(id), {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  })
+  return data.database
+}
+
+export async function downloadDatabase(
+  id: string,
+  database: ServerDatabase,
+): Promise<void> {
+  await downloadBlob(
+    `${databasesBase(id)}/${database.id}/download`,
+    database.filename || `${database.name}.db`,
+    'Download database gagal. Coba lagi.',
+  )
+}
+
+export async function deleteDatabase(id: string, databaseId: number | string): Promise<void> {
+  await request<unknown>(`${databasesBase(id)}/${databaseId}`, { method: 'DELETE' })
+}
+
+// --- Egg import / export (admin) -------------------------------------------
+
+/**
+ * Import egg dari JSON mentah: format egg Gorvix atau egg Pterodactyl.
+ * Body dikirim apa adanya, parsing & validasi di backend.
+ */
+export async function importEgg(rawJson: string): Promise<Egg | null> {
+  const data = await request<unknown>('/api/eggs/import', {
+    method: 'POST',
+    body: rawJson,
+  })
+  if (isRecord(data) && isRecord(data.egg) && typeof data.egg.name === 'string') {
+    return data.egg as unknown as Egg
+  }
+  if (isRecord(data) && typeof data.name === 'string') {
+    return data as unknown as Egg
+  }
+  return null
+}
+
+export async function deleteEgg(name: string): Promise<void> {
+  await request<unknown>(`/api/eggs/${encodeURIComponent(name)}`, { method: 'DELETE' })
+}
+
+export async function exportEgg(name: string): Promise<void> {
+  await downloadBlob(
+    `/api/eggs/${encodeURIComponent(name)}/export`,
+    `${name}.json`,
+    'Export egg gagal. Coba lagi.',
+  )
 }

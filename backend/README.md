@@ -20,9 +20,9 @@ go run ./cmd/gorvix
 | `GORVIX_ADMIN_EMAIL` | `admin@gorvix.local` | Seeded on first run (empty users table) |
 | `GORVIX_ADMIN_PASSWORD` | `gorvix-admin` | Dev only, change in production |
 | `GORVIX_IMAGES_DIR` | `../images` | Egg images dir, relative to `backend/` |
-| `GORVIX_DATA_DIR` | `../data` | Data dir; server workdirs under `data/servers/<id>`, backups under `data/backups/<id>` |
+| `GORVIX_DATA_DIR` | `../data` | Data dir; server workdirs under `data/servers/<id>`, backups under `data/backups/<id>`, databases under `data/databases/<id>` |
 
-## Endpoints (tahap 6, backend 0.6.0)
+## Endpoints (tahap 7, backend 0.7.0)
 
 - `GET /api/health` → `{status, version}`
 - `POST /api/auth/login` `{email, password}` → sets `gorvix_session` cookie (httpOnly, SameSite=Lax, 7 days), returns `{user}`
@@ -38,16 +38,19 @@ go run ./cmd/gorvix
 - `PATCH /api/users/:id` (admin) `{role?, max_servers?, max_memory_mb?, max_cpu_percent?}` → partial update; demoting the last admin is 409
 - `POST /api/users/:id/reset-password` (admin) `{password}` → sets password, invalidates all of that user's sessions
 - `DELETE /api/users/:id` (admin) → 409 when the user still has servers, is the last admin, or is yourself
-- `GET /api/eggs` → `{eggs: [{name, path, image, description, startup_command, env}]}` (auth; egg = subfolder of images dir containing a `Dockerfile`, optional `egg.json` overrides defaults)
-- `GET /api/eggs/:name` → `{egg}`
+- `GET /api/eggs` → `{eggs: [{name, path, image, description, startup_command, env, source, custom}]}` (auth; builtin eggs are subfolders of the images dir containing a `Dockerfile`, optional `egg.json` overrides defaults; custom eggs are admin-imported rows with `source: "custom"`, `custom: true`, empty `path`. Merged and sorted by name)
+- `GET /api/eggs/:name` → `{egg}` (builtin or custom)
+- `POST /api/eggs/import` (admin, session only) → 201 `{egg}`; body is raw egg JSON in Gorvix format `{name, description?, image?, startup|startup_command, env?}` or Pterodactyl format `{name, description?, docker_images: {label: image} | docker_image, startup, variables: [{env_variable, default_value}]}`. Pterodactyl mapping: image picked deterministically by sorted `docker_images` label, env from `variables` defaults, `{{VAR}}` in startup becomes `${VAR}`. Name is trimmed + lowercased and must be a slug (`^[a-z0-9][a-z0-9_-]{1,63}$`), startup is required, env keys must be valid identifiers — violations are 400 with the reason; a name colliding with a builtin or custom egg is 409. The import format (`gorvix`|`pterodactyl`) is stored with the egg. Custom eggs work everywhere builtin ones do (create server, docker image)
+- `GET /api/eggs/:name/export` (admin, session only) → downloads `<name>.json` in Gorvix format (`{name, description, image, startup_command, env}`), re-importable as-is; unknown egg 404
+- `DELETE /api/eggs/:name` (admin, session only) → `{status: "ok"}` for custom eggs; builtin eggs are 403, unknown names 404
 - `GET /api/runtime` → `{docker_available, process_available}`
-- `GET /api/servers` → `{servers: [...]}` (running servers include `usage`); admins see all servers, regular users only their own. Server JSON includes `user_id` and `owner_email`
+- `GET /api/servers` → `{servers: [...]}` (running servers include `usage`); admins see all servers, regular users their own plus servers they are a subuser of. Server JSON includes `user_id`, `owner_email`, `access_role` (`admin`|`owner`|`subuser`) and `permissions` (the caller's permission set on that server; all of them for admin/owner)
 - `POST /api/servers` `{name, egg, runtime_mode, startup_command?, env?, memory_limit_mb?, cpu_limit_percent?, port?, owner_id?}` → 201 `{server}`; port auto-allocated from 20000 when omitted. Checked against the owner's quota (server count, total RAM, total CPU): over quota is 403 naming the quota. Limit 0 means unlimited for admins and no allocation for regular users. Admins may pass `owner_id` to create for another user (unknown owner 400); regular users always own what they create
-- `GET /api/servers/:id` → `{server}` with live `usage` when running. A server owned by someone else answers 404 `server tidak ditemukan`, same as a missing one — this applies to detail, delete, start/stop/restart, console, files, and limit edits
-- `PATCH /api/servers/:id` `{memory_limit_mb?, cpu_limit_percent?}` → edit limits (owner or admin, values > 0), re-checked against the owner's quota excluding this server
-- `DELETE /api/servers/:id` → stops, deletes row and workdir
+- `GET /api/servers/:id` → `{server}` with live `usage` when running; any caller with access (admin, owner, subuser) may read it. A caller with no relationship to the server answers 404 `server tidak ditemukan`, same as a missing one — this applies to every per-server endpoint
+- `PATCH /api/servers/:id` `{memory_limit_mb?, cpu_limit_percent?}` → edit limits (owner or admin only; a subuser gets 403, values > 0), re-checked against the owner's quota excluding this server
+- `DELETE /api/servers/:id` → stops, deletes row, workdir, backup folder, and databases folder (owner or admin only; subuser 403)
 - `POST /api/servers/:id/start|stop|restart` → `{server}`; docker mode without Docker returns 503 `Docker tidak tersedia di host ini`
-- `GET /api/servers/:id/console` → WebSocket (session cookie auth, 401 before upgrade without it). Server sends `{"type":"status",...}`, then up to 200 backlog lines (`{"type":"line","stream":"log","backlog":true}` from `.gorvix.log`, or `docker logs --tail 200` in docker mode), then live lines (`stream`: `stdout`/`stderr`/`system`/`command`). Client sends `{"type":"command","text":"..."}`; the command is written to the server stdin and echoed to all viewers, or answered with `{"type":"error","message":...}` when the server is stopped or its stdin is unavailable (started before a backend restart). Many viewers per server are fine.
+- `GET /api/servers/:id/console` → WebSocket (session cookie auth, 401 before upgrade without it). Server sends `{"type":"status",...}`, then up to 200 backlog lines (`{"type":"line","stream":"log","backlog":true}` from `.gorvix.log`, or `docker logs --tail 200` in docker mode), then live lines (`stream`: `stdout`/`stderr`/`system`/`command`). Opening it needs the `console.view` permission; `can_command` in the status message is false without `console.command`, and command messages from such a viewer are answered with a permission error. Client sends `{"type":"command","text":"..."}`; the command is written to the server stdin and echoed to all viewers, or answered with `{"type":"error","message":...}` when the server is stopped or its stdin is unavailable (started before a backend restart). Many viewers per server are fine.
 - `GET /api/servers/:id/files?path=` → list folder di workdir server (`.gorvix.log` disembunyikan)
 - `POST /api/servers/:id/files` `{path, is_dir}` → buat file/folder baru, 409 kalau sudah ada
 - `DELETE /api/servers/:id/files?path=` → hapus file/folder rekursif, root ditolak
@@ -57,7 +60,7 @@ go run ./cmd/gorvix
 - `POST /api/servers/:id/files/upload?path=` → multipart `file`, streaming, maks 100 MB per file, menimpa nama yang sama
 - `GET /api/servers/:id/files/download?path=` → download file
 - Semua path file divalidasi: `../`, path absolut, dan symlink keluar workdir ditolak; `.gorvix.log` tidak bisa dibaca/diedit/dihapus dari file manager (403)
-- `POST /api/servers/:id/console/command` `{command}` → `{status: "ok"}`; HTTP version of typing in the console (session or API key), echoed to live viewers; stopped server 409
+- `POST /api/servers/:id/console/command` `{command}` → `{status: "ok"}`; HTTP version of typing in the console (session or API key, needs `console.command`), echoed to live viewers; stopped server 409
 - `GET /api/servers/:id/backups` → `{backups: [{name, size, created_at}]}` newest first
 - `POST /api/servers/:id/backups` `{name?}` → 201 `{backup: {...}}`; tar.gz of the whole workdir except `.gorvix.log` (symlinks and special files are skipped), stored in `data/backups/<server-id>/`, default name is a timestamp, max 10 per server (409 past that), duplicate name 409, unsafe name 400
 - `GET /api/servers/:id/backups/:name/download` → the `.tar.gz` file
@@ -68,8 +71,37 @@ go run ./cmd/gorvix
 - `PATCH /api/servers/:id/schedules/:sid` (same fields, all optional) → `{schedule: {...}}`, validated on the merged result
 - `DELETE /api/servers/:id/schedules/:sid` → `{status: "ok"}`
 
-Backup and schedule endpoints follow the same ownership rule as the
-rest: another user's server answers 404.
+Backup and schedule endpoints need the `backup` / `schedule`
+permission respectively (see Subusers below); a stranger's server
+still answers 404.
+
+- `GET /api/servers/:id/subusers` → `{subusers: [{user_id, email, permissions, created_at}], my_permissions: [...], can_manage: bool}`; owner/admin see every subuser, a subuser sees only their own row
+- `POST /api/servers/:id/subusers` (owner/admin) `{email, permissions}` → 201 `{subuser}`; the email must belong to a registered user (400 otherwise), the owner cannot be a subuser (400), a duplicate is 409, an unknown permission string is 400 naming it. Permissions are deduplicated and stored in canonical order
+- `PATCH /api/servers/:id/subusers/:userId` (owner/admin) `{permissions}` → `{subuser}`; unknown subuser 404
+- `DELETE /api/servers/:id/subusers/:userId` (owner/admin) → `{status: "ok"}`; unknown subuser 404. Access ends immediately
+- `GET /api/servers/:id/databases` → `{databases: [{id, name, filename, path, size, created_at}]}`; these are honest local SQLite files, `path` is `data/databases/<server-id>/<name>.db`
+- `POST /api/servers/:id/databases` `{name}` → 201 `{database}`; creates a valid empty SQLite file at `data/databases/<server-id>/<name>.db`. Name must match `^[A-Za-z0-9_-]{1,64}$` (400), duplicate name or a sixth database (max 5 per server) is 409
+- `GET /api/servers/:id/databases/:dbId/download` → the `.db` file as an attachment; unknown id 404
+- `DELETE /api/servers/:id/databases/:dbId` → `{status: "ok"}`, deletes row and file; unknown id 404
+
+### Subusers and permissions
+
+An owner (or admin) can grant another registered user access to one
+server with a per-feature permission set: `console.view`,
+`console.command`, `power.start`, `power.stop`, `power.restart`,
+`files.read` (list/read/download), `files.write`
+(write/create/rename/delete/upload), `backup` (all backup
+endpoints), `schedule` (all schedule endpoints), and `database`
+(all database endpoints). `POST .../start|stop|restart` each need
+their own `power.*` permission. Admins and the owner implicitly hold
+every permission. A subuser missing the permission an endpoint needs
+gets 403 (`kamu tidak punya izin <permission> untuk server ini`) —
+they already know the server exists — while a caller with no
+relationship to the server keeps getting the hiding 404. Editing
+limits, deleting the server, and managing subusers stay owner/admin
+only (subuser 403). Subuser grants are removed when the server or
+the user is deleted. API keys act as their owner, so a subuser's key
+carries exactly their granted permissions.
 
 ### API key auth
 
@@ -109,7 +141,8 @@ schedule on a stopped server records an error instead of queueing.
 
 Older databases migrate in place on open: missing quota/`user_id` columns
 are added (checked via `PRAGMA table_info`), the tahap 6 `schedules` and
-`api_keys` tables are created if absent, and legacy ownerless servers
+`api_keys` tables and the tahap 7 `subusers`, `server_databases`, and
+`custom_eggs` tables are created if absent, and legacy ownerless servers
 are assigned to the first admin (smallest id), or the first user when
 there is no admin.
 

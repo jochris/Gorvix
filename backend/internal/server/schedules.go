@@ -66,7 +66,7 @@ func validateSchedule(sch *database.Schedule) error {
 }
 
 func (s *Server) listSchedulesHandler(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerPerm(c, permSchedule)
 	if !ok {
 		return nil
 	}
@@ -78,7 +78,7 @@ func (s *Server) listSchedulesHandler(c echo.Context) error {
 }
 
 func (s *Server) createScheduleHandler(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerPerm(c, permSchedule)
 	if !ok {
 		return nil
 	}
@@ -137,7 +137,7 @@ func (s *Server) loadSchedule(c echo.Context, srv database.Server) (database.Sch
 }
 
 func (s *Server) patchScheduleHandler(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerPerm(c, permSchedule)
 	if !ok {
 		return nil
 	}
@@ -164,7 +164,7 @@ func (s *Server) patchScheduleHandler(c echo.Context) error {
 }
 
 func (s *Server) deleteScheduleHandler(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerPerm(c, permSchedule)
 	if !ok {
 		return nil
 	}

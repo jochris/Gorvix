@@ -69,14 +69,18 @@ func (db *DB) ListServers() ([]Server, error) {
 }
 
 // ListServersForUser returns the servers visible to user: everything for an
-// admin, only their own servers for a regular user.
+// admin, and for a regular user their own servers plus servers they are a
+// subuser of.
 func (db *DB) ListServersForUser(user User) ([]Server, error) {
 	if user.Role == RoleAdmin {
 		return db.ListServers()
 	}
 	return db.queryServers(
-		`SELECT `+serverColumns+serverFrom+` WHERE servers.user_id = ? ORDER BY servers.created_at DESC`,
-		user.ID)
+		`SELECT `+serverColumns+serverFrom+`
+		 WHERE servers.user_id = ?
+		    OR servers.id IN (SELECT server_id FROM subusers WHERE user_id = ?)
+		 ORDER BY servers.created_at DESC`,
+		user.ID, user.ID)
 }
 
 func (db *DB) queryServers(query string, args ...any) ([]Server, error) {
@@ -102,10 +106,15 @@ func (db *DB) GetServer(id string) (Server, error) {
 		`SELECT `+serverColumns+serverFrom+` WHERE servers.id = ?`, id))
 }
 
-// DeleteServer removes a server row and its schedules.
+// DeleteServer removes a server row plus its schedules, subuser
+// grants, and database rows (the ON DELETE CASCADE foreign keys would
+// also catch these; the manual deletes keep it true even on a
+// connection without foreign_keys enabled).
 func (db *DB) DeleteServer(id string) error {
-	if _, err := db.sql.Exec(`DELETE FROM schedules WHERE server_id = ?`, id); err != nil {
-		return fmt.Errorf("database: delete server schedules: %w", err)
+	for _, table := range []string{"schedules", "subusers", "server_databases"} {
+		if _, err := db.sql.Exec(`DELETE FROM `+table+` WHERE server_id = ?`, id); err != nil {
+			return fmt.Errorf("database: delete server %s: %w", table, err)
+		}
 	}
 	_, err := db.sql.Exec(`DELETE FROM servers WHERE id = ?`, id)
 	if err != nil {

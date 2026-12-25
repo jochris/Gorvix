@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { fetchMe, logout, type User } from './lib/api'
 import type { Page } from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
+import Eggs from './pages/Eggs'
 import ServerDetail from './pages/ServerDetail'
 import Servers from './pages/Servers'
 import Settings from './pages/Settings'
@@ -110,6 +111,10 @@ export default function App() {
   // User biasa tidak bisa ke halaman Users, jatuh ke Dashboard.
   if (page === 'users' && session.user.role === 'admin') {
     return <Users user={session.user} onNavigate={navigate} onLogout={handleLogout} />
+  }
+
+  if (page === 'eggs') {
+    return <Eggs user={session.user} onNavigate={navigate} onLogout={handleLogout} />
   }
 
   if (page === 'settings') {

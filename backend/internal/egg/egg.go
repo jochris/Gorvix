@@ -18,7 +18,9 @@ import (
 // ErrNotFound is returned when an egg does not exist.
 var ErrNotFound = errors.New("egg: not found")
 
-// Egg is a single runtime image definition.
+// Egg is a single runtime image definition. Source is "builtin" for
+// eggs discovered in the images directory and "custom" for eggs an
+// admin imported (those are stored in the database, so Path is empty).
 type Egg struct {
 	Name           string            `json:"name"`
 	Path           string            `json:"path"`
@@ -26,6 +28,8 @@ type Egg struct {
 	Description    string            `json:"description"`
 	StartupCommand string            `json:"startup_command"`
 	Env            map[string]string `json:"env"`
+	Source         string            `json:"source"`
+	Custom         bool              `json:"custom"`
 }
 
 var defaults = map[string]Egg{
@@ -76,6 +80,7 @@ func load(dir, name string) (Egg, error) {
 		return Egg{}, ErrNotFound
 	}
 	e := Egg{
+		Source:         "builtin",
 		Name:           name,
 		Path:           path,
 		Image:          "ghcr.io/gorvix/" + name + ":latest",

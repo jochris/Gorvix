@@ -12,20 +12,30 @@ import (
 
 	"github.com/jochris/gorvix/backend/internal/console"
 	"github.com/jochris/gorvix/backend/internal/database"
-	"github.com/jochris/gorvix/backend/internal/egg"
 	"github.com/jochris/gorvix/backend/internal/runtime"
 
 	"github.com/labstack/echo/v4"
 )
 
-// serverView is a server row plus live usage when running.
+// serverView is a server row plus live usage when running, and the
+// caller's access to it: access_role (admin|owner|subuser) and the
+// permissions they hold (all of them for admin/owner).
 type serverView struct {
 	database.Server
-	Usage *runtime.Usage `json:"usage,omitempty"`
+	Usage       *runtime.Usage `json:"usage,omitempty"`
+	AccessRole  string         `json:"access_role"`
+	Permissions []string       `json:"permissions"`
 }
 
-func (s *Server) view(srv database.Server) serverView {
-	v := serverView{Server: srv}
+// viewFor builds the view of srv as seen by user. A user with no
+// access (should not happen on the paths that call this) gets an
+// empty role and no permissions rather than leaking anything.
+func (s *Server) viewFor(user database.User, srv database.Server) serverView {
+	v := serverView{Server: srv, Permissions: []string{}}
+	if access, ok, err := s.accessFor(user, srv); err == nil && ok {
+		v.AccessRole = access.Role
+		v.Permissions = access.Permissions
+	}
 	if srv.Status == database.StatusRunning {
 		var u runtime.Usage
 		var ok bool
@@ -48,17 +58,6 @@ func (s *Server) runtimeInfo(c echo.Context) error {
 	})
 }
 
-func (s *Server) getEgg(c echo.Context) error {
-	e, err := egg.Get(s.cfg.ImagesDir, c.Param("name"))
-	if errors.Is(err, egg.ErrNotFound) {
-		return c.JSON(http.StatusNotFound, map[string]string{"error": "egg tidak ditemukan"})
-	}
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat egg"})
-	}
-	return c.JSON(http.StatusOK, map[string]any{"egg": e})
-}
-
 func (s *Server) listServers(c echo.Context) error {
 	servers, err := s.db.ListServersForUser(currentUser(c))
 	if err != nil {
@@ -66,7 +65,7 @@ func (s *Server) listServers(c echo.Context) error {
 	}
 	views := make([]serverView, 0, len(servers))
 	for _, srv := range servers {
-		views = append(views, s.view(srv))
+		views = append(views, s.viewFor(currentUser(c), srv))
 	}
 	return c.JSON(http.StatusOK, map[string]any{"servers": views})
 }
@@ -107,7 +106,7 @@ func (s *Server) createServer(c echo.Context) error {
 		}
 		owner = target
 	}
-	e, err := egg.Get(s.cfg.ImagesDir, req.Egg)
+	e, err := s.getEggByName(req.Egg)
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "egg tidak ditemukan"})
 	}
@@ -173,7 +172,7 @@ func (s *Server) createServer(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat server"})
 	}
 	created, _ := s.db.GetServer(id)
-	return c.JSON(http.StatusCreated, map[string]any{"server": s.view(created)})
+	return c.JSON(http.StatusCreated, map[string]any{"server": s.viewFor(currentUser(c), created)})
 }
 
 func (s *Server) allocatePort() (int, error) {
@@ -193,28 +192,6 @@ func newServerID() string {
 	b := make([]byte, 4)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
-}
-
-// loadServer loads the server named by :id if the caller may access it:
-// admins reach every server, regular users only their own. Anything else
-// answers the same 404 as a missing server, so existence never leaks.
-// On failure it writes the response itself and returns ok=false.
-func (s *Server) loadServer(c echo.Context) (database.Server, bool) {
-	srv, err := s.db.GetServer(c.Param("id"))
-	if errors.Is(err, database.ErrNotFound) {
-		_ = c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
-		return database.Server{}, false
-	}
-	if err != nil {
-		_ = c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat server"})
-		return database.Server{}, false
-	}
-	user := currentUser(c)
-	if !isAdmin(user) && srv.UserID != user.ID {
-		_ = c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
-		return database.Server{}, false
-	}
-	return srv, true
 }
 
 // checkQuota reports whether adding addServers servers using memoryMB and
@@ -254,7 +231,7 @@ type patchServerRequest struct {
 // patchServer edits a server's memory/CPU limits (owner or admin),
 // re-checking the owner's quota with this server excluded.
 func (s *Server) patchServer(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerManage(c)
 	if !ok {
 		return nil
 	}
@@ -303,7 +280,7 @@ func (s *Server) patchServer(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memperbarui limit server"})
 	}
 	updated, _ := s.db.GetServer(fresh.ID)
-	return c.JSON(http.StatusOK, map[string]any{"server": s.view(updated)})
+	return c.JSON(http.StatusOK, map[string]any{"server": s.viewFor(currentUser(c), updated)})
 }
 
 func (s *Server) getServer(c echo.Context) error {
@@ -311,11 +288,11 @@ func (s *Server) getServer(c echo.Context) error {
 	if !ok {
 		return nil
 	}
-	return c.JSON(http.StatusOK, map[string]any{"server": s.view(srv)})
+	return c.JSON(http.StatusOK, map[string]any{"server": s.viewFor(currentUser(c), srv)})
 }
 
 func (s *Server) deleteServer(c echo.Context) error {
-	srv, ok := s.loadServer(c)
+	srv, _, ok := s.loadServerManage(c)
 	if !ok {
 		return nil
 	}
@@ -325,12 +302,13 @@ func (s *Server) deleteServer(c echo.Context) error {
 	}
 	_ = os.RemoveAll(srv.Workdir)
 	_ = os.RemoveAll(s.backupDir(srv.ID))
+	_ = os.RemoveAll(s.serverDatabaseDir(srv.ID))
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }
 
 func (s *Server) specFor(srv database.Server) runtime.Spec {
 	image := ""
-	if e, err := egg.Get(s.cfg.ImagesDir, srv.Egg); err == nil {
+	if e, err := s.getEggByName(srv.Egg); err == nil {
 		image = e.Image
 	}
 	return runtime.Spec{
@@ -373,8 +351,11 @@ func (s *Server) stopServer(srv database.Server) error {
 }
 
 func (s *Server) serverAction(action string) echo.HandlerFunc {
+	perm := map[string]string{
+		"start": permPowerStart, "stop": permPowerStop, "restart": permPowerRestart,
+	}[action]
 	return func(c echo.Context) error {
-		srv, ok := s.loadServer(c)
+		srv, _, ok := s.loadServerPerm(c, perm)
 		if !ok {
 			return nil
 		}
@@ -406,7 +387,7 @@ func (s *Server) serverAction(action string) echo.HandlerFunc {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		}
 		updated, _ := s.db.GetServer(srv.ID)
-		return c.JSON(http.StatusOK, map[string]any{"server": s.view(updated)})
+		return c.JSON(http.StatusOK, map[string]any{"server": s.viewFor(currentUser(c), updated)})
 	}
 }
 

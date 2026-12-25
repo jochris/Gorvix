@@ -2,9 +2,11 @@ import { ArrowLeft, LoaderCircle, Play, RotateCcw, Square, Trash2 } from 'lucide
 import { useEffect, useRef, useState } from 'react'
 import BackupManager from '../components/BackupManager'
 import Console from '../components/Console'
+import DatabaseManager from '../components/DatabaseManager'
 import FileManager from '../components/FileManager'
 import Layout from '../components/Layout'
 import ScheduleManager from '../components/ScheduleManager'
+import SubuserManager from '../components/SubuserManager'
 import type { Page } from '../components/Sidebar'
 import { LABEL_CLASS, StatusDot, formatUptime, statusLabel } from '../components/ui'
 import {
@@ -12,11 +14,12 @@ import {
   deleteServer,
   fetchServer,
   serverAction,
+  serverHasPermission,
   type GorvixServer,
   type User,
 } from '../lib/api'
 
-export type ServerTab = 'console' | 'files' | 'backup' | 'schedule'
+export type ServerTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser'
 
 interface ServerDetailProps {
   user: User
@@ -41,12 +44,47 @@ export default function ServerDetail({
   const [tab, setTab] = useState<ServerTab>(initialTab)
   const tabBarRef = useRef<HTMLDivElement>(null)
 
+  // Tab yang boleh dibuka user ini; subuser selalu tampil biar dia bisa
+  // lihat permission-nya sendiri. Sebelum server termuat anggap semua boleh.
+  const visibleTabs: Array<[ServerTab, string]> = !server
+    ? [
+        ['console', 'Console'],
+        ['files', 'Files'],
+        ['backup', 'Backup'],
+        ['schedule', 'Schedule'],
+        ['database', 'Database'],
+        ['subuser', 'Subuser'],
+      ]
+    : [
+        ...(serverHasPermission(server, 'console.view')
+          ? [['console', 'Console'] as [ServerTab, string]]
+          : []),
+        ...(serverHasPermission(server, 'files.read') ||
+        serverHasPermission(server, 'files.write')
+          ? [['files', 'Files'] as [ServerTab, string]]
+          : []),
+        ...(serverHasPermission(server, 'backup')
+          ? [['backup', 'Backup'] as [ServerTab, string]]
+          : []),
+        ...(serverHasPermission(server, 'schedule')
+          ? [['schedule', 'Schedule'] as [ServerTab, string]]
+          : []),
+        ...(serverHasPermission(server, 'database')
+          ? [['database', 'Database'] as [ServerTab, string]]
+          : []),
+        ['subuser', 'Subuser'] as [ServerTab, string],
+      ]
+  // Tab awal / tab aktif yang tidak diizinkan jatuh ke tab pertama yang boleh.
+  const effectiveTab: ServerTab = visibleTabs.some(([value]) => value === tab)
+    ? tab
+    : visibleTabs[0][0]
+
   // Tab aktif (mis. Files dari dock mobile) selalu kelihatan walau tab bar-nya scroll.
   useEffect(() => {
     tabBarRef.current
       ?.querySelector('[aria-selected="true"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [tab])
+  }, [effectiveTab])
 
   useEffect(() => {
     window.localStorage.setItem('gorvix:lastServerId', serverId)
@@ -105,7 +143,7 @@ export default function ServerDetail({
   const running = server?.status === 'running'
 
   return (
-    <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout} filesActive={tab === 'files'} onOpenFiles={() => setTab('files')}>
+    <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout} filesActive={effectiveTab === 'files'} onOpenFiles={() => setTab('files')}>
       <button
         type="button"
         onClick={onBack}
@@ -132,16 +170,25 @@ export default function ServerDetail({
               <p className={LABEL_CLASS}>
                 {server.egg} · {server.runtime_mode === 'docker' ? 'Docker' : 'Proses'}
               </p>
-              <h1 className="mt-2 flex min-w-0 items-center gap-3 break-words text-xl sm:text-2xl font-medium tracking-tight text-[#ededed]">
+              <h1 className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 break-words text-xl sm:text-2xl font-medium tracking-tight text-[#ededed]">
                 <StatusDot status={server.status} />
-                {server.name}
+                <span className="min-w-0 break-words">{server.name}</span>
+                {server.access_role === 'subuser' && (
+                  <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-400">
+                    Subuser
+                  </span>
+                )}
               </h1>
-              <p className="mt-1.5 text-sm text-[#a1a1aa]">
+              <p className="mt-1.5 break-words text-sm text-[#a1a1aa]">
                 {statusLabel(server.status)}
                 {server.usage && ` · jalan ${formatUptime(server.usage.uptime_seconds)}`}
+                {server.access_role === 'subuser' &&
+                  server.owner_email &&
+                  ` · owner ${server.owner_email}`}
               </p>
             </div>
             <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+              {serverHasPermission(server, 'power.start') && (
               <button
                 type="button"
                 disabled={running || busy !== null}
@@ -155,6 +202,8 @@ export default function ServerDetail({
                 )}
                 Start
               </button>
+              )}
+              {serverHasPermission(server, 'power.restart') && (
               <button
                 type="button"
                 disabled={!running || busy !== null}
@@ -168,6 +217,8 @@ export default function ServerDetail({
                 )}
                 Restart
               </button>
+              )}
+              {serverHasPermission(server, 'power.stop') && (
               <button
                 type="button"
                 disabled={!running || busy !== null}
@@ -181,6 +232,8 @@ export default function ServerDetail({
                 )}
                 Stop
               </button>
+              )}
+              {server.access_role !== 'subuser' && (
               <button
                 type="button"
                 disabled={busy !== null}
@@ -194,6 +247,7 @@ export default function ServerDetail({
                 )}
                 Hapus
               </button>
+              )}
             </div>
           </div>
 
@@ -247,24 +301,17 @@ export default function ServerDetail({
             ref={tabBarRef}
             className="mt-6 flex max-w-full gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
-            aria-label="Console, files, backup, dan schedule"
+            aria-label="Console, files, backup, schedule, database, dan subuser"
           >
-            {(
-              [
-                ['console', 'Console'],
-                ['files', 'Files'],
-                ['backup', 'Backup'],
-                ['schedule', 'Schedule'],
-              ] as const
-            ).map(([value, label]) => (
+            {visibleTabs.map(([value, label]) => (
               <button
                 key={value}
                 type="button"
                 role="tab"
-                aria-selected={tab === value}
+                aria-selected={effectiveTab === value}
                 onClick={() => setTab(value)}
                 className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
-                  tab === value
+                  effectiveTab === value
                     ? 'border-white bg-white text-black'
                     : 'border-white/20 text-[#ededed] hover:border-white/40'
                 }`}
@@ -274,12 +321,26 @@ export default function ServerDetail({
             ))}
           </div>
 
-          {tab === 'console' && (
-            <Console serverId={server.id} status={server.status} runtimeMode={server.runtime_mode} />
+          {effectiveTab === 'console' && (
+            <Console
+              serverId={server.id}
+              status={server.status}
+              runtimeMode={server.runtime_mode}
+              canCommand={serverHasPermission(server, 'console.command')}
+            />
           )}
-          {tab === 'files' && <FileManager serverId={server.id} />}
-          {tab === 'backup' && <BackupManager serverId={server.id} status={server.status} />}
-          {tab === 'schedule' && <ScheduleManager serverId={server.id} />}
+          {effectiveTab === 'files' && (
+            <FileManager
+              serverId={server.id}
+              canWrite={serverHasPermission(server, 'files.write')}
+            />
+          )}
+          {effectiveTab === 'backup' && (
+            <BackupManager serverId={server.id} status={server.status} />
+          )}
+          {effectiveTab === 'schedule' && <ScheduleManager serverId={server.id} />}
+          {effectiveTab === 'database' && <DatabaseManager serverId={server.id} />}
+          {effectiveTab === 'subuser' && <SubuserManager serverId={server.id} />}
         </>
       )}
     </Layout>
