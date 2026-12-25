@@ -11,7 +11,6 @@ import (
 	"strings"
 )
 
-// compressSource is one validated file or folder ready to zip.
 type compressSource struct {
 	rel  string
 	abs  string
@@ -48,10 +47,6 @@ func parentRelOf(rel string) string {
 	return parent
 }
 
-// compressSources zips sources (all in one folder) into outBase.zip in
-// that folder, auto-renaming " (1)", " (2)", ... so an existing archive
-// is never overwritten. Symlinks and special files inside folders are
-// skipped, never followed. A partial archive is removed on failure.
 func (m *Manager) compressSources(sources []compressSource, outBase string) (CompressResult, error) {
 	parentRel := parentRelOf(sources[0].rel)
 	parentAbs := filepath.Dir(sources[0].abs)
@@ -153,8 +148,6 @@ func (m *Manager) compressSources(sources []compressSource, outBase string) (Com
 			if relToSource != "." {
 				name = src.base + "/" + filepath.ToSlash(relToSource)
 			}
-			// The protected log only lives at the workdir root, which is
-			// never inside a compressed folder, but never include it.
 			if parentRel == "" && relToSource == "." && src.base == ProtectedName {
 				result.Skipped++
 				return filepath.SkipDir
@@ -198,7 +191,6 @@ func (m *Manager) compressSources(sources []compressSource, outBase string) (Com
 	return result, nil
 }
 
-// Compress zips one file or folder into "<name>.zip" beside it.
 func (m *Manager) Compress(p string) (CompressResult, error) {
 	src, err := m.resolveCompressSource(p)
 	if err != nil {
@@ -207,9 +199,6 @@ func (m *Manager) Compress(p string) (CompressResult, error) {
 	return m.compressSources([]compressSource{src}, src.base)
 }
 
-// CompressMany zips several files/folders from one folder into a single
-// archive.zip in that folder. Paths must be unique and share one parent
-// folder, matching a multi-select in the file manager.
 func (m *Manager) CompressMany(paths []string) (CompressResult, error) {
 	if len(paths) == 0 {
 		return CompressResult{}, ErrInvalidPath
@@ -245,9 +234,6 @@ func (m *Manager) CompressMany(paths []string) (CompressResult, error) {
 	return m.compressSources(sources, "archive")
 }
 
-// RemoveMany deletes several files/folders. Every path is validated
-// (exists, not root, not protected) before anything is deleted, so a
-// bad item in the selection deletes nothing.
 func (m *Manager) RemoveMany(paths []string) (int, error) {
 	if len(paths) == 0 {
 		return 0, ErrInvalidPath
@@ -274,8 +260,6 @@ func (m *Manager) RemoveMany(paths []string) (int, error) {
 		}
 		targets = append(targets, abs)
 	}
-	// A selected folder already covers selected children; removing the
-	// parent first would make the child removal a no-op error path.
 	deleted := 0
 	for _, abs := range targets {
 		if err := os.RemoveAll(abs); err != nil {

@@ -15,8 +15,6 @@ import (
 	"github.com/coder/websocket/wsjson"
 )
 
-// stage7Setup creates an owner with one stopped server, a second user
-// (the subuser-to-be), and a stranger with no relationship to it.
 func stage7Setup(t *testing.T) (h http.Handler, admin, owner, sub, stranger *http.Cookie, srv ownedServerJSON, subUser userJSON) {
 	t.Helper()
 	h = newTestServer(t)
@@ -66,7 +64,6 @@ func TestSubuserPermissionMatrix(t *testing.T) {
 	h, admin, owner, sub, stranger, srv, subUser := stage7Setup(t)
 	base := "/api/servers/" + srv.ID
 
-	// Stranger: everything is the hiding 404.
 	for _, tc := range []struct{ method, path, body string }{
 		{http.MethodGet, base, ""},
 		{http.MethodPost, base + "/start", ""},
@@ -83,21 +80,18 @@ func TestSubuserPermissionMatrix(t *testing.T) {
 		t.Fatalf("stranger list leaks server: %s", rec.Body)
 	}
 
-	// Owner view: access_role owner with every permission.
 	rec := do(t, h, http.MethodGet, base, "", owner)
 	ownerView := decodeAccessServer(t, rec.Body.Bytes())
 	if ownerView.AccessRole != "owner" || len(ownerView.Permissions) != 10 {
 		t.Fatalf("owner view: %+v", ownerView)
 	}
 
-	// Admin view: access_role admin with every permission.
 	rec = do(t, h, http.MethodGet, base, "", admin)
 	if adminView := decodeAccessServer(t, rec.Body.Bytes()); adminView.AccessRole != "admin" ||
 		len(adminView.Permissions) != 10 {
 		t.Fatalf("admin view: %+v", adminView)
 	}
 
-	// Subuser with console.view only.
 	addSubuser(t, h, owner, srv.ID,
 		`{"email":"sub@gorvix.local","permissions":["console.view"]}`)
 
@@ -110,13 +104,11 @@ func TestSubuserPermissionMatrix(t *testing.T) {
 		subView.Permissions[0] != "console.view" {
 		t.Fatalf("subuser view: %+v", subView)
 	}
-	// The shared server shows up in the subuser's list.
 	if rec := do(t, h, http.MethodGet, "/api/servers", "", sub); !strings.Contains(rec.Body.String(), srv.ID) ||
 		!strings.Contains(rec.Body.String(), `"access_role":"subuser"`) {
 		t.Fatalf("subuser list missing shared server: %s", rec.Body)
 	}
 
-	// Everything beyond console.view is 403 with an Indonesian message.
 	for _, tc := range []struct{ method, path, body string }{
 		{http.MethodPost, base + "/start", ""},
 		{http.MethodPost, base + "/stop", ""},
@@ -129,7 +121,6 @@ func TestSubuserPermissionMatrix(t *testing.T) {
 		{http.MethodGet, base + "/databases", ""},
 		{http.MethodPost, base + "/databases", `{"name":"db1"}`},
 		{http.MethodPost, base + "/console/command", `{"command":"say hi"}`},
-		// Owner-only actions are 403 too (the subuser knows it exists).
 		{http.MethodPatch, base, `{"memory_limit_mb":256}`},
 		{http.MethodDelete, base, ""},
 		{http.MethodPost, base + "/subusers", `{"email":"asing@gorvix.local","permissions":[]}`},
@@ -139,7 +130,6 @@ func TestSubuserPermissionMatrix(t *testing.T) {
 		}
 	}
 
-	// Grant power.start + files.read: those open up, the rest stays shut.
 	rec = do(t, h, http.MethodPatch,
 		fmt.Sprintf("%s/subusers/%d", base, subUser.ID),
 		`{"permissions":["console.view","power.start","files.read"]}`, owner)
@@ -156,7 +146,6 @@ func TestSubuserPermissionMatrix(t *testing.T) {
 	if rec := do(t, h, http.MethodPost, base+"/start", "", sub); rec.Code != http.StatusOK {
 		t.Fatalf("subuser power.start: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// Still no power.stop / console.command.
 	if rec := do(t, h, http.MethodPost, base+"/stop", "", sub); rec.Code != http.StatusForbidden {
 		t.Fatalf("subuser stop without power.stop: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -173,7 +162,6 @@ func TestSubuserCRUD(t *testing.T) {
 	h, admin, owner, sub, _, srv, subUser := stage7Setup(t)
 	base := "/api/servers/" + srv.ID + "/subusers"
 
-	// Invalid permission, unregistered email, and the owner are 400.
 	for _, body := range []string{
 		`{"email":"sub@gorvix.local","permissions":["terbang"]}`,
 		`{"email":"belum@gorvix.local","permissions":["console.view"]}`,
@@ -188,13 +176,11 @@ func TestSubuserCRUD(t *testing.T) {
 	addSubuser(t, h, owner, srv.ID,
 		`{"email":"Sub@Gorvix.Local","permissions":["files.read","console.view","console.view"]}`)
 
-	// Duplicate is 409.
 	if rec := do(t, h, http.MethodPost, base,
 		`{"email":"sub@gorvix.local","permissions":[]}`, owner); rec.Code != http.StatusConflict {
 		t.Fatalf("duplicate subuser: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Owner and admin see everyone, can_manage true, all permissions.
 	for _, cookie := range []*http.Cookie{owner, admin} {
 		rec := do(t, h, http.MethodGet, base, "", cookie)
 		var out struct {
@@ -214,13 +200,11 @@ func TestSubuserCRUD(t *testing.T) {
 			len(out.MyPermissions) != 10 {
 			t.Fatalf("manager subuser list: %+v", out)
 		}
-		// Permissions come back deduplicated in canonical order.
 		if got := strings.Join(out.Subusers[0].Permissions, ","); got != "console.view,files.read" {
 			t.Fatalf("subuser permissions: %s", got)
 		}
 	}
 
-	// The subuser sees only themselves, can_manage false.
 	rec := do(t, h, http.MethodGet, base, "", sub)
 	var self struct {
 		Subusers []struct {
@@ -237,7 +221,6 @@ func TestSubuserCRUD(t *testing.T) {
 		t.Fatalf("subuser self list: %+v", self)
 	}
 
-	// PATCH invalid permission 400, unknown subuser 404, then a real update.
 	if rec := do(t, h, http.MethodPatch, fmt.Sprintf("%s/%d", base, subUser.ID),
 		`{"permissions":["nope"]}`, owner); rec.Code != http.StatusBadRequest {
 		t.Fatalf("patch invalid permission: code=%d body=%s", rec.Code, rec.Body)
@@ -251,12 +234,10 @@ func TestSubuserCRUD(t *testing.T) {
 		!strings.Contains(rec.Body.String(), `"backup"`) {
 		t.Fatalf("patch subuser: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// The new grants work immediately.
 	if rec := do(t, h, http.MethodGet, "/api/servers/"+srv.ID+"/backups", "", sub); rec.Code != http.StatusOK {
 		t.Fatalf("subuser backup after grant: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// DELETE removes access entirely; a second delete is 404.
 	if rec := do(t, h, http.MethodDelete, fmt.Sprintf("%s/%d", base, subUser.ID), "", owner); rec.Code != http.StatusOK {
 		t.Fatalf("delete subuser: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -285,7 +266,6 @@ func TestServerDatabases(t *testing.T) {
 	srv := createServerViaAPI(t, h, owner, "punya-db", "")
 	base := "/api/servers/" + srv.ID + "/databases"
 
-	// Invalid names are 400.
 	for _, body := range []string{
 		`{"name":""}`, `{"name":"../jahat"}`, `{"name":"ada spasi"}`,
 		`{"name":"titik.db"}`, fmt.Sprintf(`{"name":%q}`, strings.Repeat("a", 65)),
@@ -295,7 +275,6 @@ func TestServerDatabases(t *testing.T) {
 		}
 	}
 
-	// Create one: a real SQLite file under data/databases/<id>/.
 	rec := do(t, h, http.MethodPost, base, `{"name":"utama"}`, owner)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create database: code=%d body=%s", rec.Code, rec.Body)
@@ -320,7 +299,6 @@ func TestServerDatabases(t *testing.T) {
 		t.Fatalf("database file is not SQLite, header %q", raw[:min(16, len(raw))])
 	}
 
-	// Duplicate name is 409; list shows the one database.
 	if rec := do(t, h, http.MethodPost, base, `{"name":"utama"}`, owner); rec.Code != http.StatusConflict {
 		t.Fatalf("duplicate database: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -332,7 +310,6 @@ func TestServerDatabases(t *testing.T) {
 		t.Fatalf("list databases: %v body=%s", err, rec.Body)
 	}
 
-	// Download is an attachment carrying the SQLite file.
 	rec = do(t, h, http.MethodGet, fmt.Sprintf("%s/%d/download", base, db.ID), "", owner)
 	if rec.Code != http.StatusOK ||
 		!strings.Contains(rec.Header().Get("Content-Disposition"), "utama.db") ||
@@ -344,7 +321,6 @@ func TestServerDatabases(t *testing.T) {
 		t.Fatalf("download unknown database: code=%d", rec.Code)
 	}
 
-	// Fill up to the 5-per-server limit; the sixth is 409.
 	for _, name := range []string{"db2", "db3", "db4", "db5"} {
 		if rec := do(t, h, http.MethodPost, base,
 			fmt.Sprintf(`{"name":%q}`, name), owner); rec.Code != http.StatusCreated {
@@ -355,7 +331,6 @@ func TestServerDatabases(t *testing.T) {
 		t.Fatalf("sixth database: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Delete removes row and file; deleting again is 404.
 	if rec := do(t, h, http.MethodDelete, fmt.Sprintf("%s/%d", base, db.ID), "", owner); rec.Code != http.StatusOK {
 		t.Fatalf("delete database: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -366,7 +341,6 @@ func TestServerDatabases(t *testing.T) {
 		t.Fatalf("delete database again: code=%d", rec.Code)
 	}
 
-	// Deleting the server cleans its databases folder too.
 	if rec := do(t, h, http.MethodDelete, "/api/servers/"+srv.ID, "", owner); rec.Code != http.StatusOK {
 		t.Fatalf("delete server: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -399,13 +373,11 @@ func decodeEgg(t *testing.T, body []byte) eggJSON {
 func TestEggImportExportDelete(t *testing.T) {
 	h, admin, owner, _, _, _, _ := stage7Setup(t)
 
-	// Only admins (session) may import/export/delete eggs.
 	if rec := do(t, h, http.MethodPost, "/api/eggs/import",
 		`{"name":"punya-user","startup":"sleep 30"}`, owner); rec.Code != http.StatusForbidden {
 		t.Fatalf("non-admin import: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Gorvix format (startup alias, name lowercased).
 	rec := do(t, h, http.MethodPost, "/api/eggs/import",
 		`{"name":"Deno-Bot","description":"Deno bot","image":"denoland/deno:latest","startup":"deno run main.ts","env":{"MODE":"prod"}}`,
 		admin)
@@ -419,8 +391,6 @@ func TestEggImportExportDelete(t *testing.T) {
 		t.Fatalf("imported gorvix egg: %+v", e)
 	}
 
-	// Pterodactyl format: deterministic image pick (sorted label),
-	// {{VAR}} -> ${VAR}, env from variables defaults.
 	rec = do(t, h, http.MethodPost, "/api/eggs/import",
 		`{"name":"ptero-egg","description":"dari ptero","docker_images":{"Zulu":"img/zulu:1","Alpha":"img/alpha:1"},"startup":"./server --port {{SERVER_PORT}} --name {{ NAME }}","variables":[{"env_variable":"SERVER_PORT","default_value":"25565"},{"env_variable":"NAME","default_value":"lobby"},{"env_variable":"EMPTY","default_value":null}]}`,
 		admin)
@@ -434,7 +404,6 @@ func TestEggImportExportDelete(t *testing.T) {
 		t.Fatalf("imported ptero egg: %+v", e)
 	}
 
-	// Invalid imports are 400 with a clear message.
 	for _, body := range []string{
 		`{"name":"!!","startup":"sleep 30"}`,
 		`{"name":"a","startup":"sleep 30"}`,
@@ -448,7 +417,6 @@ func TestEggImportExportDelete(t *testing.T) {
 		}
 	}
 
-	// Name collisions with builtin and custom eggs are 409.
 	for _, body := range []string{
 		`{"name":"nodejs","startup":"sleep 30"}`,
 		`{"name":"deno-bot","startup":"sleep 30"}`,
@@ -458,7 +426,6 @@ func TestEggImportExportDelete(t *testing.T) {
 		}
 	}
 
-	// Combined list is sorted and marks builtin vs custom.
 	rec = do(t, h, http.MethodGet, "/api/eggs", "", owner)
 	var list struct {
 		Eggs []eggJSON `json:"eggs"`
@@ -483,7 +450,6 @@ func TestEggImportExportDelete(t *testing.T) {
 		t.Fatalf("get custom egg: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// A custom egg can create a server: startup and env come from it.
 	rec = do(t, h, http.MethodPost, "/api/servers",
 		`{"name":"dari-custom","egg":"deno-bot","runtime_mode":"process"}`, owner)
 	if rec.Code != http.StatusCreated {
@@ -495,7 +461,6 @@ func TestEggImportExportDelete(t *testing.T) {
 		t.Fatalf("server from custom egg: %+v", created)
 	}
 
-	// Export is admin-only Gorvix JSON that re-imports cleanly.
 	if rec := do(t, h, http.MethodGet, "/api/eggs/deno-bot/export", "", owner); rec.Code != http.StatusForbidden {
 		t.Fatalf("non-admin export: code=%d", rec.Code)
 	}
@@ -515,7 +480,6 @@ func TestEggImportExportDelete(t *testing.T) {
 		t.Fatalf("export missing egg: code=%d", rec.Code)
 	}
 
-	// Delete: custom ok, builtin 403, missing 404, non-admin 403.
 	if rec := do(t, h, http.MethodDelete, "/api/eggs/deno-bot", "", owner); rec.Code != http.StatusForbidden {
 		t.Fatalf("non-admin delete egg: code=%d", rec.Code)
 	}
@@ -531,7 +495,6 @@ func TestEggImportExportDelete(t *testing.T) {
 	if rec := do(t, h, http.MethodGet, "/api/eggs/deno-bot", "", admin); rec.Code != http.StatusNotFound {
 		t.Fatalf("deleted egg still visible: code=%d", rec.Code)
 	}
-	// The exported JSON re-imports after the delete.
 	exportedRaw, _ := json.Marshal(exported)
 	if rec := do(t, h, http.MethodPost, "/api/eggs/import", string(exportedRaw), admin); rec.Code != http.StatusCreated {
 		t.Fatalf("re-import exported egg: code=%d body=%s", rec.Code, rec.Body)
@@ -551,14 +514,11 @@ func TestSubuserConsoleWebSocket(t *testing.T) {
 	}
 	defer do(t, h, http.MethodPost, base+"/stop", "", owner)
 
-	// Stranger cannot even open the console (404 before upgrade).
 	if _, resp, err := dialConsole(t, ts.URL, srv.ID, stranger); err == nil ||
 		resp == nil || resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("stranger console dial: err=%v resp=%v", err, resp)
 	}
 
-	// console.view opens it, but can_command is false and a command
-	// attempt is answered with a permission error.
 	conn, _, err := dialConsole(t, ts.URL, srv.ID, sub)
 	if err != nil {
 		t.Fatalf("subuser console dial: %v", err)
@@ -580,7 +540,6 @@ func TestSubuserConsoleWebSocket(t *testing.T) {
 	})
 }
 
-// Deleting a user removes their subuser grants with them.
 func TestDeleteUserRemovesSubuserGrants(t *testing.T) {
 	h, admin, owner, _, _, srv, subUser := stage7Setup(t)
 	addSubuser(t, h, owner, srv.ID,

@@ -69,7 +69,6 @@ func readWorkdirFile(t *testing.T, workdir, rel string) string {
 	return string(data)
 }
 
-// tarEntries lists the entry names of a tar.gz blob.
 func tarEntries(t *testing.T, data []byte) []string {
 	t.Helper()
 	gz, err := gzip.NewReader(bytes.NewReader(data))
@@ -107,7 +106,6 @@ func TestBackupCreateRestoreRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Explicit name gets the .tar.gz suffix.
 	rec := do(t, h, http.MethodPost, base, `{"name":"sebelum-update"}`, cookie)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create backup: code=%d body=%s", rec.Code, rec.Body)
@@ -120,7 +118,6 @@ func TestBackupCreateRestoreRoundTrip(t *testing.T) {
 		t.Fatalf("backup file on disk: %v", err)
 	}
 
-	// Same name again -> 409. Traversal name -> 400.
 	if rec := do(t, h, http.MethodPost, base, `{"name":"sebelum-update"}`, cookie); rec.Code != http.StatusConflict {
 		t.Fatalf("duplicate backup: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -130,7 +127,6 @@ func TestBackupCreateRestoreRoundTrip(t *testing.T) {
 		}
 	}
 
-	// Download: real tar.gz, and .gorvix.log is not inside.
 	rec = do(t, h, http.MethodGet, base+"/"+backup.Name+"/download", "", cookie)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("download: code=%d body=%s", rec.Code, rec.Body)
@@ -145,8 +141,6 @@ func TestBackupCreateRestoreRoundTrip(t *testing.T) {
 		t.Fatalf("archive entries: %v", entries)
 	}
 
-	// Change everything, then restore: contents return exactly, the
-	// current log survives, files added after the backup disappear.
 	writeWorkdirFile(t, srv.Workdir, "index.js", "console.log('v2')\n")
 	writeWorkdirFile(t, srv.Workdir, "baru.txt", "baru")
 	writeWorkdirFile(t, srv.Workdir, ".gorvix.log", "log sekarang\n")
@@ -173,7 +167,6 @@ func TestBackupCreateRestoreRoundTrip(t *testing.T) {
 		t.Fatalf("empty-dir after restore: err=%v", err)
 	}
 
-	// Default name is a timestamp; delete works; missing backup 404s.
 	rec = do(t, h, http.MethodPost, base, `{}`, cookie)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("default-name backup: code=%d body=%s", rec.Code, rec.Body)
@@ -194,12 +187,10 @@ func TestBackupCreateRestoreRoundTrip(t *testing.T) {
 	if rec := do(t, h, http.MethodPost, base+"/tidak-ada.tar.gz/restore", "", cookie); rec.Code != http.StatusNotFound {
 		t.Fatalf("restore missing backup: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// Traversal in the URL name is rejected, never resolved outside.
 	if rec := do(t, h, http.MethodGet, base+"/..%2F..%2Fevil.tar.gz/download", "", cookie); rec.Code == http.StatusOK {
 		t.Fatalf("traversal download must not succeed: code=%d", rec.Code)
 	}
 
-	// Deleting the server deletes its backup folder too.
 	if rec := do(t, h, http.MethodDelete, "/api/servers/"+srv.ID, "", cookie); rec.Code != http.StatusOK {
 		t.Fatalf("delete server: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -208,8 +199,6 @@ func TestBackupCreateRestoreRoundTrip(t *testing.T) {
 	}
 }
 
-// writeRawArchive drops a hand-crafted tar.gz into the backup folder,
-// simulating a hostile or corrupted archive.
 func writeRawArchive(t *testing.T, dir, serverID, name string, headers []*tar.Header, bodies []string) {
 	t.Helper()
 	backupDir := filepath.Join(dir, "data", "backups", serverID)
@@ -280,8 +269,6 @@ func TestBackupRestoreRejectsHostileArchives(t *testing.T) {
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("restore %s: code=%d body=%s, want 400", tc.name, rec.Code, rec.Body)
 		}
-		// The workdir is exactly as before: validation happens before
-		// anything is touched, even the valid first entry.
 		if got := readWorkdirFile(t, srv.Workdir, "aman.txt"); got != "utuh" {
 			t.Fatalf("workdir changed by %s: aman.txt=%q", tc.name, got)
 		}
@@ -299,7 +286,6 @@ func TestBackupRestoreRejectsHostileArchives(t *testing.T) {
 		t.Fatal("traversal wrote outside the workdir")
 	}
 
-	// A file that is not tar.gz at all is a clean 400 too.
 	backupDir := filepath.Join(dir, "data", "backups", srv.ID)
 	if err := os.WriteFile(filepath.Join(backupDir, "rusak.tar.gz"), []byte("bukan arsip"), 0o644); err != nil {
 		t.Fatal(err)
@@ -330,7 +316,6 @@ func TestBackupLimitAndRestoreWhileRunning(t *testing.T) {
 		t.Fatalf("11th backup: code=%d body=%s, want 409 limit error", rec.Code, rec.Body)
 	}
 
-	// Restore while running -> 409; after stop it works.
 	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/start", "", cookie); rec.Code != http.StatusOK {
 		t.Fatalf("start: code=%d body=%s", rec.Code, rec.Body)
 	}

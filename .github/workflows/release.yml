@@ -1,8 +1,5 @@
 name: Release
 
-# Tag v* (mis. v0.8.0) -> binary linux amd64+arm64 dengan frontend
-# ter-embed, egg images, dan checksum, diupload ke GitHub Release.
-# install.sh mengunduh asset-asset ini.
 on:
   push:
     tags: ["v*"]

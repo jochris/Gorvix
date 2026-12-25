@@ -12,8 +12,6 @@ type groupSample struct {
 	cpuTicks uint64
 }
 
-// sampleGroup sums RSS and CPU ticks for every process in the group led by
-// pgid, reading /proc. On hosts without /proc it returns zeros.
 func sampleGroup(pgid int) groupSample {
 	var out groupSample
 	entries, err := os.ReadDir("/proc")
@@ -29,8 +27,6 @@ func sampleGroup(pgid int) groupSample {
 		if err != nil {
 			continue
 		}
-		// comm may contain spaces/parens; fields after the last ')' start
-		// at field 3 (state). pgrp is field 5, utime 14, stime 15.
 		s := string(stat)
 		idx := strings.LastIndex(s, ")")
 		if idx < 0 {

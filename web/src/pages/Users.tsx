@@ -27,7 +27,6 @@ type PanelKind = 'edit' | 'reset' | 'delete'
 const fmt = (value: number, locale: string) =>
   new Intl.NumberFormat(locale).format(Math.round(value))
 
-/** Limit 0 artinya tanpa batas (terutama buat admin). */
 function limitText(value: number, t: TranslateFn, locale: string, unit = ''): string {
   return value === 0 ? t('Tanpa batas') : `${fmt(value, locale)}${unit}`
 }

@@ -42,8 +42,6 @@ func TestCloneServer(t *testing.T) {
 		fmt.Sprintf(`{"email":"sub@gorvix.local","permissions":["console.view"]}`))
 	_ = subUser
 
-	// Source workdir: files, a nested folder, the console log, and
-	// symlinks pointing outside (must not be followed or recreated).
 	writeWorkdirFile(t, srv.Workdir, "index.js", "console.log('halo')\n")
 	writeWorkdirFile(t, srv.Workdir, "data/config.json", `{"a":1}`)
 	writeWorkdirFile(t, srv.Workdir, ".gorvix.log", "log lama\n")
@@ -58,7 +56,6 @@ func TestCloneServer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Subuser 403, stranger 404.
 	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, sub); rec.Code != http.StatusForbidden {
 		t.Fatalf("clone as subuser: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -66,7 +63,6 @@ func TestCloneServer(t *testing.T) {
 		t.Fatalf("clone as stranger: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Owner clones with the default name.
 	rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, owner)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("clone: code=%d body=%s", rec.Code, rec.Body)
@@ -100,8 +96,6 @@ func TestCloneServer(t *testing.T) {
 		}
 	}
 
-	// Custom name via body; admin cloning someone else's server keeps
-	// the original owner.
 	rec = do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone",
 		`{"name":"salinan-admin"}`, admin)
 	if rec.Code != http.StatusCreated {
@@ -117,7 +111,6 @@ func TestCloneQuota(t *testing.T) {
 	h := newTestServer(t)
 	admin := loginCookie(t, h)
 
-	// Server-count quota: max 1 server, already has 1.
 	createUserViaAPI(t, h, admin,
 		`{"email":"penuh@gorvix.local","password":"password-penuh","max_servers":1,"max_memory_mb":4096,"max_cpu_percent":400}`)
 	penuh := loginAs(t, h, "penuh@gorvix.local", "password-penuh")
@@ -127,7 +120,6 @@ func TestCloneQuota(t *testing.T) {
 		t.Fatalf("clone over server quota: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// RAM quota: room for more servers but not another 512 MB.
 	createUserViaAPI(t, h, admin,
 		`{"email":"ram@gorvix.local","password":"password-ram","max_servers":5,"max_memory_mb":512,"max_cpu_percent":400}`)
 	ram := loginAs(t, h, "ram@gorvix.local", "password-ram")
@@ -183,20 +175,17 @@ func TestActivityLog(t *testing.T) {
 	srv := createServerViaAPI(t, h, owner, "aktivitas", "")
 	base := "/api/servers/" + srv.ID
 
-	// Backup create + restore (server stopped).
 	if rec := do(t, h, http.MethodPost, base+"/backups", `{"name":"b1"}`, owner); rec.Code != http.StatusCreated {
 		t.Fatalf("backup create: code=%d body=%s", rec.Code, rec.Body)
 	}
 	if rec := do(t, h, http.MethodPost, base+"/backups/b1.tar.gz/restore", "", owner); rec.Code != http.StatusOK {
 		t.Fatalf("backup restore: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// Power start/stop/restart.
 	for _, action := range []string{"start", "restart", "stop"} {
 		if rec := do(t, h, http.MethodPost, base+"/"+action, "", owner); rec.Code != http.StatusOK {
 			t.Fatalf("%s: code=%d body=%s", action, rec.Code, rec.Body)
 		}
 	}
-	// Clone, subuser add/remove, API key create/revoke.
 	if rec := do(t, h, http.MethodPost, base+"/clone", `{}`, owner); rec.Code != http.StatusCreated {
 		t.Fatalf("clone: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -210,7 +199,6 @@ func TestActivityLog(t *testing.T) {
 		fmt.Sprintf("/api/auth/api-keys/%d", keyInfo.ID), "", owner); rec.Code != http.StatusOK {
 		t.Fatalf("revoke api key: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// Admin user management: update, reset, delete a throwaway user.
 	temp := createUserViaAPI(t, h, admin,
 		`{"email":"temp@gorvix.local","password":"password-temp"}`)
 	if rec := do(t, h, http.MethodPatch, fmt.Sprintf("/api/users/%d", temp.ID),
@@ -224,12 +212,10 @@ func TestActivityLog(t *testing.T) {
 	if rec := do(t, h, http.MethodDelete, fmt.Sprintf("/api/users/%d", temp.ID), "", admin); rec.Code != http.StatusOK {
 		t.Fatalf("delete user: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// Server delete.
 	if rec := do(t, h, http.MethodDelete, base, "", owner); rec.Code != http.StatusOK {
 		t.Fatalf("delete server: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Owner sees only their own rows, with every action they took.
 	mine := fetchActivity(t, h, owner, "/api/activity")
 	for _, e := range mine {
 		if e.UserID != ownerUser.ID || e.Email != "owner@gorvix.local" {
@@ -246,14 +232,12 @@ func TestActivityLog(t *testing.T) {
 			t.Fatalf("owner activity missing %s: %+v", action, mine)
 		}
 	}
-	// Newest first.
 	for i := 1; i < len(mine); i++ {
 		if mine[i].ID >= mine[i-1].ID {
 			t.Fatalf("activity not newest-first at %d: %+v", i, mine)
 		}
 	}
 
-	// Admin sees everyone, including user management.
 	all := fetchActivity(t, h, admin, "/api/activity")
 	for _, action := range []string{
 		"user.create", "user.update", "user.password.reset", "user.delete",
@@ -272,7 +256,6 @@ func TestActivityLog(t *testing.T) {
 		t.Fatalf("admin activity should span users: owner=%v admin=%v", seenOwner, seenAdmin)
 	}
 
-	// No secrets anywhere in the log.
 	raw := do(t, h, http.MethodGet, "/api/activity?limit=200", "", admin).Body.String()
 	for _, secret := range []string{"password-owner", "password-baru", fullKey} {
 		if strings.Contains(raw, secret) {
@@ -280,7 +263,6 @@ func TestActivityLog(t *testing.T) {
 		}
 	}
 
-	// Limit is honored and capped; garbage falls back to the default.
 	if got := fetchActivity(t, h, admin, "/api/activity?limit=3"); len(got) != 3 {
 		t.Fatalf("limit=3 returned %d entries", len(got))
 	}
@@ -290,7 +272,6 @@ func TestActivityLog(t *testing.T) {
 	if got := fetchActivity(t, h, admin, "/api/activity?limit=abc"); len(got) == 0 {
 		t.Fatal("limit=abc should fall back to default, got none")
 	}
-	// Unauthenticated is 401.
 	if rec := do(t, h, http.MethodGet, "/api/activity", "", nil); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("activity without auth: code=%d", rec.Code)
 	}
@@ -299,7 +280,6 @@ func TestActivityLog(t *testing.T) {
 func TestServeFrontend(t *testing.T) {
 	h := newTestServer(t)
 
-	// Root serves the embedded frontend (placeholder in the repo).
 	rec := do(t, h, http.MethodGet, "/", "", nil)
 	if rec.Code != http.StatusOK ||
 		!strings.Contains(rec.Header().Get("Content-Type"), "text/html") ||
@@ -307,16 +287,13 @@ func TestServeFrontend(t *testing.T) {
 		t.Fatalf("GET /: code=%d type=%s body=%.120s",
 			rec.Code, rec.Header().Get("Content-Type"), rec.Body)
 	}
-	// SPA routes fall back to index.html.
 	rec = do(t, h, http.MethodGet, "/servers/abc123", "", nil)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Gorvix") {
 		t.Fatalf("SPA fallback: code=%d body=%.120s", rec.Code, rec.Body)
 	}
-	// Missing hashed asset is a real 404, not index.html.
 	if rec := do(t, h, http.MethodGet, "/assets/nope-123.js", "", nil); rec.Code != http.StatusNotFound {
 		t.Fatalf("missing asset: code=%d", rec.Code)
 	}
-	// API still wins on its own paths, unknown API paths stay JSON.
 	rec = do(t, h, http.MethodGet, "/api/health", "", nil)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"version":"0.8.3"`) {
 		t.Fatalf("health: code=%d body=%s", rec.Code, rec.Body)

@@ -8,9 +8,6 @@ import (
 	"time"
 )
 
-// Subuser is a row of the subusers table: a user granted a set of
-// permissions on someone else's server. Email is filled in by a join
-// for display and is not a stored column.
 type Subuser struct {
 	ServerID    string    `json:"-"`
 	UserID      int64     `json:"user_id"`
@@ -43,7 +40,6 @@ func scanSubuser(row rowScanner) (Subuser, error) {
 	return sub, nil
 }
 
-// GetSubuser returns the subuser row for (serverID, userID), or ErrNotFound.
 func (db *DB) GetSubuser(serverID string, userID int64) (Subuser, error) {
 	return scanSubuser(db.sql.QueryRow(
 		`SELECT `+subuserColumns+subuserFrom+
@@ -51,7 +47,6 @@ func (db *DB) GetSubuser(serverID string, userID int64) (Subuser, error) {
 		serverID, userID))
 }
 
-// ListSubusers returns a server's subusers, oldest first.
 func (db *DB) ListSubusers(serverID string) ([]Subuser, error) {
 	rows, err := db.sql.Query(
 		`SELECT `+subuserColumns+subuserFrom+
@@ -72,10 +67,8 @@ func (db *DB) ListSubusers(serverID string) ([]Subuser, error) {
 	return subusers, rows.Err()
 }
 
-// ErrSubuserExists is returned when a user is already a subuser of a server.
 var ErrSubuserExists = errors.New("database: subuser already exists")
 
-// CreateSubuser grants userID the given permissions on serverID.
 func (db *DB) CreateSubuser(serverID string, userID int64, permissions []string) (Subuser, error) {
 	if permissions == nil {
 		permissions = []string{}
@@ -94,7 +87,6 @@ func (db *DB) CreateSubuser(serverID string, userID int64, permissions []string)
 	return db.GetSubuser(serverID, userID)
 }
 
-// UpdateSubuserPermissions replaces a subuser's permission set.
 func (db *DB) UpdateSubuserPermissions(serverID string, userID int64, permissions []string) (Subuser, error) {
 	if permissions == nil {
 		permissions = []string{}
@@ -112,7 +104,6 @@ func (db *DB) UpdateSubuserPermissions(serverID string, userID int64, permission
 	return db.GetSubuser(serverID, userID)
 }
 
-// DeleteSubuser removes a subuser grant, or ErrNotFound when there is none.
 func (db *DB) DeleteSubuser(serverID string, userID int64) error {
 	res, err := db.sql.Exec(
 		`DELETE FROM subusers WHERE server_id = ? AND user_id = ?`, serverID, userID)
@@ -125,9 +116,6 @@ func (db *DB) DeleteSubuser(serverID string, userID int64) error {
 	return nil
 }
 
-// ServerDatabase is a row of the server_databases table: one local
-// SQLite file belonging to a server. The file itself lives at
-// data/databases/<server-id>/<name>.db (managed by the server package).
 type ServerDatabase struct {
 	ID        int64     `json:"id"`
 	ServerID  string    `json:"-"`
@@ -151,7 +139,6 @@ func scanServerDatabase(row rowScanner) (ServerDatabase, error) {
 
 const serverDatabaseColumns = `id, server_id, name, created_at`
 
-// ListServerDatabases returns a server's databases, oldest first.
 func (db *DB) ListServerDatabases(serverID string) ([]ServerDatabase, error) {
 	rows, err := db.sql.Query(
 		`SELECT `+serverDatabaseColumns+` FROM server_databases
@@ -171,18 +158,14 @@ func (db *DB) ListServerDatabases(serverID string) ([]ServerDatabase, error) {
 	return databases, rows.Err()
 }
 
-// GetServerDatabase returns one database of a server, or ErrNotFound.
 func (db *DB) GetServerDatabase(serverID string, id int64) (ServerDatabase, error) {
 	return scanServerDatabase(db.sql.QueryRow(
 		`SELECT `+serverDatabaseColumns+` FROM server_databases
 		 WHERE server_id = ? AND id = ?`, serverID, id))
 }
 
-// ErrServerDatabaseExists is returned when a server already has a
-// database with the same name.
 var ErrServerDatabaseExists = errors.New("database: server database already exists")
 
-// CreateServerDatabase inserts a server database row.
 func (db *DB) CreateServerDatabase(serverID, name string) (ServerDatabase, error) {
 	res, err := db.sql.Exec(
 		`INSERT INTO server_databases (server_id, name, created_at) VALUES (?, ?, ?)`,
@@ -200,7 +183,6 @@ func (db *DB) CreateServerDatabase(serverID, name string) (ServerDatabase, error
 	return db.GetServerDatabase(serverID, id)
 }
 
-// DeleteServerDatabase removes a server database row, or ErrNotFound.
 func (db *DB) DeleteServerDatabase(serverID string, id int64) error {
 	res, err := db.sql.Exec(
 		`DELETE FROM server_databases WHERE server_id = ? AND id = ?`, serverID, id)
@@ -213,8 +195,6 @@ func (db *DB) DeleteServerDatabase(serverID string, id int64) error {
 	return nil
 }
 
-// CustomEgg is a row of the custom_eggs table: an egg imported by an
-// admin. Source records the import format ("gorvix" or "pterodactyl").
 type CustomEgg struct {
 	Name           string
 	Description    string
@@ -247,7 +227,6 @@ func scanCustomEgg(row rowScanner) (CustomEgg, error) {
 
 const customEggColumns = `name, description, image, startup_command, env_json, source, created_at`
 
-// ListCustomEggs returns all imported eggs, sorted by name.
 func (db *DB) ListCustomEggs() ([]CustomEgg, error) {
 	rows, err := db.sql.Query(
 		`SELECT ` + customEggColumns + ` FROM custom_eggs ORDER BY name ASC`)
@@ -266,16 +245,13 @@ func (db *DB) ListCustomEggs() ([]CustomEgg, error) {
 	return eggs, rows.Err()
 }
 
-// GetCustomEgg returns one imported egg by name, or ErrNotFound.
 func (db *DB) GetCustomEgg(name string) (CustomEgg, error) {
 	return scanCustomEgg(db.sql.QueryRow(
 		`SELECT `+customEggColumns+` FROM custom_eggs WHERE name = ?`, name))
 }
 
-// ErrCustomEggExists is returned when a custom egg name is taken.
 var ErrCustomEggExists = errors.New("database: custom egg already exists")
 
-// CreateCustomEgg stores an imported egg.
 func (db *DB) CreateCustomEgg(e CustomEgg) (CustomEgg, error) {
 	if e.Env == nil {
 		e.Env = map[string]string{}
@@ -295,7 +271,6 @@ func (db *DB) CreateCustomEgg(e CustomEgg) (CustomEgg, error) {
 	return db.GetCustomEgg(e.Name)
 }
 
-// DeleteCustomEgg removes an imported egg, or ErrNotFound.
 func (db *DB) DeleteCustomEgg(name string) error {
 	res, err := db.sql.Exec(`DELETE FROM custom_eggs WHERE name = ?`, name)
 	if err != nil {

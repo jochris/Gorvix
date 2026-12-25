@@ -26,12 +26,6 @@ interface PowerButton {
   permission: 'power.start' | 'power.restart' | 'power.stop'
 }
 
-/**
- * Tombol power satu grup segmented ala Pterodactyl: Start/Restart/Stop
- * nempel jadi satu, tidak jauh-jauhan. `labeled` menampilkan teksnya
- * (detail server), tanpa label cuma ikon (daftar server).
- * Permission subuser dihormati: tombol yang tidak diizinkan tidak tampil.
- */
 export function PowerGroup({
   server,
   busyAction,
@@ -39,7 +33,6 @@ export function PowerGroup({
   labeled = false,
 }: {
   server: GorvixServer
-  /** Aksi yang lagi jalan di server ini, null kalau tidak ada. */
   busyAction: PowerAction | null
   onAction: (action: PowerAction) => void
   labeled?: boolean
@@ -96,12 +89,6 @@ export function PowerGroup({
 const MENU_ITEM =
   'flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-[#ededed] transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40'
 
-/**
- * Menu titik tiga server: Buka (kalau onOpen diisi), Duplikat, Hapus.
- * Duplikat/Hapus cuma owner/admin; subuser cuma dapat Buka.
- * Di detail server onOpen kosong, jadi isinya Duplikat/Hapus saja,
- * dan menu tidak dirender sama sekali buat subuser.
- */
 export function ServerMenu({
   server,
   busy = false,

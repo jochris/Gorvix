@@ -16,13 +16,8 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// maxCommandLength caps one console command line.
 const maxCommandLength = 4096
 
-// serverConsole upgrades to WebSocket and streams one server's console:
-// a status message, backlog lines, then live lines. Commands from the
-// viewer go to the server stdin and are echoed to every viewer.
-// Auth is the session cookie via requireAuth, checked before upgrade.
 func (s *Server) serverConsole(c echo.Context) error {
 	srv, access, ok := s.loadServerPerm(c, permConsoleView)
 	if !ok {
@@ -34,19 +29,16 @@ func (s *Server) serverConsole(c echo.Context) error {
 	}
 
 	conn, err := websocket.Accept(c.Response(), c.Request(), &websocket.AcceptOptions{
-		// Dev frontend runs on another origin and proxies /api here.
 		OriginPatterns: []string{"localhost:5173", "127.0.0.1:5173"},
 	})
 	if err != nil {
-		return nil // Accept already wrote the handshake error.
+		return nil
 	}
 	defer conn.CloseNow()
 
 	ctx, cancel := context.WithCancel(c.Request().Context())
 	defer cancel()
 
-	// Subscribe before reading the backlog so no live line is missed;
-	// lines that land in both are de-duplicated below.
 	live, unsubscribe := s.console.Subscribe(srv.ID)
 	defer unsubscribe()
 
@@ -62,8 +54,6 @@ func (s *Server) serverConsole(c echo.Context) error {
 		return nil
 	}
 
-	// Outbound lines from the hub (process output, command echoes) and,
-	// in docker mode, from `docker logs -f`.
 	dockerLines := make(chan console.Line, 256)
 	if srv.RuntimeMode == "docker" {
 		go func() {
@@ -84,12 +74,9 @@ func (s *Server) serverConsole(c echo.Context) error {
 				return nil
 			}
 		}
-		// Drop live lines already covered by the backlog tail: a line
-		// written while the backlog was being read appears in both.
 		dropBacklogDuplicates(live, backlog)
 	}
 
-	// Viewer -> server: command messages.
 	go func() {
 		defer cancel()
 		for {
@@ -127,8 +114,6 @@ func (s *Server) serverConsole(c echo.Context) error {
 		}
 	}()
 
-	// Server -> viewer: live lines plus periodic ping so dead
-	// connections are noticed.
 	ping := time.NewTicker(30 * time.Second)
 	defer ping.Stop()
 	for {
@@ -158,9 +143,6 @@ type consoleCommandRequest struct {
 	Command string `json:"command"`
 }
 
-// consoleCommandHandler is the HTTP version of typing in the console:
-// POST /api/servers/:id/console/command {"command": "..."}. It works
-// with a session or an API key, and echoes the command to live viewers.
 func (s *Server) consoleCommandHandler(c echo.Context) error {
 	srv, _, ok := s.loadServerPerm(c, permConsoleCommand)
 	if !ok {
@@ -191,9 +173,6 @@ func (s *Server) consoleCommandHandler(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }
 
-// sendConsoleCommand delivers one command line to the server stdin.
-// It re-reads the server row so a stopped/restarted server answers
-// honestly instead of using the state from connect time.
 func (s *Server) sendConsoleCommand(srv database.Server, text string) error {
 	current, err := s.db.GetServer(srv.ID)
 	if err != nil {
@@ -208,8 +187,6 @@ func (s *Server) sendConsoleCommand(srv database.Server, text string) error {
 	return s.runtime.SendCommand(current.ID, text)
 }
 
-// dropBacklogDuplicates discards buffered live lines that are already
-// the tail of the backlog (same texts, in order), re-queueing the rest.
 func dropBacklogDuplicates(live chan console.Line, backlog []console.Line) {
 	if len(backlog) == 0 {
 		return
@@ -224,7 +201,6 @@ drain:
 			break drain
 		}
 	}
-	// Longest prefix of buffered that equals a suffix of backlog.
 	drop := 0
 	for n := len(buffered); n > 0; n-- {
 		if n > len(backlog) {
@@ -242,8 +218,6 @@ drain:
 			break
 		}
 	}
-	// Re-queue the rest; the buffer held them before and producers are
-	// non-blocking, but stay bounded anyway.
 	for _, line := range buffered[drop:] {
 		select {
 		case live <- line:

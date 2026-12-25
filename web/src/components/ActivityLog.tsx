@@ -4,13 +4,6 @@ import { ApiError, fetchActivity, type ActivityEntry } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { LABEL_CLASS, formatDateTime, formatRelativeTime, type TranslateFn } from './ui'
 
-/**
- * Label ramah Indonesia buat action string dari backend.
- * Kunci dinormalisasi (huruf kecil, pemisah jadi titik, bentuk lampau
- * dan jamak dilipat), jadi "server_created", "servers.create", dan
- * "create_server" semua kena. Action yang tidak dikenal ditampilkan
- * apa adanya.
- */
 const ACTION_LABELS: Record<string, string> = {
   'auth.login': 'Masuk ke akun',
   login: 'Masuk ke akun',
@@ -121,13 +114,11 @@ export function activityLabel(action: string, t?: TranslateFn): string {
   const normalized = normalizeAction(action)
   const direct = ACTION_LABELS[normalized]
   if (direct) return t ? t(direct) : direct
-  // Bentuk terbalik dua kata, mis. "create.server" dari "create_server".
   const parts = normalized.split('.')
   if (parts.length === 2) {
     const reversed = ACTION_LABELS[`${parts[1]}.${parts[0]}`]
     if (reversed) return t ? t(reversed) : reversed
   }
-  // Awalan server. di depan aksi turunan, mis. "server.backup.create".
   if (parts.length > 2 && parts[0] === 'server') {
     const nested = ACTION_LABELS[parts.slice(1).join('.')]
     if (nested) return t ? t(nested) : nested
@@ -135,16 +126,11 @@ export function activityLabel(action: string, t?: TranslateFn): string {
   return action
 }
 
-/**
- * Section Activity di Settings. Admin melihat aktivitas semua user
- * (email ditampilkan), user biasa cuma miliknya sendiri.
- */
 export default function ActivityLog({ isAdmin }: { isAdmin: boolean }) {
   const { t, locale } = useI18n()
   const [entries, setEntries] = useState<ActivityEntry[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  // Biar waktu relatif ikut segar tanpa reload data.
   const [, setTick] = useState(0)
 
   const load = useCallback(async () => {

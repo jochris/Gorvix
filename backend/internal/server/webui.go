@@ -13,11 +13,6 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// serveWebUI is the catch-all for everything outside /api: it serves
-// the embedded frontend build, falling back to index.html for SPA
-// routes. Unknown /api paths stay JSON 404s so API clients never get
-// HTML back, and a missing file under assets/ (Vite's hashed output)
-// is a plain 404 instead of a misleading index.html.
 func (s *Server) serveWebUI(c echo.Context) error {
 	urlPath := c.Request().URL.Path
 	if urlPath == "/api" || strings.HasPrefix(urlPath, "/api/") {
@@ -38,7 +33,6 @@ func (s *Server) serveWebUI(c echo.Context) error {
 			return c.NoContent(http.StatusNotFound)
 		}
 	}
-	// SPA fallback (also covers "/").
 	index, err := files.Open("index.html")
 	if err != nil {
 		return c.NoContent(http.StatusNotFound)
@@ -47,9 +41,6 @@ func (s *Server) serveWebUI(c echo.Context) error {
 	return serveEmbedded(c, "index.html", index)
 }
 
-// serveEmbedded streams one embedded file. Vite assets are
-// content-hashed, so they cache forever; index.html (and anything
-// else) must revalidate so a new deploy shows up immediately.
 func serveEmbedded(c echo.Context, name string, f fs.File) error {
 	header := c.Response().Header()
 	if strings.HasPrefix(name, "assets/") {
@@ -58,8 +49,6 @@ func serveEmbedded(c echo.Context, name string, f fs.File) error {
 		header.Set(echo.HeaderCacheControl, "no-cache")
 	}
 	if seeker, ok := f.(io.ReadSeeker); ok {
-		// Zero modtime: no Last-Modified, conditional requests are
-		// skipped and Cache-Control above governs freshness.
 		http.ServeContent(c.Response(), c.Request(), name, time.Time{}, seeker)
 		return nil
 	}

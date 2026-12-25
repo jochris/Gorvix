@@ -6,21 +6,14 @@ import { INPUT_CLASS, LABEL_CLASS } from './ui'
 
 interface CloneServerButtonProps {
   server: GorvixServer
-  /** Dipanggil setelah duplikat berhasil; server null bila respons tidak memuat datanya. */
   onCloned: (cloned: GorvixServer | null) => void
   disabled?: boolean
-  /** Kelas tombol pemicu; default gaya tombol sekunder kecil. */
   className?: string
 }
 
 const DEFAULT_CLASS =
   'flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
 
-/**
- * Dialog Duplikat terkontrol dari luar (dipakai menu titik tiga di
- * daftar/detail server). Render hanya buat owner/admin; pemanggil
- * yang mengecek serverCanClone.
- */
 export function CloneServerDialog({
   server,
   onClose,
@@ -150,10 +143,6 @@ export function CloneServerDialog({
   )
 }
 
-/**
- * Tombol Duplikat + dialog konfirmasi (nama salinan bisa diubah,
- * dikosongkan = nama default dari backend).
- */
 export default function CloneServerButton({
   server,
   onCloned,

@@ -26,7 +26,6 @@ type consoleMessage struct {
 	Backlog     bool   `json:"backlog"`
 }
 
-// dialConsole connects a websocket viewer; cookie may be nil.
 func dialConsole(t *testing.T, baseURL, serverID string, cookie *http.Cookie) (*websocket.Conn, *http.Response, error) {
 	t.Helper()
 	header := http.Header{}
@@ -39,7 +38,6 @@ func dialConsole(t *testing.T, baseURL, serverID string, cookie *http.Cookie) (*
 		"/api/servers/"+serverID+"/console", &websocket.DialOptions{HTTPHeader: header})
 }
 
-// readUntil collects console messages until pred matches one of them.
 func readUntil(t *testing.T, conn *websocket.Conn, what string, pred func(consoleMessage) bool) []consoleMessage {
 	t.Helper()
 	var got []consoleMessage
@@ -71,7 +69,6 @@ func TestConsoleWebSocket(t *testing.T) {
 	defer ts.Close()
 	cookie := loginCookie(t, h)
 
-	// Interactive process-mode server: echoes stdin back with a prefix.
 	rec := do(t, h, http.MethodPost, "/api/servers",
 		`{"name":"console-test","egg":"nodejs","runtime_mode":"process","startup_command":"echo siap; while IFS= read -r line; do echo \"balas:$line\"; done"}`,
 		cookie)
@@ -80,19 +77,15 @@ func TestConsoleWebSocket(t *testing.T) {
 	}
 	id := decodeServer(t, rec.Body.Bytes()).Server.ID
 
-	// Without a session the upgrade is rejected with 401.
 	if _, resp, err := dialConsole(t, ts.URL, id, nil); err == nil ||
 		resp == nil || resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("console without session: err=%v resp=%v", err, resp)
 	}
-	// Unknown server -> 404.
 	if _, resp, err := dialConsole(t, ts.URL, "nope", cookie); err == nil ||
 		resp == nil || resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("console unknown server: err=%v resp=%v", err, resp)
 	}
 
-	// Start, then connect: status first, backlog carries the start
-	// banner and the process output.
 	if rec := do(t, h, http.MethodPost, "/api/servers/"+id+"/start", "", cookie); rec.Code != http.StatusOK {
 		t.Fatalf("start: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -119,7 +112,6 @@ func TestConsoleWebSocket(t *testing.T) {
 		t.Fatalf("backlog missing start banner: %+v", msgs)
 	}
 
-	// A second viewer sees the same live output.
 	conn2, _, err := dialConsole(t, ts.URL, id, cookie)
 	if err != nil {
 		t.Fatalf("dial console 2: %v", err)
@@ -127,7 +119,6 @@ func TestConsoleWebSocket(t *testing.T) {
 	defer conn2.CloseNow()
 	readUntil(t, conn2, "backlog siap viewer 2", isLine("siap"))
 
-	// Send a command: echo to viewers, process output comes back live.
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	err = wsjson.Write(ctx, conn, map[string]string{"type": "command", "text": "halo"})
 	cancel()
@@ -149,8 +140,6 @@ func TestConsoleWebSocket(t *testing.T) {
 	}
 	readUntil(t, conn2, "balas:halo viewer 2", isLine("balas:halo"))
 
-	// Stop: viewers get the exit line, then commands are rejected with
-	// a clear error instead of vanishing.
 	if rec := do(t, h, http.MethodPost, "/api/servers/"+id+"/stop", "", cookie); rec.Code != http.StatusOK {
 		t.Fatalf("stop: code=%d body=%s", rec.Code, rec.Body)
 	}

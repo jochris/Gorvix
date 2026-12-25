@@ -7,7 +7,6 @@ import (
 	"time"
 )
 
-// Schedule actions.
 const (
 	ScheduleRestart = "restart"
 	ScheduleStart   = "start"
@@ -16,9 +15,6 @@ const (
 	ScheduleCommand = "command"
 )
 
-// Schedule is a row of the schedules table: one cron job for one server.
-// LastRunAt is nil until the schedule first runs; LastStatus is "" before
-// that, then "ok" or "error: ...".
 type Schedule struct {
 	ID         int64      `json:"id"`
 	ServerID   string     `json:"server_id"`
@@ -75,28 +71,23 @@ func (db *DB) querySchedules(query string, args ...any) ([]Schedule, error) {
 	return schedules, rows.Err()
 }
 
-// ListSchedules returns one server's schedules, oldest first.
 func (db *DB) ListSchedules(serverID string) ([]Schedule, error) {
 	return db.querySchedules(
 		`SELECT `+scheduleColumns+` FROM schedules WHERE server_id = ? ORDER BY id ASC`,
 		serverID)
 }
 
-// ListEnabledSchedules returns every enabled schedule, for the scheduler.
 func (db *DB) ListEnabledSchedules() ([]Schedule, error) {
 	return db.querySchedules(
 		`SELECT ` + scheduleColumns + ` FROM schedules WHERE enabled <> 0 ORDER BY id ASC`)
 }
 
-// GetSchedule returns one schedule of a server, or ErrNotFound. The
-// server_id scope means a schedule id from another server never matches.
 func (db *DB) GetSchedule(serverID string, id int64) (Schedule, error) {
 	return scanSchedule(db.sql.QueryRow(
 		`SELECT `+scheduleColumns+` FROM schedules WHERE server_id = ? AND id = ?`,
 		serverID, id))
 }
 
-// CreateSchedule inserts a schedule and returns it with its new id.
 func (db *DB) CreateSchedule(sch Schedule) (Schedule, error) {
 	enabled := 0
 	if sch.Enabled {
@@ -118,7 +109,6 @@ func (db *DB) CreateSchedule(sch Schedule) (Schedule, error) {
 	return db.GetSchedule(sch.ServerID, id)
 }
 
-// UpdateSchedule replaces a schedule's editable fields.
 func (db *DB) UpdateSchedule(sch Schedule) error {
 	enabled := 0
 	if sch.Enabled {
@@ -134,7 +124,6 @@ func (db *DB) UpdateSchedule(sch Schedule) error {
 	return nil
 }
 
-// DeleteSchedule removes one schedule of a server.
 func (db *DB) DeleteSchedule(serverID string, id int64) error {
 	_, err := db.sql.Exec(
 		`DELETE FROM schedules WHERE server_id = ? AND id = ?`, serverID, id)
@@ -144,8 +133,6 @@ func (db *DB) DeleteSchedule(serverID string, id int64) error {
 	return nil
 }
 
-// RecordScheduleRun stamps a schedule's last run time and outcome
-// ("ok" or "error: ...").
 func (db *DB) RecordScheduleRun(id int64, at time.Time, status string) error {
 	_, err := db.sql.Exec(
 		`UPDATE schedules SET last_run_at = ?, last_status = ? WHERE id = ?`,

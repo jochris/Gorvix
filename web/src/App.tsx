@@ -32,8 +32,6 @@ export default function App() {
         setSession(user ? { status: 'authenticated', user } : { status: 'guest' })
       })
       .catch(() => {
-        // Backend belum siap / tidak terjangkau: tampilkan login, error
-        // koneksi akan muncul rapi saat user mencoba masuk.
         if (!cancelled) setSession({ status: 'guest' })
       })
     return () => {
@@ -80,7 +78,6 @@ export default function App() {
     try {
       await logout()
     } catch {
-      // Sesi lokal tetap dibersihkan walau request logout gagal.
     }
     setSession({ status: 'guest' })
   }
@@ -132,7 +129,6 @@ export default function App() {
     )
   }
 
-  // User biasa tidak bisa ke halaman Users, jatuh ke Dashboard.
   if (page === 'users' && session.user.role === 'admin') {
     return <Users user={session.user} onNavigate={navigate} onLogout={handleLogout} />
   }

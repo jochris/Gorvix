@@ -14,35 +14,28 @@ import (
 	"strings"
 )
 
-// Archive limits. Uploads cap at 100 MB per file, so 1 GiB of extracted
-// or compressed content is generous for a bot/website project while
-// still stopping decompression bombs from filling the disk.
 const (
-	MaxExtractBytes   = 1 << 30 // 1 GiB total uncompressed
-	MaxCompressBytes  = 1 << 30 // 1 GiB total source content
+	MaxExtractBytes   = 1 << 30
+	MaxCompressBytes  = 1 << 30
 	MaxArchiveEntries = 10000
 )
 
 var ErrInvalidArchive = errors.New("arsip tidak valid atau tidak aman")
 
-// ExtractResult reports what an extract wrote.
 type ExtractResult struct {
-	Path    string `json:"path"` // destination folder, "" = workdir root
+	Path    string `json:"path"`
 	Entries int    `json:"entries"`
 	Bytes   int64  `json:"bytes"`
-	Skipped int    `json:"skipped"` // e.g. a .gorvix.log entry at the root
+	Skipped int    `json:"skipped"`
 }
 
-// CompressResult reports the archive a compress created.
 type CompressResult struct {
 	Path    string `json:"path"`
 	Size    int64  `json:"size"`
 	Entries int    `json:"entries"`
-	Skipped int    `json:"skipped"` // symlinks and special files
+	Skipped int    `json:"skipped"`
 }
 
-// IsArchiveName reports whether name looks like an archive the file
-// manager can extract.
 func IsArchiveName(name string) bool {
 	lower := strings.ToLower(name)
 	return strings.HasSuffix(lower, ".zip") ||
@@ -50,17 +43,13 @@ func IsArchiveName(name string) bool {
 		strings.HasSuffix(lower, ".tgz")
 }
 
-// archiveEntry is one validated entry ready to write.
 type archiveEntry struct {
-	name  string // clean slash path relative to the destination
+	name  string
 	isDir bool
 	mode  fs.FileMode
 	size  int64
 }
 
-// validateEntryName checks one archive entry name and returns its clean
-// relative slash form. Absolute paths, drive letters, backslashes and
-// ".." traversal are all rejected (zip-slip).
 func validateEntryName(name string) (string, error) {
 	reject := func(reason string) (string, error) {
 		return "", fmt.Errorf("%w: entri %q %s", ErrInvalidArchive, name, reason)
@@ -84,24 +73,18 @@ func validateEntryName(name string) (string, error) {
 	return clean, nil
 }
 
-// checkExtractTargets makes sure writing entries into destAbs cannot
-// escape through an existing symlink or clobber a mismatched type
-// (file over folder or the reverse). Existing regular files may be
-// overwritten; the UI confirms that with the user first.
 func checkExtractTargets(destAbs string, entries []archiveEntry) error {
 	for _, e := range entries {
 		if e.name == "." {
 			continue
 		}
-		// Walk every component below the destination: a symlink in the
-		// way could redirect the write elsewhere in the workdir.
 		parts := strings.Split(e.name, "/")
 		probe := destAbs
 		for i, part := range parts {
 			probe = filepath.Join(probe, part)
 			info, err := os.Lstat(probe)
 			if err != nil {
-				break // does not exist yet, deeper parts cannot either
+				break
 			}
 			if info.Mode()&fs.ModeSymlink != 0 {
 				return fmt.Errorf("%w: %q adalah symlink, extract dibatalkan", ErrInvalidArchive, e.name)
@@ -119,10 +102,6 @@ func checkExtractTargets(destAbs string, entries []archiveEntry) error {
 	return nil
 }
 
-// Extract unpacks a .zip or .tar.gz/.tgz archive inside the workdir.
-// dest is the destination folder ("" or omitted = the folder the
-// archive sits in); it must already exist. Every entry is validated
-// before anything is written, so a hostile archive changes nothing.
 func (m *Manager) Extract(p, dest string) (ExtractResult, error) {
 	rel, abs, err := m.resolve(p)
 	if err != nil {
@@ -165,8 +144,6 @@ func (m *Manager) Extract(p, dest string) (ExtractResult, error) {
 	return m.extractTarGz(abs, destRel, destAbs)
 }
 
-// planEntries validates raw entries (duplicates, count, total size)
-// and drops the protected log entry when it would land at the root.
 func planEntries(raw []archiveEntry, destRel string) (entries []archiveEntry, skipped int, total int64, err error) {
 	if len(raw) > MaxArchiveEntries {
 		return nil, 0, 0, fmt.Errorf("%w: arsip berisi lebih dari %d entri", ErrTooLarge, MaxArchiveEntries)
@@ -196,7 +173,6 @@ func planEntries(raw []archiveEntry, destRel string) (entries []archiveEntry, sk
 	return entries, skipped, total, nil
 }
 
-// writeEntry writes one extracted file or folder under destAbs.
 func writeEntry(destAbs string, e archiveEntry, r io.Reader) (int64, error) {
 	target := filepath.Join(destAbs, filepath.FromSlash(e.name))
 	if target != destAbs && !strings.HasPrefix(target, destAbs+string(filepath.Separator)) {
@@ -298,8 +274,6 @@ func (m *Manager) extractZip(abs, destRel, destAbs string) (ExtractResult, error
 	return result, nil
 }
 
-// scanTarGz validates every entry of a tar.gz without writing, so a
-// hostile archive is rejected before anything touches disk.
 func scanTarGz(abs string) ([]archiveEntry, error) {
 	f, err := os.Open(abs)
 	if err != nil {
@@ -384,7 +358,7 @@ func (m *Manager) extractTarGz(abs, destRel, destAbs string) (ExtractResult, err
 		}
 		e, ok := allowed[clean]
 		if !ok {
-			continue // skipped entry, e.g. the protected log
+			continue
 		}
 		written, err := writeEntry(destAbs, e, tr)
 		if err != nil {

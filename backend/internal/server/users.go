@@ -13,7 +13,6 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// Default quota for a regular user created without explicit limits.
 const (
 	defaultMaxServers    = 3
 	defaultMaxMemoryMB   = 1024
@@ -21,7 +20,6 @@ const (
 	minPasswordLength    = 8
 )
 
-// currentUser returns the authenticated user set by requireAuth.
 func currentUser(c echo.Context) database.User {
 	user, _ := c.Get(userContextKey).(database.User)
 	return user
@@ -29,8 +27,6 @@ func currentUser(c echo.Context) database.User {
 
 func isAdmin(user database.User) bool { return user.Role == database.RoleAdmin }
 
-// requireAdmin is a session-only check plus an admin-role check (403
-// for regular users, and for API keys even when the owner is an admin).
 func (s *Server) requireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 	return s.requireSession(func(c echo.Context) error {
 		if !isAdmin(currentUser(c)) {
@@ -41,7 +37,6 @@ func (s *Server) requireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 	})
 }
 
-// normalizeEmail trims and lowercases; validEmail checks the format.
 func normalizeEmail(email string) string { return database.NormalizeEmail(email) }
 
 func validEmail(email string) bool {
@@ -93,7 +88,6 @@ func (s *Server) createUser(c echo.Context) error {
 	if role != database.RoleAdmin && role != database.RoleUser {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "role harus admin atau user"})
 	}
-	// Absent limits get role defaults; an explicit 0 stays 0.
 	limits := map[string]*int{
 		"max_servers":     req.MaxServers,
 		"max_memory_mb":   req.MaxMemoryMB,
@@ -142,7 +136,6 @@ func (s *Server) createUser(c echo.Context) error {
 	return c.JSON(http.StatusCreated, map[string]any{"user": s.userView(created)})
 }
 
-// userView attaches current usage to a user for admin responses.
 func (s *Server) userView(user database.User) database.UserWithUsage {
 	view := database.UserWithUsage{User: user}
 	count, memory, cpu, err := s.db.OwnerUsage(user.ID, "")
@@ -154,8 +147,6 @@ func (s *Server) userView(user database.User) database.UserWithUsage {
 	return view
 }
 
-// loadTargetUser parses :id and loads that user, writing the error response
-// itself when it cannot.
 func (s *Server) loadTargetUser(c echo.Context) (database.User, bool) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -260,7 +251,6 @@ func (s *Server) resetUserPassword(c echo.Context) error {
 	if err := s.db.UpdateUserPasswordHash(target.ID, hash); err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal mereset password"})
 	}
-	// Every existing session of that user dies with the old password.
 	if err := s.db.DeleteUserSessions(target.ID, ""); err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal menghapus session user"})
 	}
@@ -303,8 +293,6 @@ func (s *Server) deleteUser(c echo.Context) error {
 		"user "+target.Email+" dihapus")
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }
-
-// --- Own account settings ---
 
 type changeEmailRequest struct {
 	Email    string `json:"email"`
@@ -369,7 +357,6 @@ func (s *Server) changePassword(c echo.Context) error {
 	if err := s.db.UpdateUserPasswordHash(user.ID, hash); err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal mengganti password"})
 	}
-	// Other sessions die; the session making this request stays alive.
 	except := ""
 	if cookie, err := c.Cookie(auth.CookieName); err == nil {
 		except = auth.HashToken(cookie.Value)

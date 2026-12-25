@@ -51,7 +51,6 @@ func TestServerCRUDProcessLifecycle(t *testing.T) {
 	h := newTestServer(t)
 	cookie := loginCookie(t, h)
 
-	// Egg detail carries defaults.
 	rec := do(t, h, http.MethodGet, "/api/eggs/nodejs", "", cookie)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"startup_command":"node index.js"`) {
 		t.Fatalf("egg detail: code=%d body=%s", rec.Code, rec.Body)
@@ -60,7 +59,6 @@ func TestServerCRUDProcessLifecycle(t *testing.T) {
 		t.Fatalf("egg missing: code=%d", rec.Code)
 	}
 
-	// Create a process-mode server with a long-running command.
 	rec = do(t, h, http.MethodPost, "/api/servers",
 		`{"name":"bot-test","egg":"nodejs","runtime_mode":"process","startup_command":"echo halo-gorvix; sleep 30","memory_limit_mb":256,"cpu_limit_percent":50}`,
 		cookie)
@@ -76,7 +74,6 @@ func TestServerCRUDProcessLifecycle(t *testing.T) {
 		t.Fatalf("workdir missing: %v", err)
 	}
 
-	// Start -> running with pid and usage.
 	rec = do(t, h, http.MethodPost, "/api/servers/"+id+"/start", "", cookie)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("start: code=%d body=%s", rec.Code, rec.Body)
@@ -92,18 +89,15 @@ func TestServerCRUDProcessLifecycle(t *testing.T) {
 		t.Fatalf("detail usage: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Double start -> 409.
 	if rec := do(t, h, http.MethodPost, "/api/servers/"+id+"/start", "", cookie); rec.Code != http.StatusConflict {
 		t.Fatalf("double start: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Restart -> still running, new pid.
 	rec = do(t, h, http.MethodPost, "/api/servers/"+id+"/restart", "", cookie)
 	if rec.Code != http.StatusOK || decodeServer(t, rec.Body.Bytes()).Server.Status != "running" {
 		t.Fatalf("restart: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Stop -> stopped, log file captured output.
 	rec = do(t, h, http.MethodPost, "/api/servers/"+id+"/stop", "", cookie)
 	if rec.Code != http.StatusOK || decodeServer(t, rec.Body.Bytes()).Server.Status != "stopped" {
 		t.Fatalf("stop: code=%d body=%s", rec.Code, rec.Body)
@@ -113,7 +107,6 @@ func TestServerCRUDProcessLifecycle(t *testing.T) {
 		t.Fatalf("log: err=%v content=%s", err, logRaw)
 	}
 
-	// Delete -> gone from API and disk.
 	if rec := do(t, h, http.MethodDelete, "/api/servers/"+id, "", cookie); rec.Code != http.StatusOK {
 		t.Fatalf("delete: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -165,8 +158,6 @@ func TestDockerModeUnavailable(t *testing.T) {
 
 	rec = do(t, h, http.MethodPost, "/api/servers/"+id+"/start", "", cookie)
 	if dockerAvailable {
-		// Host has Docker; just make sure it does not claim unavailable,
-		// then clean up whatever happened.
 		_ = do(t, h, http.MethodPost, "/api/servers/"+id+"/stop", "", cookie)
 	} else if rec.Code != http.StatusServiceUnavailable ||
 		!strings.Contains(rec.Body.String(), "Docker tidak tersedia") {

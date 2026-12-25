@@ -1,17 +1,3 @@
-// Package runtime runs servers, either as plain OS processes (mode
-// "process", for hosts without Docker such as Android or a laptop) or as
-// Docker containers (mode "docker").
-//
-// Process mode limits are best-effort and honest: RAM is enforced by a
-// monitor that kills the process group when RSS stays over the limit, and
-// a CPU limit below 100% lowers scheduling priority via nice. There is no
-// hard CPU cap without cgroups; docker mode gets real --memory/--cpus.
-//
-// Process mode output is captured line by line: every line is appended to
-// <workdir>/.gorvix.log and handed to the manager's LineFunc for the live
-// console. The process stdin pipe is kept so console commands can be
-// written to it; a process started by an older backend (or before a
-// backend restart) has no pipe here and cannot receive commands.
 package runtime
 
 import (
@@ -28,24 +14,18 @@ import (
 	"time"
 )
 
-// ErrDockerUnavailable is returned when docker mode is used without Docker.
 var ErrDockerUnavailable = errors.New("Docker tidak tersedia di host ini")
 
-// ErrAlreadyRunning is returned when starting a running server.
 var ErrAlreadyRunning = errors.New("server sudah berjalan")
 
-// ErrNotRunning is returned when a console command targets a stopped server.
 var ErrNotRunning = errors.New("server tidak berjalan, command tidak bisa dikirim")
 
-// ErrStdinUnavailable is returned when the running server has no stdin
-// pipe in this backend, e.g. it was started before a backend restart.
 var ErrStdinUnavailable = errors.New("stdin server tidak tersedia, restart server dulu biar bisa terima command")
 
-// Spec describes a server instance to run.
 type Spec struct {
 	ID              string
 	Name            string
-	Image           string // docker image (docker mode)
+	Image           string
 	Workdir         string
 	StartupCommand  string
 	Env             map[string]string
@@ -54,7 +34,6 @@ type Spec struct {
 	Port            int
 }
 
-// Usage is a point-in-time resource sample.
 type Usage struct {
 	PID           int     `json:"pid"`
 	MemoryMB      float64 `json:"memory_mb"`
@@ -62,12 +41,8 @@ type Usage struct {
 	UptimeSeconds int64   `json:"uptime_seconds"`
 }
 
-// ExitFunc is called when a process-mode server exits on its own or after
-// stop. intentional is true when Gorvix stopped it.
 type ExitFunc func(id string, pid int, err error, intentional bool)
 
-// LineFunc receives every output line of a process-mode server.
-// stream is "stdout", "stderr", or "system" (Gorvix's own messages).
 type LineFunc func(id, stream, text string)
 
 type proc struct {
@@ -80,12 +55,11 @@ type proc struct {
 	stdin       io.WriteCloser
 	stdinMu     sync.Mutex
 	scanWG      sync.WaitGroup
-	lastCPU     uint64 // utime+stime ticks at last sample
+	lastCPU     uint64
 	lastSample  time.Time
 	cpuPercent  float64
 }
 
-// Manager tracks running process-mode servers.
 type Manager struct {
 	mu     sync.Mutex
 	procs  map[string]*proc
@@ -93,12 +67,10 @@ type Manager struct {
 	onLine LineFunc
 }
 
-// NewManager builds a Manager. onExit and onLine may be nil.
 func NewManager(onExit ExitFunc, onLine LineFunc) *Manager {
 	return &Manager{procs: map[string]*proc{}, onExit: onExit, onLine: onLine}
 }
 
-// Running reports whether a process-mode server is currently tracked.
 func (m *Manager) Running(id string) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -106,7 +78,6 @@ func (m *Manager) Running(id string) bool {
 	return ok
 }
 
-// emit appends one line to the log file and forwards it to the console.
 func (m *Manager) emit(id string, p *proc, stream, text string) {
 	p.logMu.Lock()
 	fmt.Fprintln(p.logFile, text)
@@ -116,9 +87,6 @@ func (m *Manager) emit(id string, p *proc, stream, text string) {
 	}
 }
 
-// StartProcess launches the startup command via sh in the working dir.
-// Output lines go to <workdir>/.gorvix.log and the live console; the
-// stdin pipe is kept for console commands.
 func (m *Manager) StartProcess(spec Spec) (int, error) {
 	m.mu.Lock()
 	if _, ok := m.procs[spec.ID]; ok {
@@ -157,8 +125,6 @@ func (m *Manager) StartProcess(spec Spec) (int, error) {
 		logFile.Close()
 		return 0, fmt.Errorf("runtime: stdin pipe: %w", err)
 	}
-	// Our own pipes (not StdoutPipe) so cmd.Wait returns when the process
-	// exits even if a grandchild keeps stdout open.
 	outR, outW, err := os.Pipe()
 	if err != nil {
 		logFile.Close()
@@ -199,8 +165,6 @@ func (m *Manager) StartProcess(spec Spec) (int, error) {
 	return p.pid, nil
 }
 
-// scanLines forwards pipe output line by line until EOF. A final partial
-// line without a newline is delivered when the pipe closes.
 func (m *Manager) scanLines(id string, p *proc, r io.ReadCloser, stream string) {
 	defer p.scanWG.Done()
 	defer r.Close()
@@ -216,7 +180,6 @@ func (m *Manager) scanLines(id string, p *proc, r io.ReadCloser, stream string) 
 	}
 }
 
-// SendCommand writes one command line to a running server's stdin.
 func (m *Manager) SendCommand(id, text string) error {
 	m.mu.Lock()
 	p, ok := m.procs[id]
@@ -250,7 +213,6 @@ func buildEnv(spec Spec) []string {
 	return env
 }
 
-// watch waits for exit and enforces the RAM limit while running.
 func (m *Manager) watch(spec Spec, p *proc) {
 	done := make(chan error, 1)
 	go func() { done <- p.cmd.Wait() }()
@@ -268,9 +230,6 @@ func (m *Manager) watch(spec Spec, p *proc) {
 			if p.stdin != nil {
 				p.stdin.Close()
 			}
-			// Give the output scanners a moment to flush final lines
-			// into the log before the exit line; a grandchild holding
-			// stdout open must not stall exit handling.
 			drained := make(chan struct{})
 			go func() { p.scanWG.Wait(); close(drained) }()
 			select {
@@ -304,7 +263,6 @@ func (m *Manager) watch(spec Spec, p *proc) {
 	}
 }
 
-// StopProcess sends SIGTERM to the process group, then SIGKILL after 5s.
 func (m *Manager) StopProcess(id string) error {
 	m.mu.Lock()
 	p, ok := m.procs[id]
@@ -330,7 +288,6 @@ func (m *Manager) StopProcess(id string) error {
 	return nil
 }
 
-// Usage samples CPU/RAM of the process group from /proc.
 func (m *Manager) Usage(id string) (Usage, bool) {
 	m.mu.Lock()
 	p, ok := m.procs[id]
@@ -347,7 +304,6 @@ func (m *Manager) Usage(id string) (Usage, bool) {
 	if !p.lastSample.IsZero() {
 		elapsed := now.Sub(p.lastSample).Seconds()
 		if elapsed > 0 {
-			// 100 ticks/sec (USER_HZ) on Linux.
 			p.cpuPercent = float64(u.cpuTicks-p.lastCPU) / 100.0 / elapsed * 100.0
 		}
 	}

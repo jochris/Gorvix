@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// mkdirAll creates dir (and parents) or fails the test.
 func mkdirAll(t *testing.T, dir string) {
 	t.Helper()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -30,8 +29,6 @@ func TestImagesDirBesideBinary(t *testing.T) {
 	root := t.TempDir()
 	mkdirAll(t, filepath.Join(root, "images"))
 	mkdirAll(t, filepath.Join(root, "nested", "images"))
-	// ./images exists here, and ../images (root/images) exists too:
-	// ./images must win.
 	t.Chdir(filepath.Join(root, "nested"))
 
 	if got := FromEnv().ImagesDir; got != "./images" {

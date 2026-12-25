@@ -48,7 +48,6 @@ func loginAs(t *testing.T, h http.Handler, email, password string) *http.Cookie 
 	return sessionCookie(t, rec)
 }
 
-// createUserViaAPI creates a user as admin and returns the decoded user.
 func createUserViaAPI(t *testing.T, h http.Handler, admin *http.Cookie, body string) userJSON {
 	t.Helper()
 	rec := do(t, h, http.MethodPost, "/api/users", body, admin)
@@ -79,8 +78,6 @@ func decodeOwnedServer(t *testing.T, body []byte) ownedServerJSON {
 	return out.Server
 }
 
-// createServerViaAPI creates a stopped process server; extra is raw JSON
-// fields appended to the body (may be "").
 func createServerViaAPI(t *testing.T, h http.Handler, cookie *http.Cookie, name, extra string) ownedServerJSON {
 	t.Helper()
 	body := fmt.Sprintf(`{"name":%q,"egg":"nodejs","runtime_mode":"process","startup_command":"sleep 30"%s}`, name, extra)
@@ -106,7 +103,6 @@ func TestOwnershipIsolation(t *testing.T) {
 		t.Fatalf("created server owner: %+v want user_id=%d", srv, userA.ID)
 	}
 
-	// Lists: B sees nothing of A's, A and admin see it.
 	if rec := do(t, h, http.MethodGet, "/api/servers", "", cookieB); rec.Code != http.StatusOK ||
 		strings.Contains(rec.Body.String(), srv.ID) {
 		t.Fatalf("B list leaks A's server: code=%d body=%s", rec.Code, rec.Body)
@@ -118,8 +114,6 @@ func TestOwnershipIsolation(t *testing.T) {
 		t.Fatalf("admin list missing server: %s", rec.Body)
 	}
 
-	// Every per-server endpoint answers 404 for B, exactly like a
-	// server that does not exist.
 	base := "/api/servers/" + srv.ID
 	attempts := []struct{ method, path, body string }{
 		{http.MethodGet, base, ""},
@@ -145,7 +139,6 @@ func TestOwnershipIsolation(t *testing.T) {
 				a.method, a.path, rec.Code, rec.Body)
 		}
 	}
-	// A's server survived B's delete attempt and admin can still reach it.
 	if rec := do(t, h, http.MethodGet, base, "", cookieA); rec.Code != http.StatusOK {
 		t.Fatalf("A get own server after B attempts: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -153,7 +146,6 @@ func TestOwnershipIsolation(t *testing.T) {
 		t.Fatalf("admin get A's server: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Regular users cannot touch user management at all.
 	userAttempts := []struct{ method, path, body string }{
 		{http.MethodGet, "/api/users", ""},
 		{http.MethodPost, "/api/users", `{"email":"c@gorvix.local","password":"password-c"}`},
@@ -172,7 +164,6 @@ func TestQuotaCreateAndPatch(t *testing.T) {
 	h := newTestServer(t)
 	admin := loginCookie(t, h)
 
-	// Server-count quota.
 	createUserViaAPI(t, h, admin,
 		`{"email":"count@gorvix.local","password":"password-1","max_servers":1,"max_memory_mb":8192,"max_cpu_percent":800}`)
 	countCookie := loginAs(t, h, "count@gorvix.local", "password-1")
@@ -183,7 +174,6 @@ func TestQuotaCreateAndPatch(t *testing.T) {
 		t.Fatalf("count quota: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// RAM quota across servers.
 	createUserViaAPI(t, h, admin,
 		`{"email":"ram@gorvix.local","password":"password-1","max_servers":5,"max_memory_mb":512,"max_cpu_percent":800}`)
 	ramCookie := loginAs(t, h, "ram@gorvix.local", "password-1")
@@ -194,7 +184,6 @@ func TestQuotaCreateAndPatch(t *testing.T) {
 		t.Fatalf("ram quota: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// CPU quota across servers.
 	createUserViaAPI(t, h, admin,
 		`{"email":"cpu@gorvix.local","password":"password-1","max_servers":5,"max_memory_mb":8192,"max_cpu_percent":100}`)
 	cpuCookie := loginAs(t, h, "cpu@gorvix.local", "password-1")
@@ -205,7 +194,6 @@ func TestQuotaCreateAndPatch(t *testing.T) {
 		t.Fatalf("cpu quota: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Explicit 0 limits for a regular user allow no allocation at all.
 	createUserViaAPI(t, h, admin,
 		`{"email":"nol@gorvix.local","password":"password-1","max_servers":0,"max_memory_mb":0,"max_cpu_percent":0}`)
 	nolCookie := loginAs(t, h, "nol@gorvix.local", "password-1")
@@ -215,10 +203,8 @@ func TestQuotaCreateAndPatch(t *testing.T) {
 		t.Fatalf("zero quota: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Admin with 0 limits is unlimited.
 	createServerViaAPI(t, h, admin, "admin-besar", `,"memory_limit_mb":999999,"cpu_limit_percent":9999`)
 
-	// PATCH limit re-checks the owner quota excluding the server itself.
 	createUserViaAPI(t, h, admin,
 		`{"email":"patch@gorvix.local","password":"password-1","max_servers":5,"max_memory_mb":512,"max_cpu_percent":100}`)
 	patchCookie := loginAs(t, h, "patch@gorvix.local", "password-1")
@@ -241,7 +227,6 @@ func TestQuotaCreateAndPatch(t *testing.T) {
 	if rec := do(t, h, http.MethodPatch, base, `{}`, patchCookie); rec.Code != http.StatusBadRequest {
 		t.Fatalf("patch empty: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// Exactly at quota is fine, and partial patch keeps the other limit.
 	rec = do(t, h, http.MethodPatch, base, `{"memory_limit_mb":512}`, patchCookie)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("patch to quota: code=%d body=%s", rec.Code, rec.Body)
@@ -250,7 +235,6 @@ func TestQuotaCreateAndPatch(t *testing.T) {
 	if patched.MemoryLimitMB != 512 || patched.CPULimitPercent != 50 {
 		t.Fatalf("patched limits: %+v", patched)
 	}
-	// Admin patching someone else's server is still bound by owner quota.
 	if rec := do(t, h, http.MethodPatch, base, `{"memory_limit_mb":4096}`, admin); rec.Code != http.StatusForbidden {
 		t.Fatalf("admin patch over owner quota: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -263,14 +247,12 @@ func TestAdminCreatesForOwner(t *testing.T) {
 		`{"email":"owner@gorvix.local","password":"password-1","max_servers":1,"max_memory_mb":512,"max_cpu_percent":100}`)
 	ownerCookie := loginAs(t, h, "owner@gorvix.local", "password-1")
 
-	// Unknown owner -> 400.
 	rec := do(t, h, http.MethodPost, "/api/servers",
 		`{"name":"x","egg":"nodejs","owner_id":99999}`, admin)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("unknown owner: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Admin creates for the owner; it counts against the owner's quota.
 	srv := createServerViaAPI(t, h, admin, "buat-owner",
 		fmt.Sprintf(`,"owner_id":%d,"memory_limit_mb":512,"cpu_limit_percent":100`, owner.ID))
 	if srv.UserID != owner.ID || srv.OwnerEmail != "owner@gorvix.local" {
@@ -285,7 +267,6 @@ func TestAdminCreatesForOwner(t *testing.T) {
 		t.Fatalf("admin create over owner quota: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// A regular user sending owner_id is forced to own it themselves.
 	other := createUserViaAPI(t, h, admin,
 		`{"email":"other@gorvix.local","password":"password-1","max_servers":5,"max_memory_mb":4096,"max_cpu_percent":400}`)
 	otherCookie := loginAs(t, h, "other@gorvix.local", "password-1")
@@ -300,7 +281,6 @@ func TestAdminUserManagement(t *testing.T) {
 	h := newTestServer(t)
 	admin := loginCookie(t, h)
 
-	// Defaults: regular user 3/1024/200, admin 0/0/0.
 	def := createUserViaAPI(t, h, admin, `{"email":"def@gorvix.local","password":"password-1"}`)
 	if def.Role != "user" || def.MaxServers != 3 || def.MaxMemoryMB != 1024 || def.MaxCPUPercent != 200 {
 		t.Fatalf("default user limits: %+v", def)
@@ -309,7 +289,6 @@ func TestAdminUserManagement(t *testing.T) {
 	if adm.Role != "admin" || adm.MaxServers != 0 || adm.MaxMemoryMB != 0 || adm.MaxCPUPercent != 0 {
 		t.Fatalf("default admin limits: %+v", adm)
 	}
-	// Login/me JSON carries role and limits.
 	defCookie := loginAs(t, h, "def@gorvix.local", "password-1")
 	rec := do(t, h, http.MethodGet, "/api/auth/me", "", defCookie)
 	me := decodeUser(t, rec.Body.Bytes())
@@ -317,7 +296,6 @@ func TestAdminUserManagement(t *testing.T) {
 		t.Fatalf("me limits: %+v", me)
 	}
 
-	// Validation.
 	bad := []struct {
 		body string
 		code int
@@ -334,7 +312,6 @@ func TestAdminUserManagement(t *testing.T) {
 		}
 	}
 
-	// List shows usage after the user creates a server.
 	createServerViaAPI(t, h, defCookie, "def-server", `,"memory_limit_mb":256,"cpu_limit_percent":50`)
 	rec = do(t, h, http.MethodGet, "/api/users", "", admin)
 	if rec.Code != http.StatusOK {
@@ -359,7 +336,6 @@ func TestAdminUserManagement(t *testing.T) {
 		t.Fatalf("def user missing from list: %s", rec.Body)
 	}
 
-	// Partial PATCH: only the named fields change.
 	rec = do(t, h, http.MethodPatch, fmt.Sprintf("/api/users/%d", def.ID),
 		`{"max_memory_mb":2048}`, admin)
 	if rec.Code != http.StatusOK {
@@ -377,12 +353,10 @@ func TestAdminUserManagement(t *testing.T) {
 		t.Fatalf("patch negative limit: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Deleting a user who still has servers is refused.
 	if rec := do(t, h, http.MethodDelete, fmt.Sprintf("/api/users/%d", def.ID), "", admin); rec.Code != http.StatusConflict {
 		t.Fatalf("delete user with server: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Reset password kills the user's sessions and the old password.
 	victim := createUserViaAPI(t, h, admin, `{"email":"victim@gorvix.local","password":"password-lama"}`)
 	victimCookie := loginAs(t, h, "victim@gorvix.local", "password-lama")
 	rec = do(t, h, http.MethodPost, fmt.Sprintf("/api/users/%d/reset-password", victim.ID),
@@ -403,7 +377,6 @@ func TestAdminUserManagement(t *testing.T) {
 		t.Fatalf("reset short password: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Deleting a serverless user works; they can no longer log in.
 	if rec := do(t, h, http.MethodDelete, fmt.Sprintf("/api/users/%d", victim.ID), "", admin); rec.Code != http.StatusOK {
 		t.Fatalf("delete serverless user: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -419,7 +392,6 @@ func TestLastAdminProtection(t *testing.T) {
 	rec := do(t, h, http.MethodGet, "/api/auth/me", "", admin)
 	seeded := decodeUser(t, rec.Body.Bytes())
 
-	// The only admin can neither be demoted nor deleted.
 	if rec := do(t, h, http.MethodPatch, fmt.Sprintf("/api/users/%d", seeded.ID),
 		`{"role":"user"}`, admin); rec.Code != http.StatusConflict {
 		t.Fatalf("demote last admin: code=%d body=%s", rec.Code, rec.Body)
@@ -428,14 +400,12 @@ func TestLastAdminProtection(t *testing.T) {
 		t.Fatalf("delete last admin (self): code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// With a second admin, self-delete is still refused...
 	second := createUserViaAPI(t, h, admin,
 		`{"email":"admin2@gorvix.local","password":"password-1","role":"admin"}`)
 	secondCookie := loginAs(t, h, "admin2@gorvix.local", "password-1")
 	if rec := do(t, h, http.MethodDelete, fmt.Sprintf("/api/users/%d", second.ID), "", secondCookie); rec.Code != http.StatusConflict {
 		t.Fatalf("admin delete self: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// ...but demoting the first admin now works, leaving one admin again.
 	if rec := do(t, h, http.MethodPatch, fmt.Sprintf("/api/users/%d", seeded.ID),
 		`{"role":"user"}`, secondCookie); rec.Code != http.StatusOK {
 		t.Fatalf("demote first of two admins: code=%d body=%s", rec.Code, rec.Body)
@@ -456,10 +426,8 @@ func TestSettingsEmailAndPassword(t *testing.T) {
 	current := loginAs(t, h, "set@gorvix.local", "password-lama")
 	other := loginAs(t, h, "set@gorvix.local", "password-lama")
 
-	// Login email is normalized (case + surrounding spaces).
 	_ = loginAs(t, h, "  SET@Gorvix.Local ", "password-lama")
 
-	// Wrong current password is refused for both settings.
 	if rec := do(t, h, http.MethodPut, "/api/auth/password",
 		`{"current_password":"salah","new_password":"password-baru"}`, current); rec.Code != http.StatusForbidden {
 		t.Fatalf("change password wrong current: code=%d body=%s", rec.Code, rec.Body)
@@ -468,13 +436,11 @@ func TestSettingsEmailAndPassword(t *testing.T) {
 		`{"email":"baru@gorvix.local","password":"salah"}`, current); rec.Code != http.StatusForbidden {
 		t.Fatalf("change email wrong password: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// Short new password refused.
 	if rec := do(t, h, http.MethodPut, "/api/auth/password",
 		`{"current_password":"password-lama","new_password":"short"}`, current); rec.Code != http.StatusBadRequest {
 		t.Fatalf("change password short: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Correct change: other session dies, current session lives.
 	if rec := do(t, h, http.MethodPut, "/api/auth/password",
 		`{"current_password":"password-lama","new_password":"password-baru"}`, current); rec.Code != http.StatusOK {
 		t.Fatalf("change password: code=%d body=%s", rec.Code, rec.Body)
@@ -491,8 +457,6 @@ func TestSettingsEmailAndPassword(t *testing.T) {
 	}
 	_ = loginAs(t, h, "set@gorvix.local", "password-baru")
 
-	// Email: invalid format, duplicate (case-insensitive), then success
-	// with normalization to lowercase.
 	if rec := do(t, h, http.MethodPut, "/api/auth/email",
 		`{"email":"bukan-email","password":"password-baru"}`, current); rec.Code != http.StatusBadRequest {
 		t.Fatalf("change email invalid: code=%d body=%s", rec.Code, rec.Body)
@@ -516,8 +480,6 @@ func TestSettingsEmailAndPassword(t *testing.T) {
 	}
 }
 
-// writeOldDatabase creates a tahap-4 schema database (no limit columns, no
-// servers.user_id) with the given users and one legacy server.
 func writeOldDatabase(t *testing.T, path string, users []struct{ email, role string }) {
 	t.Helper()
 	raw, err := sql.Open("sqlite", path)
@@ -584,7 +546,6 @@ func writeOldDatabase(t *testing.T, path string, users []struct{ email, role str
 func TestMigrationOldDatabase(t *testing.T) {
 	t.Run("legacy server goes to first admin", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "old.db")
-		// Regular user has the smallest id; the first admin must win.
 		writeOldDatabase(t, path, []struct{ email, role string }{
 			{"biasa@gorvix.local", "user"},
 			{"admin1@gorvix.local", "admin"},
@@ -611,14 +572,12 @@ func TestMigrationOldDatabase(t *testing.T) {
 		if admin1.MaxServers != 0 || admin1.MaxMemoryMB != 0 || admin1.MaxCPUPercent != 0 {
 			t.Fatalf("migrated admin limits: %+v", admin1)
 		}
-		// New columns are usable after migration.
 		if _, err := db.CreateUser(database.User{
 			Email: "baru@gorvix.local", PasswordHash: "x", Role: database.RoleUser,
 			MaxServers: 3, MaxMemoryMB: 1024, MaxCPUPercent: 200,
 		}); err != nil {
 			t.Fatalf("create user after migration: %v", err)
 		}
-		// Reopening is idempotent and keeps the owner.
 		db.Close()
 		db2, err := database.Open(path)
 		if err != nil {

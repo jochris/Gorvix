@@ -4,12 +4,6 @@ export type Lang = 'id' | 'en'
 
 const STORAGE_KEY = 'gorvix:lang'
 
-/**
- * Kamus UI Gorvix. Kunci adalah string sumber Bahasa Indonesia yang
- * dipakai di komponen lewat t('...'), nilai adalah terjemahan Inggris.
- * String tanpa entri tampil apa adanya (mis. nama egg dari backend).
- * Placeholder ditulis {nama} dan diisi lewat argumen kedua t().
- */
 const EN: Record<string, string> = {
   "\"{nama}\" berhasil di-extract, {entri} entri ({ukuran}).": "\"{nama}\" extracted, {entri} entries ({ukuran}).",
   ") juga diterima apa adanya.": ") are also accepted as-is.",
@@ -488,7 +482,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     try {
       window.localStorage.setItem(STORAGE_KEY, next)
     } catch {
-      // localStorage tidak tersedia, pilihan tetap berlaku sesi ini.
     }
   }, [])
 

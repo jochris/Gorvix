@@ -1,11 +1,3 @@
-# Gorvix build: frontend di-embed ke binary backend, satu file satu port.
-#
-#   make build   build frontend + salin dist ke embed + compile ./gorvix
-#   make test    go vet + go test backend
-#   make clean   hapus binary dan kembalikan placeholder embed
-#
-# GOOS/GOARCH bisa dioverride buat cross-compile, mis.
-#   make build GOOS=linux GOARCH=arm64 OUTPUT=gorvix-linux-arm64
 
 GO ?= go
 OUTPUT ?= gorvix
@@ -18,8 +10,6 @@ build: web embed backend
 web:
 	cd web && npm ci && npm run build
 
-# Salin hasil build frontend ke folder embed backend. Isi folder ini
-# selain placeholder index.html tidak masuk git (lihat .gitignore).
 embed:
 	rm -rf $(EMBED_DIST)
 	mkdir -p $(EMBED_DIST)

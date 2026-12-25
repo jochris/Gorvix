@@ -38,13 +38,11 @@ func TestScheduleCRUDAndValidation(t *testing.T) {
 	srv := createServerViaAPI(t, h, cookie, "jadwal", "")
 	base := "/api/servers/" + srv.ID + "/schedules"
 
-	// Empty list is [], not null.
 	rec := do(t, h, http.MethodGet, base, "", cookie)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"schedules":[]`) {
 		t.Fatalf("empty schedules: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Create with every field; last_run_at starts null.
 	rec = do(t, h, http.MethodPost, base,
 		`{"name":"restart malam","cron":"0 3 * * *","action":"restart","command":"","enabled":true}`, cookie)
 	if rec.Code != http.StatusCreated {
@@ -59,7 +57,6 @@ func TestScheduleCRUDAndValidation(t *testing.T) {
 		t.Fatalf("schedule: %+v", sch)
 	}
 
-	// Enabled defaults to true when absent; command action keeps command.
 	rec = do(t, h, http.MethodPost, base,
 		`{"name":"say hi","cron":"*/15 * * * *","action":"command","command":"say halo"}`, cookie)
 	if rec.Code != http.StatusCreated {
@@ -70,21 +67,20 @@ func TestScheduleCRUDAndValidation(t *testing.T) {
 		t.Fatalf("command schedule: %+v", cmdSch)
 	}
 
-	// Validation errors are clear 400s.
 	invalid := []string{
 		`{"name":"","cron":"0 3 * * *","action":"restart"}`,
-		`{"name":"x","cron":"0 3 * *","action":"restart"}`,     // 4 fields
-		`{"name":"x","cron":"0 3 * * * *","action":"restart"}`, // 6 fields
-		`{"name":"x","cron":"61 * * * *","action":"restart"}`,  // minute range
-		`{"name":"x","cron":"* 24 * * *","action":"restart"}`,  // hour range
-		`{"name":"x","cron":"* * 0 * *","action":"restart"}`,   // day-of-month range
-		`{"name":"x","cron":"* * * 13 *","action":"restart"}`,  // month range
-		`{"name":"x","cron":"* * * * 8","action":"restart"}`,   // day-of-week range
-		`{"name":"x","cron":"*/0 * * * *","action":"restart"}`, // zero step
-		`{"name":"x","cron":"5-1 * * * *","action":"restart"}`, // reversed range
-		`{"name":"x","cron":"a * * * *","action":"restart"}`,   // not a number
-		`{"name":"x","cron":"0 3 * * *","action":"meledak"}`,   // unknown action
-		`{"name":"x","cron":"0 3 * * *","action":"command"}`,   // command required
+		`{"name":"x","cron":"0 3 * *","action":"restart"}`,
+		`{"name":"x","cron":"0 3 * * * *","action":"restart"}`,
+		`{"name":"x","cron":"61 * * * *","action":"restart"}`,
+		`{"name":"x","cron":"* 24 * * *","action":"restart"}`,
+		`{"name":"x","cron":"* * 0 * *","action":"restart"}`,
+		`{"name":"x","cron":"* * * 13 *","action":"restart"}`,
+		`{"name":"x","cron":"* * * * 8","action":"restart"}`,
+		`{"name":"x","cron":"*/0 * * * *","action":"restart"}`,
+		`{"name":"x","cron":"5-1 * * * *","action":"restart"}`,
+		`{"name":"x","cron":"a * * * *","action":"restart"}`,
+		`{"name":"x","cron":"0 3 * * *","action":"meledak"}`,
+		`{"name":"x","cron":"0 3 * * *","action":"command"}`,
 		`{"name":"x","cron":"0 3 * * *","action":"command","command":"  "}`,
 	}
 	for _, body := range invalid {
@@ -93,7 +89,6 @@ func TestScheduleCRUDAndValidation(t *testing.T) {
 		}
 	}
 
-	// PATCH partial fields; the rest stays.
 	rec = do(t, h, http.MethodPatch, fmt.Sprintf("%s/%d", base, sch.ID),
 		`{"enabled":false,"cron":"30 4 * * 1-5"}`, cookie)
 	if rec.Code != http.StatusOK {
@@ -104,24 +99,20 @@ func TestScheduleCRUDAndValidation(t *testing.T) {
 		patched.Action != "restart" {
 		t.Fatalf("patched schedule: %+v", patched)
 	}
-	// PATCH to an invalid cron is rejected and changes nothing.
 	if rec := do(t, h, http.MethodPatch, fmt.Sprintf("%s/%d", base, sch.ID),
 		`{"cron":"bukan cron"}`, cookie); rec.Code != http.StatusBadRequest {
 		t.Fatalf("patch invalid cron: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// PATCH action command without a command is rejected (merged state).
 	if rec := do(t, h, http.MethodPatch, fmt.Sprintf("%s/%d", base, sch.ID),
 		`{"action":"command"}`, cookie); rec.Code != http.StatusBadRequest {
 		t.Fatalf("patch to command without command: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// Switching away from command clears the stored command.
 	rec = do(t, h, http.MethodPatch, fmt.Sprintf("%s/%d", base, cmdSch.ID),
 		`{"action":"backup"}`, cookie)
 	if rec.Code != http.StatusOK || decodeSchedule(t, rec.Body.Bytes()).Command != "" {
 		t.Fatalf("patch command->backup: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Missing schedule 404s on patch/delete.
 	if rec := do(t, h, http.MethodPatch, base+"/99999", `{"enabled":true}`, cookie); rec.Code != http.StatusNotFound {
 		t.Fatalf("patch missing schedule: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -129,7 +120,6 @@ func TestScheduleCRUDAndValidation(t *testing.T) {
 		t.Fatalf("delete missing schedule: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// List shows both, delete removes one.
 	rec = do(t, h, http.MethodGet, base, "", cookie)
 	var list struct {
 		Schedules []scheduleJSON `json:"schedules"`
@@ -146,8 +136,6 @@ func TestScheduleCRUDAndValidation(t *testing.T) {
 	}
 }
 
-// Backup and schedule endpoints of someone else's server answer 404,
-// exactly like a missing server.
 func TestBackupScheduleOwnership(t *testing.T) {
 	h := newTestServer(t)
 	admin := loginCookie(t, h)
@@ -160,7 +148,6 @@ func TestBackupScheduleOwnership(t *testing.T) {
 
 	srv := createServerViaAPI(t, h, cookieA, "milik-a", "")
 	base := "/api/servers/" + srv.ID
-	// A makes a backup and a schedule so B has real targets to poke.
 	if rec := do(t, h, http.MethodPost, base+"/backups", `{"name":"punya-a"}`, cookieA); rec.Code != http.StatusCreated {
 		t.Fatalf("A create backup: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -190,14 +177,12 @@ func TestBackupScheduleOwnership(t *testing.T) {
 				a.method, a.path, rec.Code, rec.Body)
 		}
 	}
-	// A's backup and schedule survived; admin can reach them.
 	if got := listBackupsViaAPI(t, h, cookieA, srv.ID); len(got) != 1 {
 		t.Fatalf("A backups after B attempts: %+v", got)
 	}
 	if rec := do(t, h, http.MethodGet, base+"/schedules", "", admin); rec.Code != http.StatusOK {
 		t.Fatalf("admin list schedules: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// A schedule id from A's server does not resolve under B's own server.
 	srvB := createServerViaAPI(t, h, cookieB, "milik-b", "")
 	rec = do(t, h, http.MethodPatch,
 		fmt.Sprintf("/api/servers/%s/schedules/%d", srvB.ID, sch.ID), `{"enabled":false}`, cookieB)

@@ -8,23 +8,20 @@ import (
 	"time"
 )
 
-// Server status values.
 const (
 	StatusStopped = "stopped"
 	StatusRunning = "running"
 	StatusError   = "error"
 )
 
-// Server is a row of the servers table. UserID is the owner; OwnerEmail is
-// filled in by a join for display and is not a stored column.
 type Server struct {
 	ID              string            `json:"id"`
 	UserID          int64             `json:"user_id"`
 	OwnerEmail      string            `json:"owner_email"`
 	Name            string            `json:"name"`
 	Egg             string            `json:"egg"`
-	RuntimeMode     string            `json:"runtime_mode"` // "docker" or "process"
-	Status          string            `json:"status"`       // stopped, running, error
+	RuntimeMode     string            `json:"runtime_mode"`
+	Status          string            `json:"status"`
 	StartupCommand  string            `json:"startup_command"`
 	Env             map[string]string `json:"env"`
 	MemoryLimitMB   int               `json:"memory_limit_mb"`
@@ -44,7 +41,6 @@ const serverColumns = `servers.id, servers.user_id, COALESCE(users.email, ''),
 
 const serverFrom = ` FROM servers LEFT JOIN users ON users.id = servers.user_id`
 
-// CreateServer inserts a server row.
 func (db *DB) CreateServer(s Server) error {
 	env, _ := json.Marshal(s.Env)
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -63,14 +59,10 @@ func (db *DB) CreateServer(s Server) error {
 	return nil
 }
 
-// ListServers returns all servers, newest first.
 func (db *DB) ListServers() ([]Server, error) {
 	return db.queryServers(`SELECT ` + serverColumns + serverFrom + ` ORDER BY servers.created_at DESC`)
 }
 
-// ListServersForUser returns the servers visible to user: everything for an
-// admin, and for a regular user their own servers plus servers they are a
-// subuser of.
 func (db *DB) ListServersForUser(user User) ([]Server, error) {
 	if user.Role == RoleAdmin {
 		return db.ListServers()
@@ -100,16 +92,11 @@ func (db *DB) queryServers(query string, args ...any) ([]Server, error) {
 	return servers, rows.Err()
 }
 
-// GetServer returns one server by id, or ErrNotFound.
 func (db *DB) GetServer(id string) (Server, error) {
 	return scanServer(db.sql.QueryRow(
 		`SELECT `+serverColumns+serverFrom+` WHERE servers.id = ?`, id))
 }
 
-// DeleteServer removes a server row plus its schedules, subuser
-// grants, and database rows (the ON DELETE CASCADE foreign keys would
-// also catch these; the manual deletes keep it true even on a
-// connection without foreign_keys enabled).
 func (db *DB) DeleteServer(id string) error {
 	for _, table := range []string{"schedules", "subusers", "server_databases"} {
 		if _, err := db.sql.Exec(`DELETE FROM `+table+` WHERE server_id = ?`, id); err != nil {
@@ -123,7 +110,6 @@ func (db *DB) DeleteServer(id string) error {
 	return nil
 }
 
-// SetServerState updates status and pid.
 func (db *DB) SetServerState(id, status string, pid int) error {
 	_, err := db.sql.Exec(
 		`UPDATE servers SET status = ?, pid = ?, updated_at = ? WHERE id = ?`,
@@ -135,7 +121,6 @@ func (db *DB) SetServerState(id, status string, pid int) error {
 	return nil
 }
 
-// UpdateServerLimits changes a server's memory and CPU limits.
 func (db *DB) UpdateServerLimits(id string, memoryMB, cpuPercent int) error {
 	_, err := db.sql.Exec(
 		`UPDATE servers SET memory_limit_mb = ?, cpu_limit_percent = ?, updated_at = ? WHERE id = ?`,
@@ -147,7 +132,6 @@ func (db *DB) UpdateServerLimits(id string, memoryMB, cpuPercent int) error {
 	return nil
 }
 
-// PortInUse reports whether another server already uses port.
 func (db *DB) PortInUse(port int) (bool, error) {
 	var count int
 	err := db.sql.QueryRow(`SELECT COUNT(*) FROM servers WHERE port = ?`, port).Scan(&count)

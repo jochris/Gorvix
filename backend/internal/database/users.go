@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-// UserWithUsage is a user plus how much of their quota their servers use.
 type UserWithUsage struct {
 	User
 	ServerCount         int `json:"server_count"`
@@ -14,8 +13,6 @@ type UserWithUsage struct {
 	AllocatedCPUPercent int `json:"allocated_cpu_percent"`
 }
 
-// ListUsersWithUsage returns all users, oldest first, with server counts
-// and allocated memory/CPU totals.
 func (db *DB) ListUsersWithUsage() ([]UserWithUsage, error) {
 	rows, err := db.sql.Query(
 		`SELECT users.id, users.email, users.password_hash, users.role,
@@ -44,8 +41,6 @@ func (db *DB) ListUsersWithUsage() ([]UserWithUsage, error) {
 	return users, rows.Err()
 }
 
-// CreateUser inserts a user and returns it with its new id.
-// A duplicate email yields ErrEmailTaken.
 func (db *DB) CreateUser(u User) (User, error) {
 	res, err := db.sql.Exec(
 		`INSERT INTO users (email, password_hash, role, max_servers, max_memory_mb, max_cpu_percent, created_at)
@@ -67,7 +62,6 @@ func (db *DB) CreateUser(u User) (User, error) {
 	return db.GetUserByID(id)
 }
 
-// UpdateUserRoleLimits replaces a user's role and quota limits.
 func (db *DB) UpdateUserRoleLimits(id int64, role string, maxServers, maxMemoryMB, maxCPUPercent int) error {
 	_, err := db.sql.Exec(
 		`UPDATE users SET role = ?, max_servers = ?, max_memory_mb = ?, max_cpu_percent = ? WHERE id = ?`,
@@ -78,7 +72,6 @@ func (db *DB) UpdateUserRoleLimits(id int64, role string, maxServers, maxMemoryM
 	return nil
 }
 
-// UpdateUserEmail changes a user's email. A duplicate yields ErrEmailTaken.
 func (db *DB) UpdateUserEmail(id int64, email string) error {
 	_, err := db.sql.Exec(`UPDATE users SET email = ? WHERE id = ?`, NormalizeEmail(email), id)
 	if err != nil {
@@ -90,7 +83,6 @@ func (db *DB) UpdateUserEmail(id int64, email string) error {
 	return nil
 }
 
-// UpdateUserPasswordHash replaces a user's password hash.
 func (db *DB) UpdateUserPasswordHash(id int64, hash string) error {
 	_, err := db.sql.Exec(`UPDATE users SET password_hash = ? WHERE id = ?`, hash, id)
 	if err != nil {
@@ -99,8 +91,6 @@ func (db *DB) UpdateUserPasswordHash(id int64, hash string) error {
 	return nil
 }
 
-// DeleteUser removes a user, all of their sessions, their API keys, and
-// their subuser grants on other people's servers.
 func (db *DB) DeleteUser(id int64) error {
 	if err := db.DeleteUserSessions(id, ""); err != nil {
 		return err
@@ -117,7 +107,6 @@ func (db *DB) DeleteUser(id int64) error {
 	return nil
 }
 
-// CountAdmins returns how many admin users exist.
 func (db *DB) CountAdmins() (int, error) {
 	var count int
 	err := db.sql.QueryRow(`SELECT COUNT(*) FROM users WHERE role = 'admin'`).Scan(&count)
@@ -127,8 +116,6 @@ func (db *DB) CountAdmins() (int, error) {
 	return count, nil
 }
 
-// OwnerUsage returns a user's server count and allocated memory/CPU,
-// optionally excluding one server (for limit edits).
 func (db *DB) OwnerUsage(userID int64, excludeServerID string) (count, memoryMB, cpuPercent int, err error) {
 	err = db.sql.QueryRow(
 		`SELECT COUNT(*), COALESCE(SUM(memory_limit_mb), 0), COALESCE(SUM(cpu_limit_percent), 0)

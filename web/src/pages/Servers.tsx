@@ -64,8 +64,6 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           fetchServers(),
           fetchEggs(),
           fetchRuntime(),
-          // Daftar owner cuma buat admin; gagal muat tidak boleh
-          // menggagalkan halaman, select-nya cukup berisi diri sendiri.
           user.role === 'admin' ? fetchUsers().catch(() => []) : Promise.resolve([]),
         ])
         if (cancelled) return
@@ -133,12 +131,10 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
       onOpenServer(cloned.id)
       return
     }
-    // Respons tidak memuat salinannya: refresh daftar saja.
     setNotice(t('Server berhasil diduplikat.'))
     try {
       setServers(await fetchServers())
     } catch {
-      // Polling 3 detik bakal menyusul refresh-nya.
     }
   }
 

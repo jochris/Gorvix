@@ -7,14 +7,6 @@ import (
 	"time"
 )
 
-// cronSpec is a parsed 5-field cron expression:
-// minute hour day-of-month month day-of-week.
-//
-// Each field supports "*", "*/n", a number, a range "a-b" (optionally
-// "a-b/n"), and comma lists of those. Day-of-week accepts 0-7, where
-// both 0 and 7 mean Sunday. When both day-of-month and day-of-week are
-// restricted (not "*"), a day matches when either one matches, like
-// classic cron.
 type cronSpec struct {
 	minute, hour, dayOfMonth, month, dayOfWeek map[int]bool
 	domRestricted, dowRestricted               bool
@@ -30,10 +22,9 @@ var cronFields = []cronField{
 	{"jam", 0, 23},
 	{"tanggal", 1, 31},
 	{"bulan", 1, 12},
-	{"hari", 0, 7}, // 0 and 7 are both Sunday
+	{"hari", 0, 7},
 }
 
-// parseCron parses expr or returns an Indonesian error naming the problem.
 func parseCron(expr string) (*cronSpec, error) {
 	parts := strings.Fields(strings.TrimSpace(expr))
 	if len(parts) != 5 {
@@ -48,7 +39,6 @@ func parseCron(expr string) (*cronSpec, error) {
 		}
 		sets[i] = set
 	}
-	// Normalize Sunday: 7 folds into 0, matching time.Weekday.
 	if sets[4][7] {
 		sets[4][0] = true
 		delete(sets[4], 7)
@@ -106,7 +96,6 @@ func parseCronField(text string, field cronField) (map[int]bool, error) {
 			if step == 1 {
 				hi = n
 			}
-			// "a/n" means a..max step n.
 		}
 		for v := lo; v <= hi; v += step {
 			set[v] = true
@@ -131,8 +120,6 @@ func cronNumber(text string, field cronField) (int, error) {
 	return n, nil
 }
 
-// matches reports whether t (in whatever location it carries) falls in
-// a minute this cron expression fires.
 func (c *cronSpec) matches(t time.Time) bool {
 	if !c.minute[t.Minute()] || !c.hour[t.Hour()] || !c.month[int(t.Month())] {
 		return false

@@ -49,8 +49,6 @@ video {
     font-size: 16px;
   }
 }
-
-/* Drawer menu mobile geser dari kiri. */
 @keyframes drawer-in {
   from {
     transform: translateX(-100%);
@@ -83,8 +81,6 @@ video {
     animation: none;
   }
 }
-
-/* Grid titik tipis untuk area dashboard. */
 .dot-grid {
   background-image: radial-gradient(
     circle,

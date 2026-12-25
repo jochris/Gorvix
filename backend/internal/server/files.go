@@ -15,9 +15,6 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// fileManager loads the server for a caller holding perm (files.read
-// or files.write) and returns its file manager. On error it writes
-// the JSON response itself and returns nil.
 func (s *Server) fileManager(c echo.Context, perm string) *files.Manager {
 	srv, _, ok := s.loadServerPerm(c, perm)
 	if !ok {
@@ -150,8 +147,6 @@ func (s *Server) uploadFiles(c echo.Context) error {
 		return nil
 	}
 	dir := c.QueryParam("path")
-	// Cap the whole request a bit above the per-file limit; each file is
-	// streamed to disk, never loaded fully into memory.
 	c.Request().Body = http.MaxBytesReader(c.Response(), c.Request().Body,
 		files.MaxUploadBytes+(1<<20))
 	reader, err := c.Request().MultipartReader()
@@ -261,7 +256,6 @@ type deleteFilesRequest struct {
 	Paths []string `json:"paths"`
 }
 
-// deleteFiles removes a multi-select selection in one request.
 func (s *Server) deleteFiles(c echo.Context) error {
 	m := s.fileManager(c, permFilesWrite)
 	if m == nil {

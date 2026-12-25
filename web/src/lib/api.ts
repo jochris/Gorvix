@@ -10,7 +10,6 @@ export interface User {
   created_at?: string
 }
 
-/** User dari GET /api/users, lengkap dengan pemakaian alokasinya. */
 export interface AdminUser extends User {
   server_count: number
   allocated_memory_mb: number
@@ -45,7 +44,6 @@ export class ApiError extends Error {
 
 type JsonRecord = Record<string, unknown>
 
-/** Pesan error bawaan mengikuti bahasa UI terpilih (gorvix:lang). */
 function errText(id: string, en: string): string {
   try {
     return window.localStorage.getItem('gorvix:lang') === 'en' ? en : id
@@ -53,7 +51,6 @@ function errText(id: string, en: string): string {
     return id
   }
 }
-
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -109,7 +106,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T
 }
 
-/** Terima beberapa bentuk respons umum: { user }, { data: { user } }, atau user langsung. */
 function parseUser(data: unknown): User | null {
   if (!isRecord(data)) return null
 
@@ -220,7 +216,6 @@ export async function deleteUser(id: number): Promise<void> {
   await request<unknown>(`/api/users/${id}`, { method: 'DELETE' })
 }
 
-/** Jumlah egg dari GET /api/eggs; null bila endpoint belum siap / bentuknya tidak dikenal. */
 export async function fetchEggCount(): Promise<number | null> {
   try {
     const data = await request<unknown>('/api/eggs')
@@ -247,7 +242,6 @@ export interface Egg {
   description: string
   startup_command: string
   env: Record<string, string>
-  /** 'builtin' = bawaan Gorvix, 'custom' = hasil import admin. */
   source?: 'builtin' | 'custom'
   custom?: boolean
 }
@@ -293,17 +287,10 @@ export interface GorvixServer {
   created_at: string
   updated_at: string
   usage?: ServerUsage
-  /** Peran user yang lagi login terhadap server ini. */
   access_role?: ServerAccessRole
-  /** Permission efektif user yang lagi login; owner/admin dapat semua. */
   permissions?: string[]
 }
 
-/**
- * Cek permission efektif di server. Owner/admin selalu boleh semua.
- * Respons lama tanpa access_role/permissions dianggap akses penuh
- * (perilaku sebelum subuser ada).
- */
 export function serverHasPermission(
   server: GorvixServer,
   permission: ServerPermission,
@@ -321,7 +308,6 @@ export interface RuntimeInfo {
 export interface CreateServerInput {
   name: string
   egg: string
-  /** Hanya admin: buat server atas nama user lain. */
   owner_id?: number
   runtime_mode: 'process' | 'docker'
   startup_command?: string
@@ -361,11 +347,6 @@ export async function deleteServer(id: string): Promise<void> {
   await request<unknown>(`/api/servers/${id}`, { method: 'DELETE' })
 }
 
-/**
- * Duplikat server (owner/admin saja, subuser ditolak backend).
- * Nama kosong = backend yang menentukan nama salinannya.
- * Balikan null bila respons 201 tidak memuat data server yang terbaca.
- */
 export async function cloneServer(id: string, name?: string): Promise<GorvixServer | null> {
   const trimmed = name?.trim()
   const data = await request<unknown>(`/api/servers/${id}/clone`, {
@@ -381,12 +362,9 @@ export async function cloneServer(id: string, name?: string): Promise<GorvixServ
   return null
 }
 
-/** Boleh duplikat: owner/admin. Respons lama tanpa access_role dianggap owner. */
 export function serverCanClone(server: GorvixServer): boolean {
   return server.access_role !== 'subuser'
 }
-
-// --- Activity --------------------------------------------------------------
 
 export interface ActivityEntry {
   id: number | string
@@ -396,7 +374,6 @@ export interface ActivityEntry {
   created_at: string
 }
 
-/** Admin dapat semua aktivitas, user biasa cuma miliknya sendiri. */
 export async function fetchActivity(limit = 100): Promise<ActivityEntry[]> {
   const data = await request<{ activity: ActivityEntry[] }>(`/api/activity?limit=${limit}`)
   return data.activity ?? []
@@ -530,7 +507,6 @@ export async function compressFileEntry(
   return data.result
 }
 
-/** Compress banyak file/folder satu folder jadi satu archive.zip. */
 export async function compressFileEntries(
   id: string,
   paths: string[],
@@ -542,7 +518,6 @@ export async function compressFileEntries(
   return data.result
 }
 
-/** Hapus banyak file/folder sekaligus; backend validasi semua dulu. */
 export async function deleteFileEntries(id: string, paths: string[]): Promise<number> {
   const data = await request<{ deleted: number }>(`${filesBase(id)}/delete`, {
     method: 'POST',
@@ -576,10 +551,6 @@ export async function createBackup(id: string, name?: string): Promise<Backup> {
   return data.backup
 }
 
-/**
- * Download lewat blob supaya cookie sesi ikut terkirim dan error API
- * bisa ditampilkan, bukan jadi halaman error mentah.
- */
 async function downloadBlob(path: string, fallbackName: string, fallbackError: string): Promise<void> {
   let response: Response
   try {
@@ -692,7 +663,6 @@ export async function fetchApiKeys(): Promise<ApiKey[]> {
   return data.api_keys ?? []
 }
 
-/** Key utuh cuma dikembalikan sekali di sini; setelah itu yang tersimpan cuma prefix-nya. */
 export async function createApiKey(name: string): Promise<{ apiKey: ApiKey; key: string }> {
   const data = await request<{ api_key: ApiKey; key: string }>('/api/auth/api-keys', {
     method: 'POST',
@@ -704,8 +674,6 @@ export async function createApiKey(name: string): Promise<{ apiKey: ApiKey; key:
 export async function deleteApiKey(id: number | string): Promise<void> {
   await request<unknown>(`/api/auth/api-keys/${id}`, { method: 'DELETE' })
 }
-
-// --- Subuser ---------------------------------------------------------------
 
 export interface Subuser {
   user_id: number
@@ -757,8 +725,6 @@ export async function deleteSubuser(id: string, userId: number): Promise<void> {
   await request<unknown>(`${subusersBase(id)}/${userId}`, { method: 'DELETE' })
 }
 
-// --- Database (SQLite lokal) ----------------------------------------------
-
 export interface ServerDatabase {
   id: number | string
   name: string
@@ -798,12 +764,6 @@ export async function deleteDatabase(id: string, databaseId: number | string): P
   await request<unknown>(`${databasesBase(id)}/${databaseId}`, { method: 'DELETE' })
 }
 
-// --- Egg import / export (admin) -------------------------------------------
-
-/**
- * Import egg dari JSON mentah: format egg Gorvix atau egg Pterodactyl.
- * Body dikirim apa adanya, parsing & validasi di backend.
- */
 export async function importEgg(rawJson: string): Promise<Egg | null> {
   const data = await request<unknown>('/api/eggs/import', {
     method: 'POST',

@@ -1,9 +1,3 @@
-// Package egg discovers eggs (runtime images) from the images directory.
-//
-// An egg is a subfolder of the images directory that contains a Dockerfile;
-// the egg name is the folder name (e.g. images/nodejs/Dockerfile -> "nodejs").
-// An optional egg.json in the folder can override the built-in defaults
-// (description, image, startup command, env vars).
 package egg
 
 import (
@@ -15,12 +9,8 @@ import (
 	"strings"
 )
 
-// ErrNotFound is returned when an egg does not exist.
 var ErrNotFound = errors.New("egg: not found")
 
-// Egg is a single runtime image definition. Source is "builtin" for
-// eggs discovered in the images directory and "custom" for eggs an
-// admin imported (those are stored in the database, so Path is empty).
 type Egg struct {
 	Name           string            `json:"name"`
 	Path           string            `json:"path"`
@@ -44,8 +34,6 @@ var defaults = map[string]Egg{
 	"minecraft":    {Description: "Server Minecraft Java, taruh server.jar lalu start", StartupCommand: "java -Xms512M -Xmx${MEMORY:-1G} -jar server.jar nogui", Env: map[string]string{"MEMORY": "1G"}},
 }
 
-// List returns the eggs found in dir, sorted by name.
-// A missing directory yields an empty list, not an error.
 func List(dir string) ([]Egg, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -69,7 +57,6 @@ func List(dir string) ([]Egg, error) {
 	return eggs, nil
 }
 
-// Get returns one egg by name, or ErrNotFound.
 func Get(dir, name string) (Egg, error) {
 	if name == "" || strings.ContainsAny(name, `/\`) || name == "." || name == ".." {
 		return Egg{}, ErrNotFound

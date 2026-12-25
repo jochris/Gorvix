@@ -7,9 +7,6 @@ import (
 	"time"
 )
 
-// APIKey is a row of the api_keys table. The full key is never stored:
-// KeyHash is its SHA256 hash and Prefix its first characters, for display.
-// LastUsedAt is nil until the key is first used.
 type APIKey struct {
 	ID         int64      `json:"id"`
 	UserID     int64      `json:"-"`
@@ -43,7 +40,6 @@ func scanAPIKey(row rowScanner) (APIKey, error) {
 	return key, nil
 }
 
-// ListAPIKeys returns one user's API keys, oldest first.
 func (db *DB) ListAPIKeys(userID int64) ([]APIKey, error) {
 	rows, err := db.sql.Query(
 		`SELECT `+apiKeyColumns+` FROM api_keys WHERE user_id = ? ORDER BY id ASC`, userID)
@@ -62,7 +58,6 @@ func (db *DB) ListAPIKeys(userID int64) ([]APIKey, error) {
 	return keys, rows.Err()
 }
 
-// CreateAPIKey inserts an API key (hash + prefix only) and returns it.
 func (db *DB) CreateAPIKey(key APIKey) (APIKey, error) {
 	res, err := db.sql.Exec(
 		`INSERT INTO api_keys (user_id, name, key_hash, prefix, created_at)
@@ -81,9 +76,6 @@ func (db *DB) CreateAPIKey(key APIKey) (APIKey, error) {
 		`SELECT `+apiKeyColumns+` FROM api_keys WHERE id = ?`, id))
 }
 
-// GetAPIKeyUser returns the owner of the API key with this hash, or
-// ErrNotFound, and stamps last_used_at. A revoked (deleted) key and a
-// key whose owner was deleted both answer ErrNotFound.
 func (db *DB) GetAPIKeyUser(keyHash string) (User, error) {
 	var userID int64
 	err := db.sql.QueryRow(
@@ -104,8 +96,6 @@ func (db *DB) GetAPIKeyUser(keyHash string) (User, error) {
 	return user, nil
 }
 
-// DeleteAPIKey removes one of a user's API keys. It reports whether a
-// row was deleted, so another user's key id answers "not found".
 func (db *DB) DeleteAPIKey(userID, id int64) (bool, error) {
 	res, err := db.sql.Exec(
 		`DELETE FROM api_keys WHERE user_id = ? AND id = ?`, userID, id)
@@ -116,7 +106,6 @@ func (db *DB) DeleteAPIKey(userID, id int64) (bool, error) {
 	return n > 0, err
 }
 
-// DeleteUserAPIKeys removes every API key of a user.
 func (db *DB) DeleteUserAPIKeys(userID int64) error {
 	if _, err := db.sql.Exec(`DELETE FROM api_keys WHERE user_id = ?`, userID); err != nil {
 		return fmt.Errorf("database: delete user api keys: %w", err)

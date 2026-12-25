@@ -14,12 +14,8 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// apiKeyPrefix marks Gorvix API keys; the full key is gvx_ plus 32
-// random bytes, base64url encoded. Only its SHA256 hash is stored.
 const apiKeyPrefix = "gvx_"
 
-// apiKeyDisplayPrefixLen is how much of the key is kept for display,
-// e.g. "gvx_AbCd1234".
 const apiKeyDisplayPrefixLen = 12
 
 func generateAPIKey() (string, error) {
@@ -42,9 +38,6 @@ type createAPIKeyRequest struct {
 	Name string `json:"name"`
 }
 
-// createAPIKeyHandler mints a key for the session user. The full key is
-// returned exactly once, in this response; afterwards only its prefix
-// and hash exist.
 func (s *Server) createAPIKeyHandler(c echo.Context) error {
 	var req createAPIKeyRequest
 	if err := c.Bind(&req); err != nil {
@@ -70,7 +63,6 @@ func (s *Server) createAPIKeyHandler(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat API key"})
 	}
-	// Name + display prefix only; the key itself is never logged.
 	s.logActivity(currentUser(c), actAPIKeyCreate,
 		"API key "+created.Name+" ("+created.Prefix+"…) dibuat")
 	return c.JSON(http.StatusCreated, map[string]any{"api_key": created, "key": key})
@@ -81,7 +73,6 @@ func (s *Server) deleteAPIKeyHandler(c echo.Context) error {
 	if err != nil || id <= 0 {
 		return c.JSON(http.StatusNotFound, map[string]string{"error": "API key tidak ditemukan"})
 	}
-	// Snapshot name/prefix for the activity detail before deleting.
 	detail := "API key dicabut"
 	if keys, err := s.db.ListAPIKeys(currentUser(c).ID); err == nil {
 		for _, k := range keys {
@@ -101,7 +92,6 @@ func (s *Server) deleteAPIKeyHandler(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }
 
-// bearerKey extracts an "Authorization: Bearer <key>" API key, if present.
 func bearerKey(c echo.Context) (string, bool) {
 	header := c.Request().Header.Get(echo.HeaderAuthorization)
 	parts := strings.SplitN(header, " ", 2)
@@ -112,8 +102,6 @@ func bearerKey(c echo.Context) (string, bool) {
 	return key, key != ""
 }
 
-// authenticateBearer resolves a bearer API key to its owner. It returns
-// database.ErrNotFound for unknown/revoked keys.
 func (s *Server) authenticateBearer(key string) (database.User, error) {
 	if !strings.HasPrefix(key, apiKeyPrefix) {
 		return database.User{}, database.ErrNotFound

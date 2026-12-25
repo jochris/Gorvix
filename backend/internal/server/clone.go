@@ -19,13 +19,6 @@ type cloneServerRequest struct {
 	Name string `json:"name"`
 }
 
-// cloneServerHandler duplicates a server (owner/admin only; a subuser
-// gets 403, a stranger the hiding 404): same egg, runtime mode, startup
-// command, env, and limits, a fresh auto-allocated port, status
-// stopped, and a copy of the workdir except the root .gorvix.log.
-// Symlinks and special files are skipped, never followed. The clone
-// belongs to the original owner and counts against their quota exactly
-// like a create. The optional body name defaults to "<name> salinan".
 func (s *Server) cloneServerHandler(c echo.Context) error {
 	src, _, ok := s.loadServerManage(c)
 	if !ok {
@@ -42,15 +35,9 @@ func (s *Server) cloneServerHandler(c echo.Context) error {
 		name = src.Name + " salinan"
 	}
 
-	// Serialize with creates/limit edits so the quota check, port
-	// allocation, and insert cannot race. The workdir copy happens
-	// under the same lock: the clone row only appears once its files
-	// are complete, so nobody can start a half-copied server.
 	s.quotaMu.Lock()
 	defer s.quotaMu.Unlock()
 
-	// Re-load under the lock; the source may have been deleted since
-	// loadServerManage, and ownership is re-checked with it.
 	fresh, err := s.db.GetServer(src.ID)
 	if err != nil {
 		return serverNotFound(c)
@@ -115,9 +102,6 @@ func (s *Server) cloneServerHandler(c echo.Context) error {
 	return c.JSON(http.StatusCreated, map[string]any{"server": s.viewFor(currentUser(c), created)})
 }
 
-// copyWorkdir recursively copies src into dst (created if needed),
-// skipping the root .gorvix.log, symlinks, and special files. A
-// missing source workdir yields an empty dst, matching a fresh server.
 func copyWorkdir(src, dst string) error {
 	if err := os.MkdirAll(dst, 0o755); err != nil {
 		return err
@@ -136,15 +120,12 @@ func copyWorkdir(src, dst string) error {
 		if rel == "." {
 			return nil
 		}
-		// The console log belongs to the original run, not the clone.
 		if rel == ".gorvix.log" {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		// Never follow or recreate symlinks: a link could point
-		// anywhere on the host.
 		if d.Type()&fs.ModeSymlink != 0 {
 			if d.IsDir() {
 				return filepath.SkipDir
@@ -160,7 +141,7 @@ func copyWorkdir(src, dst string) error {
 			return os.MkdirAll(target, info.Mode().Perm())
 		}
 		if !d.Type().IsRegular() {
-			return nil // sockets, devices, fifos: skip
+			return nil
 		}
 		return copyFile(path, target)
 	})

@@ -19,8 +19,6 @@ var (
 	dockerAvailable bool
 )
 
-// DockerAvailable reports whether the docker CLI exists and the daemon
-// answers. The result is cached for the life of the backend.
 func DockerAvailable() bool {
 	dockerOnce.Do(func() {
 		path, err := exec.LookPath("docker")
@@ -46,7 +44,6 @@ func dockerCmd(args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
-// StartDocker runs the server as a container from the egg image.
 func StartDocker(spec Spec) error {
 	if !DockerAvailable() {
 		return ErrDockerUnavailable
@@ -75,7 +72,6 @@ func StartDocker(spec Spec) error {
 	return err
 }
 
-// StopDocker stops and removes the server container.
 func StopDocker(id string) error {
 	closeDockerAttach(id)
 	if !DockerAvailable() {
@@ -86,7 +82,6 @@ func StopDocker(id string) error {
 	return err
 }
 
-// DockerRunning reports whether the server container is running.
 func DockerRunning(id string) bool {
 	if !DockerAvailable() {
 		return false
@@ -95,7 +90,6 @@ func DockerRunning(id string) bool {
 	return err == nil && out == "true"
 }
 
-// DockerUsage samples container CPU/RAM via docker stats.
 func DockerUsage(id string) (Usage, bool) {
 	if !DockerAvailable() {
 		return Usage{}, false
@@ -133,9 +127,6 @@ func parseDockerSize(s string) float64 {
 	return 0
 }
 
-// StreamDockerLogs follows `docker logs -f --tail <tail>` for a server,
-// calling fn per line until ctx is cancelled or the container stops.
-// The tail gives backlog and live lines in one stream, no duplicates.
 func StreamDockerLogs(ctx context.Context, id string, tail int, fn func(stream, text string)) error {
 	if !DockerAvailable() {
 		return ErrDockerUnavailable
@@ -177,9 +168,6 @@ func StreamDockerLogs(ctx context.Context, id string, tail int, fn func(stream, 
 	return cmd.Wait()
 }
 
-// dockerAttach is a persistent `docker attach` session used only to write
-// console commands to the container stdin; output is discarded because
-// console viewers already get it from StreamDockerLogs.
 type dockerAttach struct {
 	cmd   *exec.Cmd
 	stdin io.WriteCloser
@@ -204,9 +192,6 @@ func closeDockerAttach(id string) {
 	}
 }
 
-// DockerSendCommand writes one command line to the container stdin via a
-// lazily started `docker attach` session. Containers started without -i
-// (older Gorvix) cannot receive commands; restart the server first.
 func DockerSendCommand(id, text string) error {
 	if !DockerAvailable() {
 		return ErrDockerUnavailable

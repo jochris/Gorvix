@@ -17,9 +17,6 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// serverView is a server row plus live usage when running, and the
-// caller's access to it: access_role (admin|owner|subuser) and the
-// permissions they hold (all of them for admin/owner).
 type serverView struct {
 	database.Server
 	Usage       *runtime.Usage `json:"usage,omitempty"`
@@ -27,9 +24,6 @@ type serverView struct {
 	Permissions []string       `json:"permissions"`
 }
 
-// viewFor builds the view of srv as seen by user. A user with no
-// access (should not happen on the paths that call this) gets an
-// empty role and no permissions rather than leaking anything.
 func (s *Server) viewFor(user database.User, srv database.Server) serverView {
 	v := serverView{Server: srv, Permissions: []string{}}
 	if access, ok, err := s.accessFor(user, srv); err == nil && ok {
@@ -79,9 +73,7 @@ type createServerRequest struct {
 	MemoryLimitMB   int               `json:"memory_limit_mb"`
 	CPULimitPercent int               `json:"cpu_limit_percent"`
 	Port            int               `json:"port"`
-	// OwnerID lets an admin create a server for another user. Regular
-	// users always own what they create, whatever they send here.
-	OwnerID *int64 `json:"owner_id"`
+	OwnerID         *int64            `json:"owner_id"`
 }
 
 func (s *Server) createServer(c echo.Context) error {
@@ -199,12 +191,6 @@ func newServerID() string {
 	return hex.EncodeToString(b)
 }
 
-// checkQuota reports whether adding addServers servers using memoryMB and
-// cpuPercent (on top of the owner's current allocation, excluding
-// excludeServerID) fits the owner's quota. It returns an Indonesian error
-// message naming the exceeded quota, or "" when everything fits. A limit
-// of 0 is unlimited for admins and allows nothing for regular users.
-// addServers=0 (a limit edit) skips the server-count check.
 func (s *Server) checkQuota(owner database.User, addServers, memoryMB, cpuPercent int, excludeServerID string) (string, error) {
 	count, usedMemory, usedCPU, err := s.db.OwnerUsage(owner.ID, excludeServerID)
 	if err != nil {
@@ -233,8 +219,6 @@ type patchServerRequest struct {
 	CPULimitPercent *int `json:"cpu_limit_percent"`
 }
 
-// patchServer edits a server's memory/CPU limits (owner or admin),
-// re-checking the owner's quota with this server excluded.
 func (s *Server) patchServer(c echo.Context) error {
 	srv, _, ok := s.loadServerManage(c)
 	if !ok {
@@ -263,8 +247,6 @@ func (s *Server) patchServer(c echo.Context) error {
 	}
 	s.quotaMu.Lock()
 	defer s.quotaMu.Unlock()
-	// Re-load under the lock so the quota math uses fresh values, and
-	// re-check ownership in case it changed since loadServer.
 	fresh, err := s.db.GetServer(srv.ID)
 	if err != nil {
 		return c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
@@ -406,10 +388,7 @@ func (s *Server) serverAction(action string) echo.HandlerFunc {
 	}
 }
 
-// onProcessExit syncs DB status when a process-mode server dies.
 func (s *Server) onProcessExit(id string, pid int, err error, intentional bool) {
-	// A fast restart may already have stored a new pid; the old process
-	// exiting must not overwrite the new run's status.
 	if srv, getErr := s.db.GetServer(id); getErr == nil &&
 		srv.Status == database.StatusRunning && srv.PID != 0 && srv.PID != pid {
 		return
@@ -421,8 +400,6 @@ func (s *Server) onProcessExit(id string, pid int, err error, intentional bool) 
 	_ = s.db.SetServerState(id, status, 0)
 }
 
-// reconcile marks servers left "running" by a previous backend as stopped
-// (process mode) unless their container is actually up (docker mode).
 func (s *Server) reconcile() {
 	servers, err := s.db.ListServers()
 	if err != nil {

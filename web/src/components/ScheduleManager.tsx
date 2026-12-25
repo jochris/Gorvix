@@ -34,7 +34,6 @@ function actionLabels(t: Translate): Record<ScheduleAction, string> {
   }
 }
 
-/** Nilai cron day-of-week: 0 Minggu, 1 Senin, … 6 Sabtu. UI mulai dari Senin. */
 function weekdayOptions(t: Translate): { value: number; label: string }[] {
   return [
     { value: 1, label: t('Senin') },
@@ -84,7 +83,6 @@ function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-/** "03:00" -> cron, atau null kalau jamnya tidak valid. */
 function cronFromForm(form: FormState): string | null {
   if (form.preset === 'hourly') return '0 * * * *'
   if (form.preset === 'custom') {
@@ -108,7 +106,6 @@ const CRON_RANGES: [number, number][] = [
   [0, 7],
 ]
 
-/** Validasi dasar cron 5 field: angka, *, rentang a-b, langkah /n, dan daftar koma. */
 function validateCron(cron: string, t: Translate): string | null {
   const fields = cron.split(' ')
   if (fields.length !== 5) {
@@ -140,7 +137,6 @@ function validateCron(cron: string, t: Translate): string | null {
   return null
 }
 
-/** Kenali cron preset biar bisa ditampilkan ramah dan diedit pakai preset yang sama. */
 function parsePreset(cron: string): { preset: Preset; time: string; weekday: number } {
   const fields = cron.trim().split(/\s+/)
   if (fields.length === 5) {

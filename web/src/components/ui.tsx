@@ -1,12 +1,10 @@
 import type { ServerStatus } from '../lib/api'
 
-/** Fungsi terjemahan dari useI18n().t, diteruskan ke helper non-komponen. */
 export type TranslateFn = (
   source: string,
   vars?: Record<string, string | number>,
 ) => string
 
-/** Default tanpa i18n: string sumber apa adanya, placeholder tetap diisi. */
 const identityT: TranslateFn = (source, vars) => {
   let text = source
   if (vars) {
@@ -58,7 +56,6 @@ export function formatDateTime(iso: string | null | undefined, locale = 'id-ID')
   })
 }
 
-/** Waktu relatif sesuai locale, mis. "5 menit yang lalu" / "kemarin". */
 export function formatRelativeTime(
   iso: string | null | undefined,
   locale = 'id-ID',

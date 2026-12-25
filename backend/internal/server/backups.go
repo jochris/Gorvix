@@ -21,12 +21,9 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// maxBackupsPerServer caps how many backups one server may keep.
 const maxBackupsPerServer = 10
 
-// maxRestoreBytes caps the total uncompressed size of a restored archive,
-// as a guard against decompression bombs filling the disk.
-const maxRestoreBytes = 32 << 30 // 32 GiB
+const maxRestoreBytes = 32 << 30
 
 var (
 	errBackupNotFound = errors.New("backup tidak ditemukan")
@@ -40,22 +37,16 @@ var (
 	errBackupArchive = errors.New("arsip backup tidak aman atau rusak")
 )
 
-// backupInfo is one backup file as the API reports it.
 type backupInfo struct {
 	Name      string    `json:"name"`
 	Size      int64     `json:"size"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// backupDir is where one server's backups live: data/backups/<server-id>/.
 func (s *Server) backupDir(serverID string) string {
 	return filepath.Join(s.cfg.DataDir, "backups", serverID)
 }
 
-// validateBackupName checks a client-supplied backup name and returns the
-// file name to use (with .tar.gz appended when missing). Anything that
-// could escape the backup folder — separators, "..", absolute paths —
-// is rejected.
 func validateBackupName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > 100 || strings.HasPrefix(name, ".") {
@@ -80,9 +71,6 @@ func validateBackupName(name string) (string, error) {
 	return name, nil
 }
 
-// backupPath resolves a backup name from the URL to its file inside the
-// server's backup folder. Unlike validateBackupName it does not append
-// the suffix: the name must be exactly one from the listing.
 func (s *Server) backupPath(serverID, name string) (string, error) {
 	if name != strings.TrimSpace(name) || !strings.HasSuffix(name, ".tar.gz") {
 		return "", errBackupNameInvalid
@@ -94,8 +82,6 @@ func (s *Server) backupPath(serverID, name string) (string, error) {
 	return filepath.Join(s.backupDir(serverID), name), nil
 }
 
-// listBackups reads the backup folder, newest first. A missing folder
-// is simply an empty list.
 func (s *Server) listBackups(serverID string) ([]backupInfo, error) {
 	entries, err := os.ReadDir(s.backupDir(serverID))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -126,10 +112,6 @@ func (s *Server) listBackups(serverID string) ([]backupInfo, error) {
 	return backups, nil
 }
 
-// createBackup tars the server workdir (except the root .gorvix.log)
-// into data/backups/<server-id>/<name>.tar.gz. An empty name gets a
-// timestamp name. Symlinks and special files are skipped, so a backup
-// never captures content from outside the workdir and always restores.
 func (s *Server) createBackup(srv database.Server, name string) (backupInfo, error) {
 	s.backupMu.Lock()
 	defer s.backupMu.Unlock()
@@ -176,8 +158,6 @@ func (s *Server) createBackup(srv database.Server, name string) (backupInfo, err
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return backupInfo{}, fmt.Errorf("gagal membuat folder backup: %w", err)
 	}
-	// Write to a temp file first so a failed backup never shows up in
-	// the listing as a half-written archive.
 	tmp, err := os.CreateTemp(dir, ".gorvix-backup-*")
 	if err != nil {
 		return backupInfo{}, fmt.Errorf("gagal membuat file backup: %w", err)
@@ -193,8 +173,6 @@ func (s *Server) createBackup(srv database.Server, name string) (backupInfo, err
 	}
 	finalPath := filepath.Join(dir, fileName)
 	if explicit {
-		// O_EXCL via Link so a same-named backup created meanwhile is
-		// never silently overwritten.
 		if err := os.Link(tmpName, finalPath); err != nil {
 			if errors.Is(err, fs.ErrExist) {
 				return backupInfo{}, errBackupExists
@@ -211,8 +189,6 @@ func (s *Server) createBackup(srv database.Server, name string) (backupInfo, err
 	return backupInfo{Name: fileName, Size: info.Size(), CreatedAt: info.ModTime()}, nil
 }
 
-// writeBackupArchive streams workdir as tar.gz into w, skipping the root
-// .gorvix.log, symlinks, and special files.
 func writeBackupArchive(w io.Writer, workdir string) error {
 	gz := gzip.NewWriter(w)
 	tw := tar.NewWriter(gz)
@@ -228,7 +204,7 @@ func writeBackupArchive(w io.Writer, workdir string) error {
 			return nil
 		}
 		if rel == files.ProtectedName {
-			return nil // Gorvix's own log never goes into a backup.
+			return nil
 		}
 		info, err := entry.Info()
 		if err != nil {
@@ -252,9 +228,6 @@ func writeBackupArchive(w io.Writer, workdir string) error {
 			if err != nil {
 				return err
 			}
-			// Copy exactly the header size: a file growing during the
-			// backup is snapshotted, a shrinking one is zero-padded,
-			// so the archive stays valid either way.
 			written, copyErr := io.Copy(tw, io.LimitReader(f, info.Size()))
 			f.Close()
 			if copyErr != nil {
@@ -267,7 +240,6 @@ func writeBackupArchive(w io.Writer, workdir string) error {
 			}
 			return nil
 		default:
-			// Symlinks, devices, fifos, sockets: skipped on purpose.
 			return nil
 		}
 	})
@@ -283,10 +255,6 @@ func writeBackupArchive(w io.Writer, workdir string) error {
 	return nil
 }
 
-// validateArchiveEntries checks every entry of the tar.gz at archivePath
-// before anything is extracted: no absolute paths, no ".." traversal, no
-// symlinks/hardlinks, no devices or other special files — only regular
-// files and folders with clean relative paths.
 func validateArchiveEntries(archivePath string) error {
 	f, err := os.Open(archivePath)
 	if err != nil {
@@ -353,11 +321,6 @@ func validateArchiveEntry(header *tar.Header) error {
 	}
 }
 
-// restoreBackup replaces the workdir contents with the backup's. The
-// server must be stopped. Every archive entry is validated first, the
-// archive is extracted to a temp folder, and only then swapped in, so
-// a bad archive leaves the workdir untouched. The current .gorvix.log
-// is preserved across the swap.
 func (s *Server) restoreBackup(srv database.Server, name string) error {
 	s.backupMu.Lock()
 	defer s.backupMu.Unlock()
@@ -372,7 +335,6 @@ func (s *Server) restoreBackup(srv database.Server, name string) error {
 		}
 		return fmt.Errorf("gagal membaca backup: %w", err)
 	}
-	// Re-read the row: the server may have been started since loadServer.
 	current, err := s.db.GetServer(srv.ID)
 	if err != nil {
 		return errors.New("server tidak ditemukan")
@@ -400,16 +362,12 @@ func (s *Server) restoreBackup(srv database.Server, name string) error {
 	if err := extractArchive(archivePath, extracted); err != nil {
 		return err
 	}
-	// Keep the current log: it is not part of the backup, and an archive
-	// entry with that name was skipped during extraction.
 	if logData, err := os.ReadFile(filepath.Join(workdir, files.ProtectedName)); err == nil {
 		if err := os.WriteFile(filepath.Join(extracted, files.ProtectedName), logData, 0o644); err != nil {
 			return fmt.Errorf("gagal menjaga log server: %w", err)
 		}
 	}
 
-	// Swap: move the old workdir aside, move the extracted one in, then
-	// drop the old. If the second rename fails, put the old one back.
 	oldPath := ""
 	if _, err := os.Lstat(workdir); err == nil {
 		oldPath = extracted + "-old"
@@ -429,9 +387,6 @@ func (s *Server) restoreBackup(srv database.Server, name string) error {
 	return nil
 }
 
-// extractArchive unpacks a pre-validated tar.gz into dest. Entry paths
-// are re-checked here as defense in depth; since no symlinks are ever
-// created, nothing extracted can redirect a later entry outside dest.
 func extractArchive(archivePath, dest string) error {
 	f, err := os.Open(archivePath)
 	if err != nil {
@@ -444,8 +399,6 @@ func extractArchive(archivePath, dest string) error {
 	}
 	defer gz.Close()
 	tr := tar.NewReader(gz)
-	// Folder modes are applied after extraction, so a read-only folder
-	// in the archive cannot block extracting its own contents.
 	type dirMode struct {
 		path string
 		mode fs.FileMode
@@ -470,7 +423,7 @@ func extractArchive(archivePath, dest string) error {
 			continue
 		}
 		if clean == files.ProtectedName {
-			continue // The live log is preserved separately.
+			continue
 		}
 		target := filepath.Join(dest, filepath.FromSlash(clean))
 		if target != dest && !strings.HasPrefix(target, dest+string(filepath.Separator)) {

@@ -16,7 +16,6 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// customEggView converts a stored custom egg to the shared egg shape.
 func customEggView(e database.CustomEgg) egg.Egg {
 	env := e.Env
 	if env == nil {
@@ -33,9 +32,6 @@ func customEggView(e database.CustomEgg) egg.Egg {
 	}
 }
 
-// allEggs returns builtin + custom eggs merged and sorted by name. A
-// custom egg shadows a builtin folder that appears later with the
-// same name (import refuses collisions, so this is only a safety net).
 func (s *Server) allEggs() ([]egg.Egg, error) {
 	builtin, err := egg.List(s.cfg.ImagesDir)
 	if err != nil {
@@ -60,7 +56,6 @@ func (s *Server) allEggs() ([]egg.Egg, error) {
 	return eggs, nil
 }
 
-// getEggByName resolves one egg, custom or builtin, or egg.ErrNotFound.
 func (s *Server) getEggByName(name string) (egg.Egg, error) {
 	if custom, err := s.db.GetCustomEgg(name); err == nil {
 		return customEggView(custom), nil
@@ -89,19 +84,15 @@ func (s *Server) getEgg(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]any{"egg": e})
 }
 
-// --- Egg import / export / delete (admin, session only) ---
-
 var (
 	eggNamePattern  = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
 	envKeyPattern   = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	pteroVarPattern = regexp.MustCompile(`\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}`)
 )
 
-// slugifyEggName lowercases a display name and folds every run of
-// non-slug characters into a single dash ("Node.js Egg" -> "node-js-egg").
 func slugifyEggName(name string) string {
 	var b strings.Builder
-	lastDash := true // also trims leading dashes
+	lastDash := true
 	for _, r := range strings.ToLower(strings.TrimSpace(name)) {
 		switch {
 		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '_':
@@ -117,8 +108,6 @@ func slugifyEggName(name string) string {
 	return strings.Trim(b.String(), "-")
 }
 
-// eggImport is the union of the Gorvix and Pterodactyl egg JSON
-// shapes; unknown fields (Pterodactyl exports carry many) are ignored.
 type eggImport struct {
 	Name           string            `json:"name"`
 	Description    string            `json:"description"`
@@ -134,19 +123,13 @@ type eggImport struct {
 	} `json:"variables"`
 }
 
-// parseEggImport validates raw egg JSON and maps it to a CustomEgg.
-// The error message is user-facing Indonesian, ready for a 400.
 func parseEggImport(raw []byte) (database.CustomEgg, error) {
 	var in eggImport
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return database.CustomEgg{}, errors.New("JSON egg tidak valid: " + err.Error())
 	}
-	// Pterodactyl exports carry docker_images/docker_image and/or a
-	// variables array; anything else is read as the Gorvix format.
 	pterodactyl := len(in.DockerImages) > 0 || in.DockerImage != "" || in.Variables != nil
 
-	// Real Pterodactyl egg names carry spaces and capitals ("Node.js
-	// Egg"); slugify instead of rejecting them.
 	name := slugifyEggName(in.Name)
 	if !eggNamePattern.MatchString(name) {
 		return database.CustomEgg{}, fmt.Errorf(
@@ -169,8 +152,6 @@ func parseEggImport(raw []byte) (database.CustomEgg, error) {
 		out.Source = "pterodactyl"
 		out.Image = strings.TrimSpace(in.DockerImage)
 		if out.Image == "" {
-			// docker_images maps a label to an image; pick
-			// deterministically by sorted label.
 			labels := make([]string, 0, len(in.DockerImages))
 			for label := range in.DockerImages {
 				labels = append(labels, label)
@@ -183,7 +164,6 @@ func parseEggImport(raw []byte) (database.CustomEgg, error) {
 				}
 			}
 		}
-		// {{VAR}} placeholders become shell-style ${VAR}.
 		out.StartupCommand = pteroVarPattern.ReplaceAllString(startup, "${$1}")
 		for _, v := range in.Variables {
 			key := strings.TrimSpace(v.EnvVariable)
@@ -209,8 +189,6 @@ func parseEggImport(raw []byte) (database.CustomEgg, error) {
 	return out, nil
 }
 
-// pteroDefaultValue flattens a Pterodactyl variable default (string,
-// number, bool, or null) to the env string value.
 func pteroDefaultValue(raw json.RawMessage) string {
 	if len(raw) == 0 || string(raw) == "null" {
 		return ""
@@ -262,8 +240,6 @@ func (s *Server) deleteEggHandler(c echo.Context) error {
 	return c.JSON(http.StatusNotFound, map[string]string{"error": "egg tidak ditemukan"})
 }
 
-// exportEggHandler downloads one egg as Gorvix-format JSON, ready to
-// re-import (here or on another Gorvix).
 func (s *Server) exportEggHandler(c echo.Context) error {
 	e, err := s.getEggByName(c.Param("name"))
 	if errors.Is(err, egg.ErrNotFound) {

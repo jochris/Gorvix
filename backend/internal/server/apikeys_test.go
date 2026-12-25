@@ -12,7 +12,6 @@ import (
 	"time"
 )
 
-// doBearer is do() with an Authorization: Bearer API key instead of a cookie.
 func doBearer(t *testing.T, h http.Handler, method, path, body, key string) *httptest.ResponseRecorder {
 	t.Helper()
 	var req *http.Request
@@ -67,7 +66,6 @@ func TestAPIKeyLifecycleAndBearerAuth(t *testing.T) {
 	srvA := createServerViaAPI(t, h, cookieA, "milik-a", "")
 	srvB := createServerViaAPI(t, h, cookieB, "milik-b", "")
 
-	// Empty list is []; creating needs a name and a session.
 	if rec := do(t, h, http.MethodGet, "/api/auth/api-keys", "", cookieA); rec.Code != http.StatusOK ||
 		!strings.Contains(rec.Body.String(), `"api_keys":[]`) {
 		t.Fatalf("empty api keys: code=%d body=%s", rec.Code, rec.Body)
@@ -88,18 +86,15 @@ func TestAPIKeyLifecycleAndBearerAuth(t *testing.T) {
 		t.Fatalf("api key info: %+v", keyInfo)
 	}
 
-	// The list shows prefix only, never the full key.
 	rec := do(t, h, http.MethodGet, "/api/auth/api-keys", "", cookieA)
 	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), key) ||
 		!strings.Contains(rec.Body.String(), keyInfo.Prefix) {
 		t.Fatalf("list api keys leaks key or misses prefix: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// B's list does not contain A's key.
 	if rec := do(t, h, http.MethodGet, "/api/auth/api-keys", "", cookieB); strings.Contains(rec.Body.String(), keyInfo.Prefix) {
 		t.Fatalf("B list leaks A's key: %s", rec.Body)
 	}
 
-	// Bearer auth: me + own servers work, other people's server 404s.
 	rec = doBearer(t, h, http.MethodGet, "/api/auth/me", "", key)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"email":"a@gorvix.local"`) {
 		t.Fatalf("me with bearer: code=%d body=%s", rec.Code, rec.Body)
@@ -115,14 +110,12 @@ func TestAPIKeyLifecycleAndBearerAuth(t *testing.T) {
 	if rec := doBearer(t, h, http.MethodGet, "/api/servers/"+srvA.ID+"/backups", "", key); rec.Code != http.StatusOK {
 		t.Fatalf("own backups via key: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// Quota still applies via key: A may create, and it is A's server.
 	rec = doBearer(t, h, http.MethodPost, "/api/servers",
 		`{"name":"via-key","egg":"nodejs","runtime_mode":"process","startup_command":"sleep 30"}`, key)
 	if rec.Code != http.StatusCreated || decodeOwnedServer(t, rec.Body.Bytes()).OwnerEmail != "a@gorvix.local" {
 		t.Fatalf("create server via key: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// last_used_at is stamped after use.
 	rec = do(t, h, http.MethodGet, "/api/auth/api-keys", "", cookieA)
 	var list struct {
 		APIKeys []apiKeyJSON `json:"api_keys"`
@@ -132,7 +125,6 @@ func TestAPIKeyLifecycleAndBearerAuth(t *testing.T) {
 		t.Fatalf("last_used_at after use: err=%v body=%s", err, rec.Body)
 	}
 
-	// Sensitive endpoints stay session-only, even for a valid key.
 	sensitive := []struct{ method, path, body string }{
 		{http.MethodGet, "/api/auth/api-keys", ""},
 		{http.MethodPost, "/api/auth/api-keys", `{"name":"dari-key"}`},
@@ -149,7 +141,6 @@ func TestAPIKeyLifecycleAndBearerAuth(t *testing.T) {
 				a.method, a.path, rec.Code, rec.Body)
 		}
 	}
-	// An admin's key still cannot manage users.
 	_, adminKey := createAPIKeyViaAPI(t, h, admin, "admin-key")
 	if rec := doBearer(t, h, http.MethodGet, "/api/users", "", adminKey); rec.Code != http.StatusForbidden {
 		t.Fatalf("admin key /users: code=%d body=%s, want 403", rec.Code, rec.Body)
@@ -158,14 +149,12 @@ func TestAPIKeyLifecycleAndBearerAuth(t *testing.T) {
 		t.Fatalf("admin key /servers: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Garbage keys are 401.
 	for _, bad := range []string{"gvx_tidakada", "bukan-key", "gvx_"} {
 		if rec := doBearer(t, h, http.MethodGet, "/api/servers", "", bad); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("bad key %q: code=%d, want 401", bad, rec.Code)
 		}
 	}
 
-	// B cannot revoke A's key; A can, and it dies immediately.
 	if rec := do(t, h, http.MethodDelete, fmt.Sprintf("/api/auth/api-keys/%d", keyInfo.ID), "", cookieB); rec.Code != http.StatusNotFound {
 		t.Fatalf("B delete A's key: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -183,7 +172,6 @@ func TestAPIKeyLifecycleAndBearerAuth(t *testing.T) {
 	}
 }
 
-// Deleting a user cascades their API keys.
 func TestAPIKeyDeletedWithUser(t *testing.T) {
 	h := newTestServer(t)
 	admin := loginCookie(t, h)
@@ -205,7 +193,6 @@ func TestAPIKeyDeletedWithUser(t *testing.T) {
 func TestConsoleCommandAPI(t *testing.T) {
 	h := newTestServer(t)
 	cookie := loginCookie(t, h)
-	// A process that echoes whatever it receives on stdin.
 	rec := do(t, h, http.MethodPost, "/api/servers",
 		`{"name":"echoer","egg":"nodejs","runtime_mode":"process","startup_command":"while read line; do echo \"got:$line\"; done"}`,
 		cookie)
@@ -215,7 +202,6 @@ func TestConsoleCommandAPI(t *testing.T) {
 	created := decodeServer(t, rec.Body.Bytes())
 	base := "/api/servers/" + created.Server.ID + "/console/command"
 
-	// Stopped server -> clear 409; empty command -> 400.
 	rec = do(t, h, http.MethodPost, base, `{"command":"halo"}`, cookie)
 	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "tidak berjalan") {
 		t.Fatalf("command to stopped server: code=%d body=%s, want 409", rec.Code, rec.Body)
@@ -229,7 +215,6 @@ func TestConsoleCommandAPI(t *testing.T) {
 	}
 	defer do(t, h, http.MethodPost, "/api/servers/"+created.Server.ID+"/stop", "", cookie)
 
-	// Via session and via API key both deliver to stdin.
 	_, key := createAPIKeyViaAPI(t, h, cookie, "console-key")
 	if rec := do(t, h, http.MethodPost, base, `{"command":"halo-session"}`, cookie); rec.Code != http.StatusOK ||
 		!strings.Contains(rec.Body.String(), `"status":"ok"`) {

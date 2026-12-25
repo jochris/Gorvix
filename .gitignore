@@ -7,11 +7,8 @@ web/dist/
 .env
 .env.*
 !.env.example
-# Binary hasil build (make build / release)
 /gorvix
 /gorvix-linux-amd64
 /gorvix-linux-arm64
-# Frontend ter-embed: cuma placeholder index.html yang masuk git,
-# sisanya hasil salinan web/dist saat build (make embed).
 backend/internal/webui/dist/*
 !backend/internal/webui/dist/index.html

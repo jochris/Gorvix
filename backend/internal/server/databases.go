@@ -15,19 +15,13 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	// SQLite driver for creating per-server database files (the same
-	// pure-Go driver the panel database uses).
 	_ "modernc.org/sqlite"
 )
 
-// maxServerDatabases caps how many local SQLite databases one server
-// may have.
 const maxServerDatabases = 5
 
 var serverDatabaseNamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
-// serverDatabaseDir is where one server's database files live:
-// data/databases/<server-id>/.
 func (s *Server) serverDatabaseDir(serverID string) string {
 	return filepath.Join(s.cfg.DataDir, "databases", serverID)
 }
@@ -36,8 +30,6 @@ func (s *Server) serverDatabasePath(serverID, name string) string {
 	return filepath.Join(s.serverDatabaseDir(serverID), name+".db")
 }
 
-// serverDatabaseView is the API shape of one per-server database.
-// Path is the honest relative location of the local SQLite file.
 type serverDatabaseView struct {
 	ID        int64     `json:"id"`
 	Name      string    `json:"name"`
@@ -97,8 +89,6 @@ func (s *Server) createServerDatabaseHandler(c echo.Context) error {
 		})
 	}
 
-	// Serialize create/delete so the limit and duplicate checks
-	// cannot race the file creation.
 	s.databaseMu.Lock()
 	defer s.databaseMu.Unlock()
 
@@ -119,7 +109,6 @@ func (s *Server) createServerDatabaseHandler(c echo.Context) error {
 	}
 	path := s.serverDatabasePath(srv.ID, req.Name)
 	if _, err := os.Stat(path); err == nil {
-		// A file without a row: never overwrite unknown data.
 		return c.JSON(http.StatusConflict,
 			map[string]string{"error": "file database dengan nama itu sudah ada"})
 	}
@@ -142,23 +131,18 @@ func (s *Server) createServerDatabaseHandler(c echo.Context) error {
 	return c.JSON(http.StatusCreated, map[string]any{"database": s.viewServerDatabase(created)})
 }
 
-// createSQLiteFile creates a valid, empty SQLite database at path.
 func createSQLiteFile(path string) error {
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
-	// Writing the header page (user_version) materializes a real
-	// SQLite file instead of a zero-byte placeholder.
 	if _, err := db.Exec(`PRAGMA user_version = 1`); err != nil {
 		return err
 	}
 	return db.Close()
 }
 
-// loadServerDatabase resolves :dbId within an already
-// permission-checked server, writing the error response itself.
 func (s *Server) loadServerDatabase(c echo.Context, srv database.Server) (database.ServerDatabase, bool) {
 	id, err := strconv.ParseInt(c.Param("dbId"), 10, 64)
 	if err != nil || id <= 0 {

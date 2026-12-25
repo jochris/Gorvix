@@ -14,9 +14,6 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// scheduleRequest is the create/patch body. Pointer fields tell an
-// absent field (keep the current value on PATCH, default on create)
-// apart from an explicit empty/false one.
 type scheduleRequest struct {
 	Name    *string `json:"name"`
 	Cron    *string `json:"cron"`
@@ -33,8 +30,6 @@ var scheduleActions = map[string]bool{
 	database.ScheduleCommand: true,
 }
 
-// validateSchedule checks a merged schedule and normalizes it in place:
-// the command is only kept for the command action.
 func validateSchedule(sch *database.Schedule) error {
 	sch.Name = strings.TrimSpace(sch.Name)
 	if sch.Name == "" {
@@ -116,8 +111,6 @@ func applyScheduleRequest(sch *database.Schedule, req scheduleRequest) {
 	}
 }
 
-// loadSchedule loads the :sid schedule of an already ownership-checked
-// server, writing the error response itself when it cannot.
 func (s *Server) loadSchedule(c echo.Context, srv database.Server) (database.Schedule, bool) {
 	id, err := strconv.ParseInt(c.Param("sid"), 10, 64)
 	if err != nil || id <= 0 {
@@ -178,9 +171,6 @@ func (s *Server) deleteScheduleHandler(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 }
 
-// schedulerLoop wakes at the top of every minute (host timezone) and
-// runs the schedules due that minute. Minutes missed while the backend
-// was down are not caught up.
 func (s *Server) schedulerLoop() {
 	for {
 		now := time.Now()
@@ -190,10 +180,6 @@ func (s *Server) schedulerLoop() {
 	}
 }
 
-// runDueSchedules runs every enabled schedule whose cron matches now's
-// minute (host timezone) and that has not already run in that minute,
-// recording last_run_at and last_status ("ok" or "error: ...") for each.
-// It is separate from the loop so tests can drive it with a fixed time.
 func (s *Server) runDueSchedules(now time.Time) {
 	s.scheduleMu.Lock()
 	defer s.scheduleMu.Unlock()
@@ -224,7 +210,6 @@ func sameMinute(a, b time.Time) bool {
 		a.Hour() == b.Hour() && a.Minute() == b.Minute()
 }
 
-// runScheduleAction executes one schedule against its server's fresh row.
 func (s *Server) runScheduleAction(sch database.Schedule) error {
 	srv, err := s.db.GetServer(sch.ServerID)
 	if err != nil {

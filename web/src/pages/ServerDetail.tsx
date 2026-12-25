@@ -31,7 +31,6 @@ interface ServerDetailProps {
   onNavigate: (page: Page) => void
   onLogout: () => Promise<void>
   onBack: () => void
-  /** Pindah ke detail server lain (hasil duplikat). */
   onOpenServer?: (id: string) => void
 }
 
@@ -53,8 +52,6 @@ export default function ServerDetail({
   const [cloneOpen, setCloneOpen] = useState(false)
   const tabBarRef = useRef<HTMLDivElement>(null)
 
-  // Tab yang boleh dibuka user ini; subuser selalu tampil biar dia bisa
-  // lihat permission-nya sendiri. Sebelum server termuat anggap semua boleh.
   const visibleTabs: Array<[ServerTab, string]> = !server
     ? [
         ['console', t('Console')],
@@ -83,12 +80,10 @@ export default function ServerDetail({
           : []),
         ['subuser', t('Subuser')] as [ServerTab, string],
       ]
-  // Tab awal / tab aktif yang tidak diizinkan jatuh ke tab pertama yang boleh.
   const effectiveTab: ServerTab = visibleTabs.some(([value]) => value === tab)
     ? tab
     : visibleTabs[0][0]
 
-  // Tab aktif (mis. Files dari dock mobile) selalu kelihatan walau tab bar-nya scroll.
   useEffect(() => {
     tabBarRef.current
       ?.querySelector('[aria-selected="true"]')
@@ -161,7 +156,6 @@ export default function ServerDetail({
         : t('Server berhasil diduplikat. Salinannya ada di daftar server.'),
     )
   }
-
 
   return (
     <Layout user={user} page="servers" title={t('Servers')} onNavigate={onNavigate} onLogout={onLogout} filesActive={effectiveTab === 'files'} onOpenFiles={() => setTab('files')} activeServerTab={effectiveTab} onOpenServerTab={setTab}>

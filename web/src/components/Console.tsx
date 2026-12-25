@@ -43,7 +43,6 @@ interface ConsoleProps {
   serverId: string
   status: ServerStatus
   runtimeMode: 'process' | 'docker'
-  /** false buat subuser yang cuma boleh lihat console. */
   canCommand?: boolean
 }
 

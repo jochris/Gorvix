@@ -100,7 +100,6 @@ export default function FileManager({
   canWrite = true,
 }: {
   serverId: string
-  /** false buat subuser yang cuma boleh baca file. */
   canWrite?: boolean
 }) {
   const { t, locale } = useI18n()
@@ -148,7 +147,6 @@ export default function FileManager({
       headerCheckRef.current.indeterminate = selected.size > 0 && !allSelected
     }
   }, [selected, allSelected])
-
 
   const dirty = editor !== null && editor.content !== editor.saved
 
@@ -387,7 +385,6 @@ export default function FileManager({
 
   return (
     <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02]">
-      {/* Toolbar: breadcrumb kiri, aksi ngumpul kanan, satu baris. */}
       <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2.5 sm:px-4">
         <nav
           className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-sm"

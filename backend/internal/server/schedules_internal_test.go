@@ -16,7 +16,6 @@ import (
 )
 
 func TestParseCronValidAndMatches(t *testing.T) {
-	// 2026-12-26 is a Saturday.
 	saturday := time.Date(2026, 12, 26, 3, 30, 0, 0, time.Local)
 	if saturday.Weekday() != time.Saturday {
 		t.Fatalf("test date weekday: %v", saturday.Weekday())
@@ -30,25 +29,24 @@ func TestParseCronValidAndMatches(t *testing.T) {
 		{"30 3 * * *", saturday, true},
 		{"31 3 * * *", saturday, false},
 		{"30 4 * * *", saturday, false},
-		{"*/15 * * * *", saturday, true}, // minute 30
-		{"*/7 * * * *", saturday, false}, // 0,7,14,21,28,35...
-		{"0,30 * * * *", saturday, true}, // list
+		{"*/15 * * * *", saturday, true},
+		{"*/7 * * * *", saturday, false},
+		{"0,30 * * * *", saturday, true},
 		{"15,45 * * * *", saturday, false},
-		{"0-30 * * * *", saturday, true}, // range, inclusive
+		{"0-30 * * * *", saturday, true},
 		{"31-59 * * * *", saturday, false},
 		{"0-59/10 * * * *", saturday, true},
 		{"30 3 26 12 *", saturday, true},
 		{"30 3 25 12 *", saturday, false},
 		{"30 3 * 11 *", saturday, false},
-		{"30 3 * * 6", saturday, true},  // Saturday
-		{"30 3 * * 0", saturday, false}, // Sunday
-		{"30 3 * * 7", saturday, false}, // Sunday as 7
+		{"30 3 * * 6", saturday, true},
+		{"30 3 * * 0", saturday, false},
+		{"30 3 * * 7", saturday, false},
 		{"30 3 * * 1-5", saturday, false},
-		// Both day fields restricted: classic cron OR semantics.
-		{"30 3 26 * 1", saturday, true}, // date matches, weekday doesn't
-		{"30 3 1 * 6", saturday, true},  // weekday matches, date doesn't
-		{"30 3 1 * 1", saturday, false}, // neither matches
-		{"30 3 26 * 6", saturday, true}, // both match
+		{"30 3 26 * 1", saturday, true},
+		{"30 3 1 * 6", saturday, true},
+		{"30 3 1 * 1", saturday, false},
+		{"30 3 26 * 6", saturday, true},
 	}
 	for _, tc := range cases {
 		spec, err := parseCron(tc.expr)
@@ -59,7 +57,6 @@ func TestParseCronValidAndMatches(t *testing.T) {
 			t.Fatalf("cron %q at %v: matches=%v want %v", tc.expr, tc.at, got, tc.match)
 		}
 	}
-	// Sunday as 7 matches a Sunday.
 	sunday := time.Date(2026, 12, 27, 0, 0, 0, 0, time.Local)
 	for _, expr := range []string{"0 0 * * 0", "0 0 * * 7"} {
 		spec, err := parseCron(expr)
@@ -86,8 +83,6 @@ func TestParseCronInvalid(t *testing.T) {
 	}
 }
 
-// internalTestServer builds a Server (not just the handler) so tests can
-// drive runDueSchedules directly, plus an admin session cookie.
 func internalTestServer(t *testing.T) (*Server, *http.Cookie) {
 	t.Helper()
 	dir := t.TempDir()
@@ -195,14 +190,12 @@ func TestRunDueSchedulesActions(t *testing.T) {
 		`{"name":"cmd","cron":"* * * * *","action":"command","command":"halo-schedule","enabled":true}`)
 	disabledID := internalCreateSchedule(t, s, cookie, id,
 		`{"name":"off","cron":"* * * * *","action":"backup","enabled":false}`)
-	// Due only at minute 59 of hour 23; the test runs at 10:30.
 	notDueID := internalCreateSchedule(t, s, cookie, id,
 		`{"name":"nanti","cron":"59 23 * * *","action":"backup","enabled":true}`)
 
 	now := time.Date(2026, 12, 26, 10, 30, 15, 0, time.Local)
 	s.runDueSchedules(now)
 
-	// Backup action ran; command action failed clearly (server stopped).
 	backups, err := s.listBackups(id)
 	if err != nil || len(backups) != 1 {
 		t.Fatalf("backups after runDue: %v %+v", err, backups)
@@ -217,7 +210,6 @@ func TestRunDueSchedulesActions(t *testing.T) {
 		!strings.Contains(sch.LastStatus, "tidak berjalan") {
 		t.Fatalf("command schedule on stopped server: %+v", sch)
 	}
-	// Disabled and not-due schedules did not run.
 	for _, sid := range []int64{disabledID, notDueID} {
 		sch, _ = s.db.GetSchedule(id, sid)
 		if sch.LastRunAt != nil || sch.LastStatus != "" {
@@ -225,18 +217,15 @@ func TestRunDueSchedulesActions(t *testing.T) {
 		}
 	}
 
-	// Same minute again: nothing runs twice.
 	s.runDueSchedules(now.Add(30 * time.Second))
 	if backups, _ := s.listBackups(id); len(backups) != 1 {
 		t.Fatalf("double run in same minute: %d backups", len(backups))
 	}
-	// Next minute: due again.
 	s.runDueSchedules(now.Add(time.Minute))
 	if backups, _ := s.listBackups(id); len(backups) != 2 {
 		t.Fatalf("next minute run: %d backups", len(backups))
 	}
 
-	// Start the server; the command schedule now delivers to stdin.
 	if rec := internalDo(t, s, http.MethodPost, base+"/start", "", cookie); rec.Code != http.StatusOK {
 		t.Fatalf("start: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -259,7 +248,6 @@ func TestRunDueSchedulesActions(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 
-	// Restart action: server stays running with a fresh pid.
 	restartID := internalCreateSchedule(t, s, cookie, id,
 		`{"name":"restart","cron":"* * * * *","action":"restart","enabled":true}`)
 	before, _ := s.db.GetServer(id)
@@ -271,7 +259,6 @@ func TestRunDueSchedulesActions(t *testing.T) {
 		t.Fatalf("restart schedule: status=%q before=%+v after=%+v", sch.LastStatus, before, after)
 	}
 
-	// Stop then start actions.
 	stopID := internalCreateSchedule(t, s, cookie, id,
 		`{"name":"stop","cron":"* * * * *","action":"stop","enabled":true}`)
 	s.runDueSchedules(now.Add(4 * time.Minute))
@@ -280,9 +267,6 @@ func TestRunDueSchedulesActions(t *testing.T) {
 	if sch.LastStatus != "ok" || srv.Status != database.StatusStopped {
 		t.Fatalf("stop schedule: status=%q server=%+v", sch.LastStatus, srv)
 	}
-	// The restart schedule also fired that minute and started it again
-	// before stop ran (id order), so stop is the final state. Disable
-	// restart, then a start schedule brings it back up.
 	if rec := internalDo(t, s, http.MethodPatch,
 		fmt.Sprintf("%s/schedules/%d", base, restartID), `{"enabled":false}`, cookie); rec.Code != http.StatusOK {
 		t.Fatalf("disable restart: code=%d body=%s", rec.Code, rec.Body)
@@ -295,8 +279,6 @@ func TestRunDueSchedulesActions(t *testing.T) {
 	if sch.LastStatus != "ok" || srv.Status != database.StatusRunning {
 		t.Fatalf("start schedule: status=%q server=%+v", sch.LastStatus, srv)
 	}
-	// Starting an already-running server records a clear error
-	// (disable the stop schedule first so it cannot stop it beforehand).
 	if rec := internalDo(t, s, http.MethodPatch,
 		fmt.Sprintf("%s/schedules/%d", base, stopID), `{"enabled":false}`, cookie); rec.Code != http.StatusOK {
 		t.Fatalf("disable stop: code=%d body=%s", rec.Code, rec.Body)

@@ -1,4 +1,3 @@
-// Package database provides SQLite storage (pure Go, modernc.org/sqlite).
 package database
 
 import (
@@ -15,20 +14,15 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// ErrNotFound is returned when a row does not exist.
 var ErrNotFound = errors.New("database: not found")
 
-// ErrEmailTaken is returned when an email already belongs to another user.
 var ErrEmailTaken = errors.New("database: email taken")
 
-// Role values.
 const (
 	RoleAdmin = "admin"
 	RoleUser  = "user"
 )
 
-// User is a row of the users table. A limit of 0 means "unlimited" for
-// admins and "no allocation allowed" for regular users.
 type User struct {
 	ID            int64     `json:"id"`
 	Email         string    `json:"email"`
@@ -43,17 +37,14 @@ type User struct {
 const userColumns = `id, email, password_hash, role,
 	max_servers, max_memory_mb, max_cpu_percent, created_at`
 
-// NormalizeEmail lowercases and trims an email for storage and lookup.
 func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 
-// DB wraps the SQLite connection.
 type DB struct {
 	sql *sql.DB
 }
 
-// Open opens (creating if needed) the SQLite database at path and migrates it.
 func Open(path string) (*DB, error) {
 	if dir := filepath.Dir(path); dir != "" && dir != "." {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -65,7 +56,6 @@ func Open(path string) (*DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("database: open: %w", err)
 	}
-	// SQLite allows one writer at a time; a single connection avoids locking.
 	sqldb.SetMaxOpenConns(1)
 	if err := sqldb.Ping(); err != nil {
 		sqldb.Close()
@@ -79,13 +69,8 @@ func Open(path string) (*DB, error) {
 	return db, nil
 }
 
-// Close closes the database.
 func (db *DB) Close() error { return db.sql.Close() }
 
-// Migrate creates the users, sessions, servers, schedules, api_keys,
-// subusers, server_databases, custom_eggs, and activity tables if needed, adds columns introduced by later stages to older
-// databases, and assigns ownerless legacy servers to the first admin
-// (or the first user).
 func (db *DB) Migrate() error {
 	stmts := []string{
 		`CREATE TABLE IF NOT EXISTS users (
@@ -121,8 +106,6 @@ func (db *DB) Migrate() error {
 			updated_at TEXT NOT NULL,
 			user_id INTEGER NOT NULL DEFAULT 0
 		)`,
-		// Tahap 6: per-server cron schedules. Deleting a server deletes
-		// its schedules with it.
 		`CREATE TABLE IF NOT EXISTS schedules (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			server_id TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
@@ -135,9 +118,6 @@ func (db *DB) Migrate() error {
 			last_status TEXT NOT NULL DEFAULT '',
 			created_at TEXT NOT NULL
 		)`,
-		// Tahap 7: subusers — users granted permissions on someone
-		// else's server. Deleting the server or the user removes the
-		// grant with it.
 		`CREATE TABLE IF NOT EXISTS subusers (
 			server_id TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
 			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -145,9 +125,6 @@ func (db *DB) Migrate() error {
 			created_at TEXT NOT NULL,
 			PRIMARY KEY (server_id, user_id)
 		)`,
-		// Tahap 7: per-server local SQLite databases (the files live
-		// under data/databases/<server-id>/). Deleting a server
-		// deletes its database rows with it.
 		`CREATE TABLE IF NOT EXISTS server_databases (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			server_id TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
@@ -155,8 +132,6 @@ func (db *DB) Migrate() error {
 			created_at TEXT NOT NULL,
 			UNIQUE (server_id, name)
 		)`,
-		// Tahap 7: eggs imported by an admin (Gorvix or Pterodactyl
-		// format; source records which one).
 		`CREATE TABLE IF NOT EXISTS custom_eggs (
 			name TEXT PRIMARY KEY,
 			description TEXT NOT NULL DEFAULT '',
@@ -166,9 +141,6 @@ func (db *DB) Migrate() error {
 			source TEXT NOT NULL,
 			created_at TEXT NOT NULL
 		)`,
-		// Tahap 6: API keys. Only the SHA256 hash is stored; prefix is
-		// the first characters of the key, kept for display. Deleting a
-		// user deletes their keys with it.
 		`CREATE TABLE IF NOT EXISTS api_keys (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -178,9 +150,6 @@ func (db *DB) Migrate() error {
 			created_at TEXT NOT NULL,
 			last_used_at TEXT
 		)`,
-		// Tahap 8: activity log. Email is a snapshot and there is no
-		// foreign key, so history survives account deletion. Pruned
-		// to the newest 1000 rows on insert (see activity.go).
 		`CREATE TABLE IF NOT EXISTS activity (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			user_id INTEGER NOT NULL DEFAULT 0,
@@ -197,7 +166,6 @@ func (db *DB) Migrate() error {
 			return fmt.Errorf("database: migrate: %w", err)
 		}
 	}
-	// Columns added in tahap 5; older databases get them in place.
 	additions := []struct{ table, column, definition string }{
 		{"users", "max_servers", "INTEGER NOT NULL DEFAULT 0"},
 		{"users", "max_memory_mb", "INTEGER NOT NULL DEFAULT 0"},
@@ -212,8 +180,6 @@ func (db *DB) Migrate() error {
 	return db.assignOrphanServers()
 }
 
-// ensureColumn adds column to table when PRAGMA table_info shows it missing.
-// Table, column, and definition are internal constants, never user input.
 func (db *DB) ensureColumn(table, column, definition string) error {
 	rows, err := db.sql.Query(`PRAGMA table_info(` + table + `)`)
 	if err != nil {
@@ -247,9 +213,6 @@ func (db *DB) ensureColumn(table, column, definition string) error {
 	return nil
 }
 
-// assignOrphanServers gives servers without a valid owner to the first
-// admin (smallest id), falling back to the first user. With no users at
-// all the owner stays 0 until SeedAdmin runs.
 func (db *DB) assignOrphanServers() error {
 	_, err := db.sql.Exec(`UPDATE servers SET user_id = COALESCE(
 			(SELECT id FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1),
@@ -262,8 +225,6 @@ func (db *DB) assignOrphanServers() error {
 	return nil
 }
 
-// SeedAdmin creates the first admin user when the users table is empty.
-// The seeded admin has limits of 0, meaning unlimited.
 func (db *DB) SeedAdmin(email, password string) error {
 	var count int
 	if err := db.sql.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&count); err != nil {
@@ -284,17 +245,14 @@ func (db *DB) SeedAdmin(email, password string) error {
 	if err != nil {
 		return fmt.Errorf("database: seed admin: %w", err)
 	}
-	// Legacy servers in a database that had no users now belong to the admin.
 	return db.assignOrphanServers()
 }
 
-// GetUserByEmail returns the user with email (case-insensitive), or ErrNotFound.
 func (db *DB) GetUserByEmail(email string) (User, error) {
 	return scanUser(db.sql.QueryRow(
 		`SELECT `+userColumns+` FROM users WHERE lower(email) = ?`, NormalizeEmail(email)))
 }
 
-// GetUserByID returns the user with id, or ErrNotFound.
 func (db *DB) GetUserByID(id int64) (User, error) {
 	return scanUser(db.sql.QueryRow(
 		`SELECT `+userColumns+` FROM users WHERE id = ?`, id))
@@ -315,7 +273,6 @@ func scanUser(row rowScanner) (User, error) {
 	return u, nil
 }
 
-// CreateSession stores a session for userID, keyed by the token's SHA256 hash.
 func (db *DB) CreateSession(tokenHash string, userID int64, expiresAt time.Time) error {
 	_, err := db.sql.Exec(
 		`INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)`,
@@ -329,8 +286,6 @@ func (db *DB) CreateSession(tokenHash string, userID int64, expiresAt time.Time)
 	return nil
 }
 
-// GetSessionUser returns the user owning the session token hash.
-// Expired sessions are deleted and reported as ErrNotFound.
 func (db *DB) GetSessionUser(tokenHash string) (User, error) {
 	var userID int64
 	var expiresAt string
@@ -350,7 +305,6 @@ func (db *DB) GetSessionUser(tokenHash string) (User, error) {
 	return db.GetUserByID(userID)
 }
 
-// DeleteSession removes a session by token hash.
 func (db *DB) DeleteSession(tokenHash string) error {
 	_, err := db.sql.Exec(`DELETE FROM sessions WHERE token_hash = ?`, tokenHash)
 	if err != nil {
@@ -359,8 +313,6 @@ func (db *DB) DeleteSession(tokenHash string) error {
 	return nil
 }
 
-// DeleteUserSessions removes every session of a user except exceptTokenHash
-// (pass "" to remove all of them).
 func (db *DB) DeleteUserSessions(userID int64, exceptTokenHash string) error {
 	_, err := db.sql.Exec(
 		`DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?`, userID, exceptTokenHash)

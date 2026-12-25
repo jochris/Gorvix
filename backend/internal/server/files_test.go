@@ -25,23 +25,19 @@ func TestFileManager(t *testing.T) {
 	base := "/api/servers/" + created.Server.ID + "/files"
 	workdir := created.Server.Workdir
 
-	// Auth required.
 	if rec := do(t, h, http.MethodGet, base, "", nil); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("files without session: code=%d", rec.Code)
 	}
-	// Unknown server -> 404.
 	if rec := do(t, h, http.MethodGet, "/api/servers/nope/files", "", cookie); rec.Code != http.StatusNotFound {
 		t.Fatalf("files unknown server: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Create folder + file, write content, read it back.
 	if rec := do(t, h, http.MethodPost, base, `{"path":"src","is_dir":true}`, cookie); rec.Code != http.StatusCreated {
 		t.Fatalf("create folder: code=%d body=%s", rec.Code, rec.Body)
 	}
 	if rec := do(t, h, http.MethodPost, base, `{"path":"src/index.js"}`, cookie); rec.Code != http.StatusCreated {
 		t.Fatalf("create file: code=%d body=%s", rec.Code, rec.Body)
 	}
-	// Creating again conflicts instead of overwriting.
 	if rec := do(t, h, http.MethodPost, base, `{"path":"src/index.js"}`, cookie); rec.Code != http.StatusConflict {
 		t.Fatalf("create existing: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -58,7 +54,6 @@ func TestFileManager(t *testing.T) {
 		t.Fatalf("read: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// List root and subfolder.
 	rec = do(t, h, http.MethodGet, base, "", cookie)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"name":"src"`) ||
 		!strings.Contains(rec.Body.String(), `"is_dir":true`) {
@@ -69,7 +64,6 @@ func TestFileManager(t *testing.T) {
 		t.Fatalf("list src: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Upload (multipart, streamed) then download it back.
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
 	part, _ := mw.CreateFormFile("file", "data.txt")
@@ -89,7 +83,6 @@ func TestFileManager(t *testing.T) {
 		t.Fatalf("download: code=%d body=%s disp=%s", rec.Code, rec.Body, rec.Header().Get("Content-Disposition"))
 	}
 
-	// Rename / move.
 	if rec := do(t, h, http.MethodPost, base+"/rename",
 		`{"from":"src/data.txt","to":"data-baru.txt"}`, cookie); rec.Code != http.StatusOK {
 		t.Fatalf("rename: code=%d body=%s", rec.Code, rec.Body)
@@ -98,7 +91,6 @@ func TestFileManager(t *testing.T) {
 		t.Fatalf("renamed file missing: %v", err)
 	}
 
-	// Binary file cannot be read as text.
 	if err := os.WriteFile(filepath.Join(workdir, "bin.dat"), []byte{0x00, 0x01, 0x02}, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +99,6 @@ func TestFileManager(t *testing.T) {
 		t.Fatalf("read binary: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Oversized text file is refused by the editor.
 	big := strings.Repeat("a", (1<<20)+1)
 	if err := os.WriteFile(filepath.Join(workdir, "big.txt"), []byte(big), 0o644); err != nil {
 		t.Fatal(err)
@@ -116,7 +107,6 @@ func TestFileManager(t *testing.T) {
 		t.Fatalf("read big: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// Path traversal is rejected everywhere.
 	for _, p := range []string{"../gorvix.db", "../../etc/passwd", "/etc/passwd", "src/../../x"} {
 		esc := url.QueryEscape(p)
 		if rec := do(t, h, http.MethodGet, base+"/content?path="+esc, "", cookie); rec.Code != http.StatusBadRequest {
@@ -134,7 +124,6 @@ func TestFileManager(t *testing.T) {
 		t.Fatalf("traversal wrote outside workdir")
 	}
 
-	// Symlink escaping the workdir is rejected for read/write/delete/list.
 	outside := filepath.Join(filepath.Dir(workdir), "outside-secret.txt")
 	if err := os.WriteFile(outside, []byte("rahasia"), 0o644); err != nil {
 		t.Fatal(err)
@@ -162,7 +151,6 @@ func TestFileManager(t *testing.T) {
 		t.Fatalf("create through symlink dir: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	// .gorvix.log is hidden and protected.
 	if err := os.WriteFile(filepath.Join(workdir, ".gorvix.log"), []byte("log internal\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +172,6 @@ func TestFileManager(t *testing.T) {
 		t.Fatalf("protected log gone: %v", err)
 	}
 
-	// Delete file and folder recursively; root delete refused.
 	if rec := do(t, h, http.MethodDelete, base+"?path=data-baru.txt", "", cookie); rec.Code != http.StatusOK {
 		t.Fatalf("delete file: code=%d body=%s", rec.Code, rec.Body)
 	}

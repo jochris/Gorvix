@@ -13,8 +13,6 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// Subuser permission strings (tahap 7). Owners and admins implicitly
-// hold every permission; a subuser holds exactly the ones granted.
 const (
 	permConsoleView    = "console.view"
 	permConsoleCommand = "console.command"
@@ -28,7 +26,6 @@ const (
 	permDatabase       = "database"
 )
 
-// allPermissions is every valid permission, in display order.
 var allPermissions = []string{
 	permConsoleView, permConsoleCommand,
 	permPowerStart, permPowerStop, permPowerRestart,
@@ -36,14 +33,12 @@ var allPermissions = []string{
 	permBackup, permSchedule, permDatabase,
 }
 
-// access roles reported in serverView.access_role.
 const (
 	accessAdmin   = "admin"
 	accessOwner   = "owner"
 	accessSubuser = "subuser"
 )
 
-// serverAccess is one caller's relationship to one server.
 type serverAccess struct {
 	Role        string
 	Permissions []string
@@ -58,15 +53,10 @@ func (a serverAccess) has(perm string) bool {
 	return false
 }
 
-// canManage reports whether the caller may do owner-only things
-// (edit limits, delete the server, manage subusers).
 func (a serverAccess) canManage() bool {
 	return a.Role == accessAdmin || a.Role == accessOwner
 }
 
-// accessFor resolves user's relationship to srv: admin and owner get
-// every permission, a subuser gets their granted set, and anyone else
-// gets ok=false (callers answer 404, so existence never leaks).
 func (s *Server) accessFor(user database.User, srv database.Server) (serverAccess, bool, error) {
 	if isAdmin(user) {
 		return serverAccess{Role: accessAdmin, Permissions: append([]string{}, allPermissions...)}, true, nil
@@ -85,9 +75,6 @@ func (s *Server) accessFor(user database.User, srv database.Server) (serverAcces
 	return serverAccess{Role: accessSubuser, Permissions: perms}, true, nil
 }
 
-// normalizePermissions validates a permission list, drops duplicates,
-// and returns it in allPermissions order. The error names the first
-// invalid entry.
 func normalizePermissions(perms []string) ([]string, error) {
 	seen := map[string]bool{}
 	for _, p := range perms {
@@ -118,10 +105,6 @@ func serverNotFound(c echo.Context) error {
 	return c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
 }
 
-// loadServerAccess loads the server named by :id and the caller's
-// access to it. A missing server and a caller with no relationship to
-// it both answer the same 404. On failure it writes the response
-// itself and returns ok=false.
 func (s *Server) loadServerAccess(c echo.Context) (database.Server, serverAccess, bool) {
 	srv, err := s.db.GetServer(c.Param("id"))
 	if errors.Is(err, database.ErrNotFound) {
@@ -144,16 +127,11 @@ func (s *Server) loadServerAccess(c echo.Context) (database.Server, serverAccess
 	return srv, access, true
 }
 
-// loadServer loads the server named by :id for any caller with access
-// to it (admin, owner, or subuser with any permission set).
 func (s *Server) loadServer(c echo.Context) (database.Server, bool) {
 	srv, _, ok := s.loadServerAccess(c)
 	return srv, ok
 }
 
-// loadServerPerm is loadServer plus a permission check: a subuser
-// without perm gets a 403 (they already know the server exists),
-// a stranger still gets the hiding 404.
 func (s *Server) loadServerPerm(c echo.Context, perm string) (database.Server, serverAccess, bool) {
 	srv, access, ok := s.loadServerAccess(c)
 	if !ok {
@@ -168,8 +146,6 @@ func (s *Server) loadServerPerm(c echo.Context, perm string) (database.Server, s
 	return srv, access, true
 }
 
-// loadServerManage is loadServer for owner-only actions (edit limits,
-// delete server, manage subusers): a subuser gets 403, a stranger 404.
 func (s *Server) loadServerManage(c echo.Context) (database.Server, serverAccess, bool) {
 	srv, access, ok := s.loadServerAccess(c)
 	if !ok {
@@ -183,8 +159,6 @@ func (s *Server) loadServerManage(c echo.Context) (database.Server, serverAccess
 	}
 	return srv, access, true
 }
-
-// --- Subuser API ---
 
 type subuserView struct {
 	UserID      int64     `json:"user_id"`
@@ -203,8 +177,6 @@ func viewSubuser(sub database.Subuser) subuserView {
 	}
 }
 
-// listSubusersHandler: owner/admin see every subuser, a subuser sees
-// only their own row. my_permissions and can_manage describe the caller.
 func (s *Server) listSubusersHandler(c echo.Context) error {
 	srv, access, ok := s.loadServerAccess(c)
 	if !ok {
@@ -316,7 +288,6 @@ func (s *Server) deleteSubuserHandler(c echo.Context) error {
 	if err != nil || userID <= 0 {
 		return c.JSON(http.StatusNotFound, map[string]string{"error": "subuser tidak ditemukan"})
 	}
-	// Snapshot the email for the activity detail before the row goes.
 	removedEmail := ""
 	if sub, err := s.db.GetSubuser(srv.ID, userID); err == nil {
 		removedEmail = sub.Email

@@ -1,4 +1,3 @@
-// Command gorvix runs the Gorvix backend.
 package main
 
 import (

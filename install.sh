@@ -1,38 +1,6 @@
 #!/bin/sh
-# Installer Gorvix: satu perintah, satu binary, satu port.
-#
-#   curl -fsSL https://raw.githubusercontent.com/jochris/Gorvix/main/install.sh | sh
-#
-# Yang dilakukan:
-#   1. Deteksi arch (amd64/arm64), download binary dari GitHub Release
-#      jochris/Gorvix (gorvix-linux-<arch>) + egg images, verifikasi
-#      sha256 kalau file checksum rilis tersedia.
-#   2. Kalau download gagal tapi Go + git ada, build dari source.
-#   3. Siapkan folder data/, generate password admin acak (tampil
-#      sekali, cuma pas install pertama).
-#   4. Filter target di awal (TARGET=vps|linux|termux), lalu cabang
-#      jalaninnya mengikuti label itu:
-#        vps    Linux + systemd beneran jalan -> systemd service
-#        linux  Linux tanpa systemd           -> nohup + pidfile
-#        termux Android/Termux/proot          -> nohup + pidfile
-#
-# Aman dijalankan ulang (upgrade): data/ dan password yang sudah ada
-# tidak ditimpa, binary diganti lalu service di-restart.
-#
-# Env yang bisa diatur:
-#   GORVIX_INSTALL_DIR    folder install (default /opt/gorvix bila
-#                         root, selain itu ~/gorvix)
-#   GORVIX_VERSION        tag rilis, mis. v0.8.0 (default: latest)
-#   GORVIX_REPO           repo GitHub (default jochris/Gorvix)
-#   GORVIX_ADDR           alamat listen (default :8080)
-#   GORVIX_ADMIN_EMAIL    email admin pertama
-#   GORVIX_ADMIN_PASSWORD password admin pertama (default: acak)
-#   GORVIX_NO_START=1     install saja, jangan jalanin/restart
-#   GORVIX_NO_SYSTEMD=1   paksa nohup walau systemd tersedia
 
 set -eu
-
-# === Umum: konfigurasi ============================================
 
 REPO=${GORVIX_REPO:-jochris/Gorvix}
 VERSION=${GORVIX_VERSION:-latest}
@@ -41,8 +9,6 @@ case $VERSION in
   *) VERSION="v$VERSION" ;;
 esac
 
-# Nilai eksplisit dari env (kosong = tidak diatur); yang tersimpan di
-# .gorvix-env dari install sebelumnya menang atas default.
 RAW_ADDR=${GORVIX_ADDR:-}
 RAW_EMAIL=${GORVIX_ADMIN_EMAIL:-}
 RAW_PASSWORD=${GORVIX_ADMIN_PASSWORD:-}
@@ -59,10 +25,6 @@ say() { printf '%s\n' "$*"; }
 warn() { printf 'peringatan: %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-# === Deteksi target: vps | linux | termux ==========================
-# Satu-satunya tempat deteksi platform. Bagian lain tinggal membaca
-# TARGET, tidak deteksi ulang sendiri-sendiri.
-
 [ "$(uname -s)" = "Linux" ] || die "Gorvix cuma mendukung Linux (termasuk Android/Termux/proot)."
 
 case $(uname -m) in
@@ -74,7 +36,6 @@ esac
 IS_ROOT=0
 [ "$(id -u)" = "0" ] && IS_ROOT=1
 
-# Sinyal Android/Termux/proot: systemd tidak akan jalan di sini.
 IS_TERMUX=0
 case ${PREFIX:-} in
   *com.termux*) IS_TERMUX=1 ;;
@@ -86,7 +47,6 @@ if [ -r /proc/self/status ] && grep -qi 'proot' /proc/self/status 2>/dev/null; t
   IS_TERMUX=1
 fi
 
-# systemd beneran jalan (bukan sekadar binary-nya ada di proot).
 HAS_SYSTEMD=0
 if [ "${GORVIX_NO_SYSTEMD:-}" != "1" ] \
    && command -v systemctl >/dev/null 2>&1 \
@@ -106,8 +66,6 @@ else
 fi
 say "Target terdeteksi: $TARGET ($TARGET_LABEL)"
 
-# === Umum: folder install & akun admin ============================
-
 if [ -n "${GORVIX_INSTALL_DIR:-}" ]; then
   INSTALL_DIR=$GORVIX_INSTALL_DIR
 elif [ "$IS_ROOT" = "1" ] && [ "$TARGET" != "termux" ]; then
@@ -119,7 +77,6 @@ else
 fi
 
 mkdir -p "$INSTALL_DIR/data" || die "tidak bisa membuat $INSTALL_DIR"
-# Path absolut biar env file tetap valid dari working directory mana pun.
 INSTALL_DIR=$(cd "$INSTALL_DIR" && pwd)
 BIN=$INSTALL_DIR/gorvix
 ENV_FILE=$INSTALL_DIR/.gorvix-env
@@ -129,7 +86,6 @@ FIRST_INSTALL=1
 [ -f "$DB_FILE" ] && FIRST_INSTALL=0
 
 stored() {
-  # stored KEY -> nilai dari .gorvix-env (kosong kalau tidak ada)
   if [ -f "$ENV_FILE" ]; then
     sed -n "s/^$1=//p" "$ENV_FILE" | head -n 1
   fi
@@ -148,8 +104,6 @@ case $HOST in
   ''|0.0.0.0|'[::]') HOST=127.0.0.1 ;;
 esac
 
-# Password: dari env > tersimpan > generate (cuma kalau DB belum ada;
-# kalau DB sudah ada password env tidak dipakai lagi buat apa-apa).
 ADMIN_PASSWORD=$RAW_PASSWORD
 GENERATED_PASSWORD=""
 if [ -z "$ADMIN_PASSWORD" ]; then
@@ -161,10 +115,7 @@ if [ -z "$ADMIN_PASSWORD" ] && [ "$FIRST_INSTALL" = "1" ]; then
   GENERATED_PASSWORD=$ADMIN_PASSWORD
 fi
 
-# === Umum: download / build =======================================
-
 fetch() {
-  # fetch URL DEST
   if command -v curl >/dev/null 2>&1; then
     curl -fsSL --retry 2 -o "$2" "$1" </dev/null
   elif command -v wget >/dev/null 2>&1; then
@@ -183,7 +134,6 @@ release_base() {
 }
 
 verify_checksum() {
-  # verify_checksum FILE ASSET_NAME SUMS_FILE
   command -v sha256sum >/dev/null 2>&1 || return 0
   expected=$(grep -E "[[:space:]]$2\$" "$3" 2>/dev/null | awk '{print $1}' | head -n 1)
   [ -n "$expected" ] || return 0
@@ -209,7 +159,6 @@ download_release() {
 }
 
 download_images() {
-  # Egg bawaan; jangan timpa images/ yang sudah ada isinya.
   if [ -d "$INSTALL_DIR/images" ] && [ -n "$(ls -A "$INSTALL_DIR/images" 2>/dev/null)" ]; then
     return 0
   fi
@@ -234,7 +183,6 @@ build_from_source() {
   else
     git clone --depth 1 --branch "$VERSION" "https://github.com/$REPO.git" "$TMP_DIR/src" </dev/null || return 1
   fi
-  # Frontend di-embed; tanpa npm binary tetap jalan pakai placeholder.
   if command -v npm >/dev/null 2>&1; then
     if (cd "$TMP_DIR/src/web" && npm ci </dev/null && npm run build </dev/null) \
        && [ -f "$TMP_DIR/src/web/dist/index.html" ]; then
@@ -251,7 +199,6 @@ build_from_source() {
       -o "$INSTALL_DIR/.gorvix.new" ./cmd/gorvix </dev/null) || return 1
   chmod +x "$INSTALL_DIR/.gorvix.new"
   mv -f "$INSTALL_DIR/.gorvix.new" "$BIN"
-  # Egg bawaan dari clone, kalau belum ada.
   if [ ! -d "$INSTALL_DIR/images" ] || [ -z "$(ls -A "$INSTALL_DIR/images" 2>/dev/null)" ]; then
     mkdir -p "$INSTALL_DIR/images"
     cp -R "$TMP_DIR/src/images/." "$INSTALL_DIR/images/" 2>/dev/null || true
@@ -271,10 +218,6 @@ if ! download_release; then
 fi
 download_images || warn "egg images tidak terdownload; egg bawaan kosong sampai folder $INSTALL_DIR/images diisi (egg custom tetap bisa diimport)."
 
-# === Umum: env file + run.sh ======================================
-
-# .gorvix-env dibaca systemd (EnvironmentFile) dan disimpan 600 karena
-# memuat password admin pertama. run.sh buat jalanin manual (nohup).
 {
   printf 'GORVIX_ADDR=%s\n' "$ADDR"
   printf 'GORVIX_DB=%s\n' "$DB_FILE"
@@ -291,7 +234,7 @@ quote() {
   printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
 }
 {
-  printf '#!/bin/sh\n# Jalanin Gorvix manual (foreground). Ctrl+C buat berhenti.\n'
+  printf '#!/bin/sh\n'
   printf 'cd %s || exit 1\n' "$(quote "$INSTALL_DIR")"
   printf 'GORVIX_ADDR=%s\n' "$(quote "$ADDR")"
   printf 'GORVIX_DB=%s\n' "$(quote "$DB_FILE")"
@@ -306,8 +249,6 @@ quote() {
   printf '\nexec ./gorvix\n'
 } > "$INSTALL_DIR/run.sh"
 chmod 700 "$INSTALL_DIR/run.sh"
-
-# === Umum: cek kesehatan ==========================================
 
 health_ok() {
   if command -v curl >/dev/null 2>&1; then
@@ -329,8 +270,6 @@ wait_healthy() {
   return 1
 }
 
-# === VPS / Linux systemd ==========================================
-
 start_systemd() {
   if [ "$IS_ROOT" = "1" ]; then
     unit_dir=/etc/systemd/system
@@ -349,17 +288,11 @@ start_systemd() {
     printf 'Restart=on-failure\nRestartSec=2\n\n'
     printf '[Install]\nWantedBy=%s\n' "$([ "$IS_ROOT" = "1" ] && printf 'multi-user.target' || printf 'default.target')"
   } > "$unit_dir/gorvix.service" || return 1
-  # shellcheck disable=SC2086
   $systemctl_cmd daemon-reload </dev/null || return 1
-  # shellcheck disable=SC2086
   $systemctl_cmd enable gorvix </dev/null >/dev/null 2>&1 || true
-  # restart sekalian buat upgrade; start kalau belum pernah jalan.
-  # shellcheck disable=SC2086
   $systemctl_cmd restart gorvix </dev/null || return 1
   SYSTEMD_CMD=$systemctl_cmd
 }
-
-# === Linux tanpa systemd + Android/Termux/proot: nohup ============
 
 start_nohup() {
   pid_file=$INSTALL_DIR/gorvix.pid
@@ -369,7 +302,6 @@ start_nohup() {
       ''|*[!0-9]*) old_pid="" ;;
     esac
     if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
-      # Cuma bunuh kalau memang proses gorvix dari folder ini.
       if [ ! -r "/proc/$old_pid/cmdline" ] \
          || tr '\0' ' ' < "/proc/$old_pid/cmdline" 2>/dev/null | grep -q 'gorvix'; then
         kill "$old_pid" 2>/dev/null || true
@@ -393,8 +325,6 @@ start_nohup() {
     printf '%s\n' "$!" > "$pid_file"
   )
 }
-
-# === Menjalankan sesuai target =====================================
 
 MODE=""
 SYSTEMD_CMD=""
@@ -426,8 +356,6 @@ if [ "$MODE" != "none" ]; then
     exit 1
   fi
 fi
-
-# === Ringkasan =====================================================
 
 say ""
 say "Gorvix terinstall di $INSTALL_DIR (target: $TARGET)"

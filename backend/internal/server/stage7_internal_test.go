@@ -8,8 +8,6 @@ import (
 	"github.com/jochris/gorvix/backend/internal/database"
 )
 
-// A custom egg's image must reach the runtime spec (docker mode),
-// exactly like a builtin egg's.
 func TestSpecForCustomEggImage(t *testing.T) {
 	dir := t.TempDir()
 	cfg := config.Config{

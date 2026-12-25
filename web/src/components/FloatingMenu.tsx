@@ -4,13 +4,6 @@ import { createPortal } from 'react-dom'
 const VIEWPORT_MARGIN = 8
 const MENU_GAP = 4
 
-/**
- * Menu dropdown melayang lewat portal ke body dengan posisi fixed dari
- * tombol pemicunya, jadi tidak terpotong overflow kartu/panel induk.
- * Menu rata kanan tombol, membuka ke atas bila ruang di bawah kurang,
- * dan selalu dijepit di dalam viewport. Klik luar, Esc, scroll, dan
- * resize menutupnya. z-index di atas dock mobile (z-30) dan drawer (z-40).
- */
 export function FloatingMenu({
   open,
   anchor,
@@ -19,7 +12,6 @@ export function FloatingMenu({
   children,
 }: {
   open: boolean
-  /** Tombol titik tiga yang membuka menu ini. */
   anchor: HTMLElement | null
   onClose: () => void
   width?: number
@@ -69,7 +61,6 @@ export function FloatingMenu({
       onClose()
     }
     const onScrollOrResize = (e: Event) => {
-      // Scroll di dalam menu sendiri (menu lebih tinggi dari layar) bukan penutup.
       if (e.type === 'scroll' && menuRef.current?.contains(e.target as Node)) return
       onClose()
     }
