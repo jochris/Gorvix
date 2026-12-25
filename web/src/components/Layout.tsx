@@ -3,7 +3,6 @@ import {
   LayoutDashboard,
   LoaderCircle,
   LogOut,
-  Menu,
   Server,
   Settings,
   Users,
@@ -78,9 +77,19 @@ export default function Layout({ user, page, title, onNavigate, onLogout, childr
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex min-w-0 items-center gap-3 border-b border-white/10 bg-[#0a0a0a]/90 px-4 py-3 backdrop-blur sm:px-6 sm:py-3.5 lg:px-8">
-          <div className="min-w-0 shrink lg:hidden">
+          <button
+            type="button"
+            aria-label="Menu"
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            aria-current={menuActive && !menuOpen ? 'page' : undefined}
+            onClick={() => setMenuOpen(true)}
+            className={`-ml-1.5 flex min-h-11 min-w-0 shrink items-center rounded-xl px-1.5 py-1.5 transition-colors lg:hidden ${
+              menuActive ? 'bg-white/10' : 'hover:bg-white/5 active:bg-white/10'
+            }`}
+          >
             <Brand />
-          </div>
+          </button>
           <p className="hidden text-sm text-[#a1a1aa] lg:block">{title}</p>
 
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
@@ -133,19 +142,6 @@ export default function Layout({ user, page, title, onNavigate, onLogout, childr
             <span className="max-w-full truncate">{label}</span>
           </button>
         ))}
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={menuOpen}
-          aria-current={menuActive && !menuOpen ? 'page' : undefined}
-          onClick={() => setMenuOpen(true)}
-          className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-0.5 py-1.5 text-[11px] font-medium leading-tight tracking-tight transition-colors ${
-            menuActive ? 'bg-white/10 text-[#ededed]' : 'text-[#a1a1aa] hover:text-[#ededed]'
-          }`}
-        >
-          <Menu size={19} strokeWidth={1.75} />
-          <span className="max-w-full truncate">Menu</span>
-        </button>
       </nav>
 
       {menuOpen && (
