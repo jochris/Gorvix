@@ -6,7 +6,7 @@ Android lokal.
 
 Dua mode runtime: mode Docker untuk server normal, dan mode proses
 langsung tanpa Docker untuk perangkat kecil (Android, laptop, VPS kentang).
-Tahap 8 sudah jalan (backend 0.8.0): frontend ter-embed ke binary
+Tahap 8 sudah jalan (backend 0.8.1): frontend ter-embed ke binary
 backend, jadi panel jalan satu file satu port (API di `/api/*`, selain
 itu UI-nya, fallback SPA), install satu perintah lewat `install.sh`
 (download binary rilis GitHub, verifikasi checksum, password admin
@@ -72,7 +72,7 @@ build dari source. Jalankan ulang perintah yang sama buat upgrade:
 data dan password lama tidak ditimpa.
 
 Yang bisa diatur lewat env sebelum perintah di atas:
-`GORVIX_INSTALL_DIR`, `GORVIX_VERSION` (mis. `v0.8.0`),
+`GORVIX_INSTALL_DIR`, `GORVIX_VERSION` (mis. `v0.8.1`),
 `GORVIX_ADDR`, `GORVIX_ADMIN_EMAIL`, `GORVIX_ADMIN_PASSWORD`.
 
 ## Struktur
@@ -81,7 +81,7 @@ Yang bisa diatur lewat env sebelum perintah di atas:
 gorvix/
 ├── backend/    Go + Echo + SQLite (frontend ter-embed di internal/webui)
 ├── web/        React + Vite + TypeScript + Tailwind
-├── images/     egg images (base, python, nodejs, java, go)
+├── images/     egg images (base, python, nodejs, java, go, bun, whatsapp-bot, static-web, minecraft)
 ├── install.sh  installer satu perintah
 ├── Makefile    make build = frontend + embed + binary ./gorvix
 └── data/       database lokal (tidak masuk git)

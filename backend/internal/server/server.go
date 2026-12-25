@@ -18,7 +18,7 @@ import (
 )
 
 // Version is the backend version reported by GET /api/health.
-const Version = "0.8.0"
+const Version = "0.8.1"
 
 const userContextKey = "gorvix_user"
 

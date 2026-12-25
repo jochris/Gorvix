@@ -1,0 +1,5 @@
+{
+  "description": "Server Minecraft Java, taruh server.jar lalu start",
+  "startup_command": "java -Xms512M -Xmx${MEMORY:-1G} -jar server.jar nogui",
+  "env": { "MEMORY": "1G" }
+}

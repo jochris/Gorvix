@@ -318,7 +318,7 @@ func TestServeFrontend(t *testing.T) {
 	}
 	// API still wins on its own paths, unknown API paths stay JSON.
 	rec = do(t, h, http.MethodGet, "/api/health", "", nil)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"version":"0.8.0"`) {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"version":"0.8.1"`) {
 		t.Fatalf("health: code=%d body=%s", rec.Code, rec.Body)
 	}
 	rec = do(t, h, http.MethodGet, "/api/tidak-ada", "", nil)

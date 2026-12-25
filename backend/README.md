@@ -22,7 +22,7 @@ go run ./cmd/gorvix
 | `GORVIX_IMAGES_DIR` | `../images` | Egg images dir, relative to `backend/` |
 | `GORVIX_DATA_DIR` | `../data` | Data dir; server workdirs under `data/servers/<id>`, backups under `data/backups/<id>`, databases under `data/databases/<id>` |
 
-## Endpoints (tahap 8, backend 0.8.0)
+## Endpoints (tahap 8, backend 0.8.1)
 
 Everything outside `/api` serves the embedded frontend build
 (`internal/webui`, `go:embed`): static files from `web/dist` copied in

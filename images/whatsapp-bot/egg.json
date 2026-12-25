@@ -1,0 +1,5 @@
+{
+  "description": "Bot WhatsApp/Telegram Node.js, siap ffmpeg buat sticker dan media",
+  "startup_command": "npm start",
+  "env": { "NODE_ENV": "production" }
+}

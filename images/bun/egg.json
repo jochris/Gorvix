@@ -1,0 +1,5 @@
+{
+  "description": "Bun, runtime JS/TS cepat buat bot dan API",
+  "startup_command": "bun run index.ts",
+  "env": { "NODE_ENV": "production" }
+}
