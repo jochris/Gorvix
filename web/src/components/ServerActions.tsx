@@ -8,12 +8,13 @@ import {
   SquareArrowOutUpRight,
   Trash2,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   serverCanClone,
   serverHasPermission,
   type GorvixServer,
 } from '../lib/api'
+import { FloatingMenu } from './FloatingMenu'
 
 export type PowerAction = 'start' | 'restart' | 'stop'
 
@@ -101,37 +102,27 @@ const MENU_ITEM =
 export function ServerMenu({
   server,
   busy = false,
-  menuUp = false,
   onOpen,
   onClone,
   onDelete,
 }: {
   server: GorvixServer
   busy?: boolean
-  /** Buka menu ke atas biar tidak ketutup dock mobile (baris terakhir). */
-  menuUp?: boolean
   onOpen?: () => void
   onClone: () => void
   onDelete: () => void
 }) {
   const [open, setOpen] = useState(false)
+  const anchorRef = useRef<HTMLButtonElement>(null)
   const canClone = serverCanClone(server)
   const canDelete = server.access_role !== 'subuser'
-
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open])
 
   if (!onOpen && !canClone && !canDelete) return null
 
   return (
     <span className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
       <button
+        ref={anchorRef}
         type="button"
         className="flex h-9 w-9 items-center justify-center rounded-full text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] active:bg-white/10"
         onClick={() => setOpen((v) => !v)}
@@ -141,20 +132,7 @@ export function ServerMenu({
       >
         <MoreVertical size={17} strokeWidth={1.75} />
       </button>
-      {open && (
-        <>
-          <button
-            type="button"
-            className="fixed inset-0 z-20 cursor-default"
-            aria-label="Tutup menu"
-            onClick={() => setOpen(false)}
-          />
-          <span
-            role="menu"
-            className={`absolute right-0 z-30 block w-48 overflow-hidden rounded-xl border border-white/10 bg-[#111111] py-1 shadow-2xl shadow-black/60 ${
-              menuUp ? 'bottom-full mb-1' : 'top-full mt-1'
-            }`}
-          >
+      <FloatingMenu open={open} anchor={anchorRef.current} onClose={() => setOpen(false)}>
             {onOpen && (
               <button
                 type="button"
@@ -204,9 +182,7 @@ export function ServerMenu({
                 </button>
               </>
             )}
-          </span>
-        </>
-      )}
+      </FloatingMenu>
     </span>
   )
 }

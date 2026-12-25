@@ -235,7 +235,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
             <span className="w-[9.5rem] text-right">Aksi</span>
           </div>
           <ul className="divide-y divide-white/[0.06]">
-            {servers.map((server, index) => (
+            {servers.map((server) => (
               <li key={server.id}>
                 <article
                   onClick={() => onOpenServer(server.id)}
@@ -311,7 +311,6 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
                     <ServerMenu
                       server={server}
                       busy={busy?.id === server.id}
-                      menuUp={servers.length > 3 && index >= servers.length - 2}
                       onOpen={() => onOpenServer(server.id)}
                       onClone={() => setCloneTarget(server)}
                       onDelete={() => void remove(server)}

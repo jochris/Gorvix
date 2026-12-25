@@ -40,6 +40,7 @@ import {
   uploadFiles,
   type FileEntry,
 } from '../lib/api'
+import { FloatingMenu } from './FloatingMenu'
 import { INPUT_CLASS } from './ui'
 
 function formatSize(bytes: number): string {
@@ -112,6 +113,7 @@ export default function FileManager({
   const [saving, setSaving] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
   const headerCheckRef = useRef<HTMLInputElement>(null)
 
@@ -145,14 +147,6 @@ export default function FileManager({
     }
   }, [selected, allSelected])
 
-  useEffect(() => {
-    if (!openMenu) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenu(null)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [openMenu])
 
   const dirty = editor !== null && editor.content !== editor.saved
 
@@ -618,9 +612,8 @@ export default function FileManager({
                 <span className="w-9" aria-hidden="true" />
               </div>
               <ul className="divide-y divide-white/[0.06]">
-                {entries.map((entry, index) => {
+                {entries.map((entry) => {
                   const isSelected = selected.has(entry.path)
-                  const menuUp = entries.length > 3 && index >= entries.length - 2
                   return (
                     <li
                       key={entry.path}
@@ -669,9 +662,10 @@ export default function FileManager({
                         <button
                           type="button"
                           className="flex h-9 w-9 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
-                          onClick={() =>
+                          onClick={(e) => {
+                            setMenuAnchor(e.currentTarget)
                             setOpenMenu(openMenu === entry.path ? null : entry.path)
-                          }
+                          }}
                           aria-label={`Menu ${entry.name}`}
                           aria-haspopup="menu"
                           aria-expanded={openMenu === entry.path}
@@ -682,20 +676,11 @@ export default function FileManager({
                             <MoreVertical size={16} strokeWidth={1.75} />
                           )}
                         </button>
-                        {openMenu === entry.path && (
-                          <>
-                            <button
-                              type="button"
-                              className="fixed inset-0 z-20 cursor-default"
-                              aria-label="Tutup menu"
-                              onClick={() => setOpenMenu(null)}
-                            />
-                            <span
-                              role="menu"
-                              className={`absolute right-0 z-30 block w-48 overflow-hidden rounded-xl border border-white/10 bg-[#111111] py-1 shadow-2xl shadow-black/60 ${
-                                menuUp ? 'bottom-full mb-1' : 'top-full mt-1'
-                              }`}
-                            >
+                        <FloatingMenu
+                          open={openMenu === entry.path}
+                          anchor={menuAnchor}
+                          onClose={() => setOpenMenu(null)}
+                        >
                               <button
                                 type="button"
                                 role="menuitem"
@@ -763,9 +748,7 @@ export default function FileManager({
                                   </button>
                                 </>
                               )}
-                            </span>
-                          </>
-                        )}
+                        </FloatingMenu>
                       </span>
                     </li>
                   )
