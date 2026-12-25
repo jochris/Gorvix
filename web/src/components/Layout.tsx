@@ -1,5 +1,6 @@
 import {
   Egg,
+  FolderOpen,
   LayoutDashboard,
   LoaderCircle,
   LogOut,
@@ -18,10 +19,12 @@ interface LayoutProps {
   title: string
   onNavigate: (page: Page) => void
   onLogout: () => Promise<void>
+  filesActive?: boolean
+  onOpenFiles?: () => void
   children: ReactNode
 }
 
-export default function Layout({ user, page, title, onNavigate, onLogout, children }: LayoutProps) {
+export default function Layout({ user, page, title, onNavigate, onLogout, filesActive = false, onOpenFiles, children }: LayoutProps) {
   const [loggingOut, setLoggingOut] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -51,11 +54,29 @@ export default function Layout({ user, page, title, onNavigate, onLogout, childr
   }, [menuOpen])
 
   const isAdmin = user.role === 'admin'
-  const menuActive = menuOpen || page === 'users' || page === 'settings'
+  const menuActive = menuOpen || page === 'users'
+
+  function openFiles() {
+    setMenuOpen(false)
+    if (onOpenFiles) {
+      onOpenFiles()
+      return
+    }
+    const lastServerId = window.localStorage.getItem('gorvix:lastServerId')
+    if (lastServerId) {
+      window.dispatchEvent(new CustomEvent('gorvix:open-files', { detail: lastServerId }))
+    } else {
+      window.sessionStorage.setItem('gorvix:filesHint', '1')
+      window.dispatchEvent(new Event('gorvix:files-hint'))
+      onNavigate('servers')
+    }
+  }
 
   const dock = [
-    { target: 'dashboard' as Page, label: 'Dashboard', icon: LayoutDashboard, active: page === 'dashboard' },
-    { target: 'servers' as Page, label: 'Servers', icon: Server, active: page === 'servers' },
+    { label: 'Dashboard', icon: LayoutDashboard, active: page === 'dashboard', action: () => navigate('dashboard') },
+    { label: 'Server', icon: Server, active: page === 'servers' && !filesActive, action: () => navigate('servers') },
+    { label: 'File', icon: FolderOpen, active: filesActive, action: openFiles },
+    { label: 'Settings', icon: Settings, active: page === 'settings', action: () => navigate('settings') },
   ]
 
   const sheetItems = [
@@ -128,12 +149,12 @@ export default function Layout({ user, page, title, onNavigate, onLogout, childr
         aria-label="Utama"
         className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-stretch gap-1 rounded-full border border-white/10 bg-[#0a0a0a]/90 p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:hidden"
       >
-        {dock.map(({ target, label, icon: Icon, active }) => (
+        {dock.map(({ label, icon: Icon, active, action }) => (
           <button
             key={label}
             type="button"
             aria-current={active ? 'page' : undefined}
-            onClick={() => navigate(target)}
+            onClick={action}
             className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-0.5 py-1.5 text-[11px] font-medium leading-tight tracking-tight transition-colors ${
               active ? 'bg-white/10 text-[#ededed]' : 'text-[#a1a1aa] hover:text-[#ededed]'
             }`}

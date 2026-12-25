@@ -31,6 +31,21 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   const [runtime, setRuntime] = useState<RuntimeInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
+  const [filesHint, setFilesHint] = useState(
+    () => window.sessionStorage.getItem('gorvix:filesHint') === '1',
+  )
+
+  useEffect(() => {
+    function onHint() {
+      setFilesHint(true)
+    }
+    window.addEventListener('gorvix:files-hint', onHint)
+    return () => window.removeEventListener('gorvix:files-hint', onHint)
+  }, [])
+
+  useEffect(() => {
+    if (filesHint) window.sessionStorage.removeItem('gorvix:filesHint')
+  }, [filesHint])
 
   useEffect(() => {
     let cancelled = false
@@ -72,6 +87,21 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
 
   return (
     <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout}>
+      {filesHint && (
+        <div className="mb-4 flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3">
+          <p className="min-w-0 flex-1 text-sm text-[#a1a1aa]">
+            Pilih server dulu buat buka file managernya.
+          </p>
+          <button
+            type="button"
+            aria-label="Tutup petunjuk"
+            onClick={() => setFilesHint(false)}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+          >
+            <X size={15} strokeWidth={1.75} />
+          </button>
+        </div>
+      )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <p className={LABEL_CLASS}>Server kamu</p>

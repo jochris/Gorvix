@@ -17,6 +17,7 @@ import {
 interface ServerDetailProps {
   user: User
   serverId: string
+  initialTab?: 'console' | 'files'
   onNavigate: (page: Page) => void
   onLogout: () => Promise<void>
   onBack: () => void
@@ -25,6 +26,7 @@ interface ServerDetailProps {
 export default function ServerDetail({
   user,
   serverId,
+  initialTab = 'console',
   onNavigate,
   onLogout,
   onBack,
@@ -32,7 +34,11 @@ export default function ServerDetail({
   const [server, setServer] = useState<GorvixServer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [tab, setTab] = useState<'console' | 'files'>('console')
+  const [tab, setTab] = useState<'console' | 'files'>(initialTab)
+
+  useEffect(() => {
+    window.localStorage.setItem('gorvix:lastServerId', serverId)
+  }, [serverId])
 
   useEffect(() => {
     let cancelled = false
@@ -74,6 +80,9 @@ export default function ServerDetail({
     setError(null)
     try {
       await deleteServer(serverId)
+      if (window.localStorage.getItem('gorvix:lastServerId') === serverId) {
+        window.localStorage.removeItem('gorvix:lastServerId')
+      }
       onBack()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Gagal menghapus server.')
@@ -84,7 +93,7 @@ export default function ServerDetail({
   const running = server?.status === 'running'
 
   return (
-    <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout}>
+    <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout} filesActive={tab === 'files'} onOpenFiles={() => setTab('files')}>
       <button
         type="button"
         onClick={onBack}

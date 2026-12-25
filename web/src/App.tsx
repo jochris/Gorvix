@@ -18,6 +18,7 @@ export default function App() {
   const [session, setSession] = useState<SessionState>({ status: 'checking' })
   const [page, setPage] = useState<Page>('dashboard')
   const [openServerId, setOpenServerId] = useState<string | null>(null)
+  const [openServerTab, setOpenServerTab] = useState<'console' | 'files'>('console')
 
   useEffect(() => {
     let cancelled = false
@@ -35,6 +36,22 @@ export default function App() {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    function onOpenFiles(event: Event) {
+      const id = (event as CustomEvent<string>).detail
+      if (!id) return
+      setOpenServerTab('files')
+      setOpenServerId(id)
+    }
+    window.addEventListener('gorvix:open-files', onOpenFiles)
+    return () => window.removeEventListener('gorvix:open-files', onOpenFiles)
+  }, [])
+
+  function openServer(id: string) {
+    setOpenServerTab('console')
+    setOpenServerId(id)
+  }
 
   async function handleLogout() {
     try {
@@ -68,6 +85,7 @@ export default function App() {
       <ServerDetail
         user={session.user}
         serverId={openServerId}
+        initialTab={openServerTab}
         onNavigate={navigate}
         onLogout={handleLogout}
         onBack={() => {
@@ -84,7 +102,7 @@ export default function App() {
         user={session.user}
         onNavigate={navigate}
         onLogout={handleLogout}
-        onOpenServer={setOpenServerId}
+        onOpenServer={openServer}
       />
     )
   }
@@ -110,7 +128,7 @@ export default function App() {
       user={session.user}
       onNavigate={navigate}
       onLogout={handleLogout}
-      onOpenServer={setOpenServerId}
+      onOpenServer={openServer}
     />
   )
 }
