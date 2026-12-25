@@ -53,7 +53,7 @@ function formatSize(bytes: number): string {
 
 function formatDate(iso: string, locale: string): string {
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
+  if (Number.isNaN(d.getTime())) return '-'
   return d.toLocaleString(locale, {
     day: 'numeric',
     month: 'short',
@@ -673,7 +673,7 @@ export default function FileManager({
                         </span>
                       </button>
                       <span className="hidden text-right font-mono text-[12px] text-[#71717a] sm:block">
-                        {entry.is_dir ? '—' : formatSize(entry.size)}
+                        {entry.is_dir ? '-' : formatSize(entry.size)}
                       </span>
                       <span className="hidden text-right text-[12px] text-[#71717a] sm:block">
                         {formatDate(entry.mod_time, locale)}

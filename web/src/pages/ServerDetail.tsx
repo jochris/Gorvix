@@ -238,17 +238,17 @@ export default function ServerDetail({
                   t('RAM'),
                   server.usage
                     ? `${server.usage.memory_mb.toFixed(0)}/${server.memory_limit_mb} MB`
-                    : `—/${server.memory_limit_mb} MB`,
+                    : `-/${server.memory_limit_mb} MB`,
                 ],
                 [
                   t('CPU'),
                   server.usage
                     ? `${server.usage.cpu_percent.toFixed(0)}%/${server.cpu_limit_percent}%`
-                    : `—/${server.cpu_limit_percent}%`,
+                    : `-/${server.cpu_limit_percent}%`,
                 ],
                 [
                   t('Uptime'),
-                  server.usage ? formatUptime(server.usage.uptime_seconds, t) : '—',
+                  server.usage ? formatUptime(server.usage.uptime_seconds, t) : '-',
                 ],
                 [t('Runtime'), server.runtime_mode === 'docker' ? t('Docker') : t('Proses')],
               ] as Array<[string, string]>
@@ -283,7 +283,7 @@ export default function ServerDetail({
               <div>
                 <dt className={LABEL_CLASS}>{t('PID')}</dt>
                 <dd className="mt-1 font-mono text-[13px] text-[#ededed]">
-                  {server.pid || '—'}
+                  {server.pid || '-'}
                 </dd>
               </div>
               <div className="min-w-0 sm:col-span-2">

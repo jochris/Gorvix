@@ -36,7 +36,7 @@ export function statusLabel(status: ServerStatus, t: TranslateFn = identityT): s
 }
 
 export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return '—'
+  if (!Number.isFinite(bytes) || bytes < 0) return '-'
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -44,9 +44,9 @@ export function formatBytes(bytes: number): string {
 }
 
 export function formatDateTime(iso: string | null | undefined, locale = 'id-ID'): string {
-  if (!iso) return '—'
+  if (!iso) return '-'
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
+  if (Number.isNaN(d.getTime())) return '-'
   return d.toLocaleString(locale, {
     day: 'numeric',
     month: 'short',
@@ -60,9 +60,9 @@ export function formatRelativeTime(
   iso: string | null | undefined,
   locale = 'id-ID',
 ): string {
-  if (!iso) return '—'
+  if (!iso) return '-'
   const then = new Date(iso).getTime()
-  if (Number.isNaN(then)) return '—'
+  if (Number.isNaN(then)) return '-'
   const diffSeconds = Math.round((then - Date.now()) / 1000)
   const abs = Math.abs(diffSeconds)
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })

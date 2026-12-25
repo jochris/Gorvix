@@ -54,19 +54,19 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
       <section aria-label={t('Ringkasan server')} className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
           label={t('Total server')}
-          value={servers === null ? '—' : String(total)}
+          value={servers === null ? '-' : String(total)}
           hint={total === 0 ? t('Belum ada server dibuat') : t('Server terdaftar')}
           icon={Server}
         />
         <StatCard
           label={t('Berjalan')}
-          value={servers === null ? '—' : String(running)}
+          value={servers === null ? '-' : String(running)}
           hint={running === 0 ? t('Tidak ada yang aktif') : t('Sedang aktif sekarang')}
           icon={Play}
         />
         <StatCard
           label={t('Egg tersedia')}
-          value={eggCount === null ? '—' : String(eggCount)}
+          value={eggCount === null ? '-' : String(eggCount)}
           hint={eggCount === null ? t('Belum bisa dimuat') : t('Siap dipakai buat server')}
           icon={Egg}
         />

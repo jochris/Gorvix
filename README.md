@@ -18,19 +18,19 @@ create/delete/start/stop/restart/clone, backup, kelola user/subuser,
 API key; admin lihat semua, user cuma miliknya, 1000 terakhir
 disimpan, password/key tidak pernah dicatat). Dari tahap 7: subuser
 per server (owner/admin
-bisa kasih akses ke user terdaftar lain dengan permission per fitur —
+bisa kasih akses ke user terdaftar lain dengan permission per fitur:
 console.view, console.command, power.start/stop/restart, files.read,
 files.write, backup, schedule, database; subuser tanpa permission
 terkait kena 403, orang asing tetap 404 seolah servernya tidak ada,
 edit limit dan hapus server tetap owner/admin saja), database SQLite
 lokal per server (maksimal 5, file asli di data/databases/<id>/,
 bisa didownload), dan egg custom (admin bisa import egg format
-Gorvix atau Pterodactyl — docker_images/variables/startup {{VAR}}
-di-mapping otomatis — export lagi jadi JSON Gorvix, dan hapus egg
+Gorvix atau Pterodactyl, docker_images/variables/startup {{VAR}}
+di-mapping otomatis, lalu export lagi jadi JSON Gorvix, dan hapus egg
 custom; egg bawaan tidak bisa dihapus atau ditimpa). Dari tahap 6:
 backup per server (tar.gz isi
 folder server kecuali .gorvix.log, maksimal 10 per server, download,
-restore pas server berhenti dengan validasi arsip penuh — traversal,
+restore pas server berhenti dengan validasi arsip penuh: traversal,
 symlink/hardlink, dan device ditolak sebelum folder server disentuh),
 schedule cron 5 field per server (aksi restart/start/stop/backup/
 command, timezone host, hasil run terakhir tercatat), API key
@@ -151,7 +151,7 @@ curl -X POST localhost:8080/api/servers/<id>/backups -H 'Authorization: Bearer g
 
 API key jalan sebagai pemiliknya (ownership dan kuota tetap berlaku),
 tapi tidak bisa ganti email/password, bikin/cabut API key, atau kelola
-user — itu tetap harus login session. Cabut key dari panel dan key-nya
+user, itu tetap harus login session. Cabut key dari panel dan key-nya
 langsung tidak bisa dipakai lagi.
 
 ## Tahapan

@@ -308,7 +308,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
                           memori: server.usage.memory_mb.toFixed(0),
                           cpu: server.usage.cpu_percent.toFixed(0),
                         })
-                      : '—'}
+                      : '-'}
                   </span>
                   <div
                     className="flex shrink-0 items-center gap-1"
@@ -440,7 +440,7 @@ function CreateForm({
           >
             {eggs.map((egg) => (
               <option key={egg.name} value={egg.name} className="bg-[#0a0a0a]">
-                {egg.name} — {egg.description}
+                {egg.name} | {egg.description}
               </option>
             ))}
           </select>

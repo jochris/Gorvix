@@ -50,13 +50,13 @@ gitignored. One binary, one port.
 - `DELETE /api/users/:id` (admin) → 409 when the user still has servers, is the last admin, or is yourself
 - `GET /api/eggs` → `{eggs: [{name, path, image, description, startup_command, env, source, custom}]}` (auth; builtin eggs are subfolders of the images dir containing a `Dockerfile`, optional `egg.json` overrides defaults; custom eggs are admin-imported rows with `source: "custom"`, `custom: true`, empty `path`. Merged and sorted by name)
 - `GET /api/eggs/:name` → `{egg}` (builtin or custom)
-- `POST /api/eggs/import` (admin, session only) → 201 `{egg}`; body is raw egg JSON in Gorvix format `{name, description?, image?, startup|startup_command, env?}` or Pterodactyl format `{name, description?, docker_images: {label: image} | docker_image, startup, variables: [{env_variable, default_value}]}`. Pterodactyl mapping: image picked deterministically by sorted `docker_images` label, env from `variables` defaults, `{{VAR}}` in startup becomes `${VAR}`. Name is trimmed + lowercased and must be a slug (`^[a-z0-9][a-z0-9_-]{1,63}$`), startup is required, env keys must be valid identifiers — violations are 400 with the reason; a name colliding with a builtin or custom egg is 409. The import format (`gorvix`|`pterodactyl`) is stored with the egg. Custom eggs work everywhere builtin ones do (create server, docker image)
+- `POST /api/eggs/import` (admin, session only) → 201 `{egg}`; body is raw egg JSON in Gorvix format `{name, description?, image?, startup|startup_command, env?}` or Pterodactyl format `{name, description?, docker_images: {label: image} | docker_image, startup, variables: [{env_variable, default_value}]}`. Pterodactyl mapping: image picked deterministically by sorted `docker_images` label, env from `variables` defaults, `{{VAR}}` in startup becomes `${VAR}`. Name is trimmed + lowercased and must be a slug (`^[a-z0-9][a-z0-9_-]{1,63}$`), startup is required, env keys must be valid identifiers, violations are 400 with the reason; a name colliding with a builtin or custom egg is 409. The import format (`gorvix`|`pterodactyl`) is stored with the egg. Custom eggs work everywhere builtin ones do (create server, docker image)
 - `GET /api/eggs/:name/export` (admin, session only) → downloads `<name>.json` in Gorvix format (`{name, description, image, startup_command, env}`), re-importable as-is; unknown egg 404
 - `DELETE /api/eggs/:name` (admin, session only) → `{status: "ok"}` for custom eggs; builtin eggs are 403, unknown names 404
 - `GET /api/runtime` → `{docker_available, process_available}`
 - `GET /api/servers` → `{servers: [...]}` (running servers include `usage`); admins see all servers, regular users their own plus servers they are a subuser of. Server JSON includes `user_id`, `owner_email`, `access_role` (`admin`|`owner`|`subuser`) and `permissions` (the caller's permission set on that server; all of them for admin/owner)
 - `POST /api/servers` `{name, egg, runtime_mode, startup_command?, env?, memory_limit_mb?, cpu_limit_percent?, port?, owner_id?}` → 201 `{server}`; port auto-allocated from 20000 when omitted. Checked against the owner's quota (server count, total RAM, total CPU): over quota is 403 naming the quota. Limit 0 means unlimited for admins and no allocation for regular users. Admins may pass `owner_id` to create for another user (unknown owner 400); regular users always own what they create
-- `GET /api/servers/:id` → `{server}` with live `usage` when running; any caller with access (admin, owner, subuser) may read it. A caller with no relationship to the server answers 404 `server tidak ditemukan`, same as a missing one — this applies to every per-server endpoint
+- `GET /api/servers/:id` → `{server}` with live `usage` when running; any caller with access (admin, owner, subuser) may read it. A caller with no relationship to the server answers 404 `server tidak ditemukan`, same as a missing one, this applies to every per-server endpoint
 - `PATCH /api/servers/:id` `{memory_limit_mb?, cpu_limit_percent?}` → edit limits (owner or admin only; a subuser gets 403, values > 0), re-checked against the owner's quota excluding this server
 - `DELETE /api/servers/:id` → stops, deletes row, workdir, backup folder, and databases folder (owner or admin only; subuser 403)
 - `POST /api/servers/:id/start|stop|restart` → `{server}`; docker mode without Docker returns 503 `Docker tidak tersedia di host ini`
@@ -76,7 +76,7 @@ gitignored. One binary, one port.
 - `GET /api/servers/:id/backups` → `{backups: [{name, size, created_at}]}` newest first
 - `POST /api/servers/:id/backups` `{name?}` → 201 `{backup: {...}}`; tar.gz of the whole workdir except `.gorvix.log` (symlinks and special files are skipped), stored in `data/backups/<server-id>/`, default name is a timestamp, max 10 per server (409 past that), duplicate name 409, unsafe name 400
 - `GET /api/servers/:id/backups/:name/download` → the `.tar.gz` file
-- `POST /api/servers/:id/backups/:name/restore` → `{status: "ok"}`; server must be stopped (409 while running). Every archive entry is validated before anything changes — absolute paths, `..` traversal, symlinks/hardlinks, and device/fifo entries are rejected with 400 and the workdir stays untouched — then the archive is extracted to a temp folder and swapped in, preserving the current `.gorvix.log`
+- `POST /api/servers/:id/backups/:name/restore` → `{status: "ok"}`; server must be stopped (409 while running). Every archive entry is validated before anything changes: absolute paths, `..` traversal, symlinks/hardlinks, and device/fifo entries are rejected with 400 and the workdir stays untouched, then the archive is extracted to a temp folder and swapped in, preserving the current `.gorvix.log`
 - `DELETE /api/servers/:id/backups/:name` → `{status: "ok"}`; deleting a server also deletes its backup folder
 - `GET /api/servers/:id/schedules` → `{schedules: [{id, server_id, name, cron, action, command, enabled, last_run_at, last_status, created_at}]}`; `last_run_at` is null and `last_status` empty until the first run, then `"ok"` or `"error: ..."`
 - `POST /api/servers/:id/schedules` `{name, cron, action, command, enabled}` → 201 `{schedule: {...}}`; actions: `restart`, `start`, `stop`, `backup`, `command` (command required for the `command` action, cleared for the others); `enabled` defaults to true
@@ -109,8 +109,8 @@ endpoints), `schedule` (all schedule endpoints), and `database`
 (all database endpoints). `POST .../start|stop|restart` each need
 their own `power.*` permission. Admins and the owner implicitly hold
 every permission. A subuser missing the permission an endpoint needs
-gets 403 (`kamu tidak punya izin <permission> untuk server ini`) —
-they already know the server exists — while a caller with no
+gets 403 (`kamu tidak punya izin <permission> untuk server ini`), karena
+they already know the server exists, while a caller with no
 relationship to the server keeps getting the hiding 404. Editing
 limits, deleting the server, and managing subusers stay owner/admin
 only (subuser 403). Subuser grants are removed when the server or

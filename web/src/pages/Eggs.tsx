@@ -306,13 +306,13 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
                   <div className="min-w-0">
                     <dt className={LABEL_CLASS}>{t('Image')}</dt>
                     <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
-                      {egg.image || '—'}
+                      {egg.image || '-'}
                     </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className={LABEL_CLASS}>{t('Startup command')}</dt>
                     <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
-                      {egg.startup_command || '—'}
+                      {egg.startup_command || '-'}
                     </dd>
                   </div>
                   <div className="min-w-0">
