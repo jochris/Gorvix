@@ -4,7 +4,7 @@ import { fetchMe, logout, type User } from './lib/api'
 import type { Page } from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
 import Eggs from './pages/Eggs'
-import ServerDetail from './pages/ServerDetail'
+import ServerDetail, { type ServerTab } from './pages/ServerDetail'
 import Servers from './pages/Servers'
 import Settings from './pages/Settings'
 import Users from './pages/Users'
@@ -19,7 +19,8 @@ export default function App() {
   const [session, setSession] = useState<SessionState>({ status: 'checking' })
   const [page, setPage] = useState<Page>('dashboard')
   const [openServerId, setOpenServerId] = useState<string | null>(null)
-  const [openServerTab, setOpenServerTab] = useState<'console' | 'files'>('console')
+  const [openServerTab, setOpenServerTab] = useState<ServerTab>('console')
+  const [settingsSection, setSettingsSection] = useState<'api-key' | 'activity' | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -45,8 +46,27 @@ export default function App() {
       setOpenServerTab('files')
       setOpenServerId(id)
     }
+    function onOpenServerTab(event: Event) {
+      const detail = (event as CustomEvent<{ id: string; tab: ServerTab }>).detail
+      if (!detail?.id) return
+      setOpenServerTab(detail.tab)
+      setOpenServerId(detail.id)
+    }
+    function onOpenSettingsSection(event: Event) {
+      const section = (event as CustomEvent<'api-key' | 'activity'>).detail
+      if (!section) return
+      setSettingsSection(section)
+      setOpenServerId(null)
+      setPage('settings')
+    }
     window.addEventListener('gorvix:open-files', onOpenFiles)
-    return () => window.removeEventListener('gorvix:open-files', onOpenFiles)
+    window.addEventListener('gorvix:open-server-tab', onOpenServerTab)
+    window.addEventListener('gorvix:open-settings-section', onOpenSettingsSection)
+    return () => {
+      window.removeEventListener('gorvix:open-files', onOpenFiles)
+      window.removeEventListener('gorvix:open-server-tab', onOpenServerTab)
+      window.removeEventListener('gorvix:open-settings-section', onOpenSettingsSection)
+    }
   }, [])
 
   function openServer(id: string) {
@@ -84,7 +104,7 @@ export default function App() {
   if (openServerId) {
     return (
       <ServerDetail
-        key={openServerId}
+        key={`${openServerId}:${openServerTab}`}
         user={session.user}
         serverId={openServerId}
         initialTab={openServerTab}
@@ -122,6 +142,7 @@ export default function App() {
   if (page === 'settings') {
     return (
       <Settings
+        initialSection={settingsSection}
         user={session.user}
         onNavigate={navigate}
         onLogout={handleLogout}

@@ -1,10 +1,18 @@
 import {
+  Archive,
+  CalendarClock,
+  Database,
   Egg,
+  FolderOpen,
+  History,
+  KeyRound,
   LayoutDashboard,
   LoaderCircle,
   LogOut,
   Server,
   Settings,
+  SquareTerminal,
+  UserPlus,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -12,12 +20,19 @@ import type { User } from '../lib/api'
 
 export type Page = 'dashboard' | 'servers' | 'users' | 'eggs' | 'settings'
 
+export type ServerMenuTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser'
+export type SettingsSection = 'api-key' | 'activity'
+
 interface SidebarProps {
   user: User
   page: Page
   onNavigate: (page: Page) => void
   onLogout: () => Promise<void>
   loggingOut: boolean
+  filesActive?: boolean
+  activeServerTab?: ServerMenuTab
+  onOpenServerTab?: (tab: ServerMenuTab) => void
+  onOpenSettingsSection?: (section: SettingsSection) => void
 }
 
 export function Brand() {
@@ -32,51 +47,81 @@ export function Brand() {
 }
 
 interface NavItem {
-  page: Page
   label: string
   icon: LucideIcon
-  adminOnly?: boolean
+  active: boolean
+  action: () => void
 }
 
-const NAV: NavItem[] = [
-  { page: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { page: 'servers', label: 'Servers', icon: Server },
-  { page: 'users', label: 'Users', icon: Users, adminOnly: true },
-  { page: 'eggs', label: 'Eggs', icon: Egg },
-  { page: 'settings', label: 'Settings', icon: Settings },
-]
-
-export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut }: SidebarProps) {
-  const items = NAV.filter((item) => !item.adminOnly || user.role === 'admin')
+export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, filesActive = false, activeServerTab, onOpenServerTab, onOpenSettingsSection }: SidebarProps) {
+  const isAdmin = user.role === 'admin'
+  const groups: Array<{ label: string; items: NavItem[] }> = [
+    {
+      label: 'Utama',
+      items: [
+        { label: 'Dashboard', icon: LayoutDashboard, active: page === 'dashboard', action: () => onNavigate('dashboard') },
+        { label: 'Servers', icon: Server, active: page === 'servers' && !activeServerTab, action: () => onNavigate('servers') },
+        { label: 'File', icon: FolderOpen, active: filesActive, action: () => onOpenServerTab?.('files') },
+      ],
+    },
+    {
+      label: 'Server',
+      items: [
+        { label: 'Console', icon: SquareTerminal, active: activeServerTab === 'console', action: () => onOpenServerTab?.('console') },
+        { label: 'Backup', icon: Archive, active: activeServerTab === 'backup', action: () => onOpenServerTab?.('backup') },
+        { label: 'Schedule', icon: CalendarClock, active: activeServerTab === 'schedule', action: () => onOpenServerTab?.('schedule') },
+        { label: 'Database', icon: Database, active: activeServerTab === 'database', action: () => onOpenServerTab?.('database') },
+        { label: 'Subuser', icon: UserPlus, active: activeServerTab === 'subuser', action: () => onOpenServerTab?.('subuser') },
+      ],
+    },
+    {
+      label: 'Panel',
+      items: [
+        ...(isAdmin ? [{ label: 'Users', icon: Users, active: page === 'users', action: () => onNavigate('users') }] : []),
+        { label: 'Eggs', icon: Egg, active: page === 'eggs', action: () => onNavigate('eggs') },
+      ],
+    },
+    {
+      label: 'Akun',
+      items: [
+        { label: 'API Key', icon: KeyRound, active: false, action: () => onOpenSettingsSection?.('api-key') },
+        { label: 'Activity', icon: History, active: false, action: () => onOpenSettingsSection?.('activity') },
+        { label: 'Settings', icon: Settings, active: page === 'settings', action: () => onNavigate('settings') },
+      ],
+    },
+  ]
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-white/10 px-4 py-5 lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-white/10 px-4 py-5 lg:flex">
       <div className="px-2">
         <Brand />
       </div>
 
-      <p className="mt-8 px-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
-        Menu
-      </p>
-      <nav className="mt-2 flex flex-col gap-0.5" aria-label="Utama">
-        {items.map(({ page: target, label, icon: Icon }) => {
-          const active = page === target
-          return (
-            <button
-              key={target}
-              type="button"
-              aria-current={active ? 'page' : undefined}
-              onClick={() => onNavigate(target)}
-              className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
-                active
-                  ? 'bg-white/5 text-[#ededed]'
-                  : 'text-[#a1a1aa] hover:bg-white/5 hover:text-[#ededed]'
-              }`}
-            >
-              <Icon size={17} strokeWidth={1.75} />
-              {label}
-            </button>
-          )
-        })}
+      <nav className="mt-4 flex flex-col" aria-label="Utama">
+        {groups.map((group) => (
+          <div key={group.label} className="mt-5 first:mt-2">
+            <p className="px-2.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
+              {group.label}
+            </p>
+            <div className="mt-1.5 flex flex-col gap-0.5">
+              {group.items.map(({ label, icon: Icon, active, action }) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={action}
+                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
+                    active
+                      ? 'bg-white/5 text-[#ededed]'
+                      : 'text-[#a1a1aa] hover:bg-white/5 hover:text-[#ededed]'
+                  }`}
+                >
+                  <Icon size={17} strokeWidth={1.75} className="shrink-0" />
+                  <span className="min-w-0 truncate">{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </nav>
 
       <div className="mt-auto border-t border-white/10 pt-3">

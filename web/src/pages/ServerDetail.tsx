@@ -162,7 +162,7 @@ export default function ServerDetail({
   const running = server?.status === 'running'
 
   return (
-    <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout} filesActive={effectiveTab === 'files'} onOpenFiles={() => setTab('files')}>
+    <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout} filesActive={effectiveTab === 'files'} onOpenFiles={() => setTab('files')} activeServerTab={effectiveTab} onOpenServerTab={setTab}>
       <button
         type="button"
         onClick={onBack}

@@ -95,8 +95,9 @@ export default function ApiKeys() {
 
   return (
     <section
+      id="api-key"
       aria-label="API key"
-      className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
+      className="mt-3 scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>API key</p>
       <p className="mt-2 max-w-xl text-sm text-[#a1a1aa]">

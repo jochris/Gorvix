@@ -1,18 +1,29 @@
 import {
+  Archive,
+  CalendarClock,
+  Database,
   Egg,
   FolderOpen,
+  History,
+  KeyRound,
   LayoutDashboard,
   LoaderCircle,
   LogOut,
   Menu,
   Server,
   Settings,
+  SquareTerminal,
+  UserPlus,
   Users,
   X,
+  type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { User } from '../lib/api'
 import Sidebar, { Brand, type Page } from './Sidebar'
+
+export type ServerMenuTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser'
+export type SettingsSection = 'api-key' | 'activity'
 
 interface LayoutProps {
   user: User
@@ -22,10 +33,13 @@ interface LayoutProps {
   onLogout: () => Promise<void>
   filesActive?: boolean
   onOpenFiles?: () => void
+  activeServerTab?: ServerMenuTab
+  onOpenServerTab?: (tab: ServerMenuTab) => void
+  onOpenSettingsSection?: (section: SettingsSection) => void
   children: ReactNode
 }
 
-export default function Layout({ user, page, title, onNavigate, onLogout, filesActive = false, onOpenFiles, children }: LayoutProps) {
+export default function Layout({ user, page, title, onNavigate, onLogout, filesActive = false, onOpenFiles, activeServerTab, onOpenServerTab, onOpenSettingsSection, children }: LayoutProps) {
   const [loggingOut, setLoggingOut] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -56,20 +70,39 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
 
   const isAdmin = user.role === 'admin'
 
-  function openFiles() {
+  function openServerTab(tab: ServerMenuTab) {
     setMenuOpen(false)
-    if (onOpenFiles) {
+    if (tab === 'files' && onOpenFiles) {
       onOpenFiles()
+      return
+    }
+    if (onOpenServerTab) {
+      onOpenServerTab(tab)
       return
     }
     const lastServerId = window.localStorage.getItem('gorvix:lastServerId')
     if (lastServerId) {
-      window.dispatchEvent(new CustomEvent('gorvix:open-files', { detail: lastServerId }))
+      window.dispatchEvent(
+        new CustomEvent('gorvix:open-server-tab', { detail: { id: lastServerId, tab } }),
+      )
     } else {
       window.sessionStorage.setItem('gorvix:filesHint', '1')
       window.dispatchEvent(new Event('gorvix:files-hint'))
       onNavigate('servers')
     }
+  }
+
+  function openFiles() {
+    openServerTab('files')
+  }
+
+  function openSettingsSection(section: SettingsSection) {
+    setMenuOpen(false)
+    if (onOpenSettingsSection) {
+      onOpenSettingsSection(section)
+      return
+    }
+    window.dispatchEvent(new CustomEvent('gorvix:open-settings-section', { detail: section }))
   }
 
   const dock = [
@@ -79,21 +112,48 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
     { label: 'Settings', icon: Settings, active: page === 'settings', action: () => navigate('settings') },
   ]
 
-  const drawerItems: Array<{
-    target: Page | null
+  interface DrawerItem {
     label: string
-    icon: typeof LayoutDashboard
+    icon: LucideIcon
     active: boolean
     action: () => void
-  }> = [
-    { target: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, active: page === 'dashboard', action: () => navigate('dashboard') },
-    { target: 'servers', label: 'Server', icon: Server, active: page === 'servers' && !filesActive, action: () => navigate('servers') },
-    { target: null, label: 'File', icon: FolderOpen, active: filesActive, action: openFiles },
-    ...(isAdmin
-      ? [{ target: 'users' as Page, label: 'Users', icon: Users, active: page === 'users', action: () => navigate('users') }]
-      : []),
-    { target: 'eggs', label: 'Eggs', icon: Egg, active: page === 'eggs', action: () => navigate('eggs') },
-    { target: 'settings', label: 'Settings', icon: Settings, active: page === 'settings', action: () => navigate('settings') },
+  }
+  const drawerGroups: Array<{ label: string; items: DrawerItem[] }> = [
+    {
+      label: 'Utama',
+      items: [
+        { label: 'Dashboard', icon: LayoutDashboard, active: page === 'dashboard', action: () => navigate('dashboard') },
+        { label: 'Server', icon: Server, active: page === 'servers' && !activeServerTab, action: () => navigate('servers') },
+        { label: 'File', icon: FolderOpen, active: filesActive, action: openFiles },
+      ],
+    },
+    {
+      label: 'Server',
+      items: [
+        { label: 'Console', icon: SquareTerminal, active: activeServerTab === 'console', action: () => openServerTab('console') },
+        { label: 'Backup', icon: Archive, active: activeServerTab === 'backup', action: () => openServerTab('backup') },
+        { label: 'Schedule', icon: CalendarClock, active: activeServerTab === 'schedule', action: () => openServerTab('schedule') },
+        { label: 'Database', icon: Database, active: activeServerTab === 'database', action: () => openServerTab('database') },
+        { label: 'Subuser', icon: UserPlus, active: activeServerTab === 'subuser', action: () => openServerTab('subuser') },
+      ],
+    },
+    {
+      label: 'Panel',
+      items: [
+        ...(isAdmin
+          ? [{ label: 'Users', icon: Users, active: page === 'users', action: () => navigate('users') }]
+          : []),
+        { label: 'Eggs', icon: Egg, active: page === 'eggs', action: () => navigate('eggs') },
+      ],
+    },
+    {
+      label: 'Akun',
+      items: [
+        { label: 'API Key', icon: KeyRound, active: false, action: () => openSettingsSection('api-key') },
+        { label: 'Activity', icon: History, active: false, action: () => openSettingsSection('activity') },
+        { label: 'Settings', icon: Settings, active: page === 'settings', action: () => navigate('settings') },
+      ],
+    },
   ]
 
   function navigate(target: Page) {
@@ -103,7 +163,17 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
 
   return (
     <div className="flex min-h-dvh w-full max-w-full overflow-x-clip">
-      <Sidebar user={user} page={page} onNavigate={onNavigate} onLogout={handleLogout} loggingOut={loggingOut} />
+      <Sidebar
+        user={user}
+        page={page}
+        onNavigate={onNavigate}
+        onLogout={handleLogout}
+        loggingOut={loggingOut}
+        filesActive={filesActive}
+        activeServerTab={activeServerTab}
+        onOpenServerTab={openServerTab}
+        onOpenSettingsSection={openSettingsSection}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex min-w-0 items-center gap-3 border-b border-white/10 bg-[#0a0a0a]/90 px-4 py-3 backdrop-blur sm:px-6 sm:py-3.5 lg:px-8">
@@ -192,25 +262,31 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
               </button>
             </div>
 
-            <p className="mt-5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
-              Menu
-            </p>
-            <nav aria-label="Semua halaman" className="mt-2 flex flex-col gap-0.5">
-              {drawerItems.map(({ label, icon: Icon, active, action }) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-current={active ? 'page' : undefined}
-                  onClick={action}
-                  className={`flex min-w-0 items-center gap-3 rounded-full px-3.5 py-2.5 text-left text-sm transition-colors ${
-                    active
-                      ? 'bg-white/10 text-[#ededed]'
-                      : 'text-[#a1a1aa] hover:bg-white/5 hover:text-[#ededed]'
-                  }`}
-                >
-                  <Icon size={18} strokeWidth={1.75} className="shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{label}</span>
-                </button>
+            <nav aria-label="Semua halaman" className="mt-1 flex flex-col">
+              {drawerGroups.map((group) => (
+                <div key={group.label} className="mt-4 first:mt-3">
+                  <p className="px-3.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
+                    {group.label}
+                  </p>
+                  <div className="mt-1.5 flex flex-col gap-0.5">
+                    {group.items.map(({ label, icon: Icon, active, action }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        aria-current={active ? 'page' : undefined}
+                        onClick={action}
+                        className={`flex min-w-0 items-center gap-3 rounded-full px-3.5 py-2.5 text-left text-sm transition-colors ${
+                          active
+                            ? 'bg-white/10 text-[#ededed]'
+                            : 'text-[#a1a1aa] hover:bg-white/5 hover:text-[#ededed]'
+                        }`}
+                      >
+                        <Icon size={18} strokeWidth={1.75} className="shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               ))}
             </nav>
 

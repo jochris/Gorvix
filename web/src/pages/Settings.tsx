@@ -1,5 +1,5 @@
 import { Check, LoaderCircle } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import ActivityLog from '../components/ActivityLog'
 import ApiKeys from '../components/ApiKeys'
 import Layout from '../components/Layout'
@@ -9,6 +9,7 @@ import { ApiError, updateEmail, updatePassword, type User } from '../lib/api'
 import { RoleBadge } from './Users'
 
 interface SettingsProps {
+  initialSection?: 'api-key' | 'activity' | null
   user: User
   onNavigate: (page: Page) => void
   onLogout: () => Promise<void>
@@ -24,7 +25,18 @@ function limitText(value: number, unit = ''): string {
 const PRIMARY_BUTTON =
   'mt-5 flex w-full items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:w-auto sm:py-2'
 
-export default function Settings({ user, onNavigate, onLogout, onUserChange }: SettingsProps) {
+export default function Settings({ initialSection, user, onNavigate, onLogout, onUserChange }: SettingsProps) {
+  useEffect(() => {
+    if (!initialSection) return
+    const timer = window.setTimeout(() => {
+      document.getElementById(initialSection)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [initialSection])
+
+  function scrollToSection(section: 'api-key' | 'activity') {
+    document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   return (
     <Layout
       user={user}
@@ -32,6 +44,7 @@ export default function Settings({ user, onNavigate, onLogout, onUserChange }: S
       title="Settings"
       onNavigate={onNavigate}
       onLogout={onLogout}
+      onOpenSettingsSection={scrollToSection}
     >
       <p className={LABEL_CLASS}>Akun kamu</p>
       <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">Settings</h1>
