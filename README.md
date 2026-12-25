@@ -6,9 +6,12 @@ Android lokal.
 
 Dua mode runtime: mode Docker untuk server normal, dan mode proses
 langsung tanpa Docker untuk perangkat kecil (Android, laptop, VPS kentang).
-Tahap 3 sudah jalan: bikin server dari egg, start/stop/restart, status,
-resource usage, dan console realtime (log live + kirim command ke stdin
-server, backlog 200 baris terakhir pas console dibuka). Mode proses limit RAM-nya diawasi monitor (proses
+Tahap 4 sudah jalan: bikin server dari egg, start/stop/restart, status,
+resource usage, console realtime (log live + kirim command ke stdin
+server, backlog 200 baris terakhir pas console dibuka), dan file manager
+per server (list, edit teks sampai 1 MB, upload sampai 100 MB per file,
+download, buat/rename/hapus file dan folder, path traversal dan symlink
+keluar folder server ditolak, .gorvix.log disembunyikan dan dilindungi). Mode proses limit RAM-nya diawasi monitor (proses
 dimatikan kalau lewat limit), limit CPU di bawah 100% menurunkan prioritas
 proses via nice. Mode Docker dapat limit beneran dari --memory/--cpus,
 dan kalau Docker tidak ada di host, panel menandainya tidak tersedia.

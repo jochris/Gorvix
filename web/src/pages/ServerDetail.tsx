@@ -1,6 +1,7 @@
 import { ArrowLeft, LoaderCircle, Play, RotateCcw, Square, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import Console from '../components/Console'
+import FileManager from '../components/FileManager'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
 import { LABEL_CLASS, StatusDot, formatUptime, statusLabel } from '../components/ui'
@@ -31,6 +32,7 @@ export default function ServerDetail({
   const [server, setServer] = useState<GorvixServer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [tab, setTab] = useState<'console' | 'files'>('console')
 
   useEffect(() => {
     let cancelled = false
@@ -220,7 +222,35 @@ export default function ServerDetail({
             </dl>
           </section>
 
-          <Console serverId={server.id} status={server.status} runtimeMode={server.runtime_mode} />
+          <div className="mt-6 flex gap-2" role="tablist" aria-label="Console dan files">
+            {(
+              [
+                ['console', 'Console'],
+                ['files', 'Files'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={tab === value}
+                onClick={() => setTab(value)}
+                className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+                  tab === value
+                    ? 'border-white bg-white text-black'
+                    : 'border-white/20 text-[#ededed] hover:border-white/40'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'console' ? (
+            <Console serverId={server.id} status={server.status} runtimeMode={server.runtime_mode} />
+          ) : (
+            <FileManager serverId={server.id} />
+          )}
         </>
       )}
     </Layout>

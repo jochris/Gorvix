@@ -18,7 +18,7 @@ import (
 )
 
 // Version is the backend version reported by GET /api/health.
-const Version = "0.3.0"
+const Version = "0.4.0"
 
 const userContextKey = "gorvix_user"
 
@@ -68,6 +68,14 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.POST("/servers/:id/stop", s.serverAction("stop"), s.requireAuth)
 	api.POST("/servers/:id/restart", s.serverAction("restart"), s.requireAuth)
 	api.GET("/servers/:id/console", s.serverConsole, s.requireAuth)
+	api.GET("/servers/:id/files", s.listFiles, s.requireAuth)
+	api.POST("/servers/:id/files", s.createFile, s.requireAuth)
+	api.DELETE("/servers/:id/files", s.deleteFile, s.requireAuth)
+	api.GET("/servers/:id/files/content", s.readFile, s.requireAuth)
+	api.PUT("/servers/:id/files/content", s.writeFile, s.requireAuth)
+	api.POST("/servers/:id/files/rename", s.renameFile, s.requireAuth)
+	api.POST("/servers/:id/files/upload", s.uploadFiles, s.requireAuth)
+	api.GET("/servers/:id/files/download", s.downloadFile, s.requireAuth)
 	return s
 }
 

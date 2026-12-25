@@ -22,7 +22,7 @@ go run ./cmd/gorvix
 | `GORVIX_IMAGES_DIR` | `../images` | Egg images dir, relative to `backend/` |
 | `GORVIX_DATA_DIR` | `../data` | Data dir; server workdirs under `data/servers/<id>` |
 
-## Endpoints (tahap 3)
+## Endpoints (tahap 4)
 
 - `GET /api/health` → `{status, version}`
 - `POST /api/auth/login` `{email, password}` → sets `gorvix_session` cookie (httpOnly, SameSite=Lax, 7 days), returns `{user}`
@@ -37,6 +37,15 @@ go run ./cmd/gorvix
 - `DELETE /api/servers/:id` → stops, deletes row and workdir
 - `POST /api/servers/:id/start|stop|restart` → `{server}`; docker mode without Docker returns 503 `Docker tidak tersedia di host ini`
 - `GET /api/servers/:id/console` → WebSocket (session cookie auth, 401 before upgrade without it). Server sends `{"type":"status",...}`, then up to 200 backlog lines (`{"type":"line","stream":"log","backlog":true}` from `.gorvix.log`, or `docker logs --tail 200` in docker mode), then live lines (`stream`: `stdout`/`stderr`/`system`/`command`). Client sends `{"type":"command","text":"..."}`; the command is written to the server stdin and echoed to all viewers, or answered with `{"type":"error","message":...}` when the server is stopped or its stdin is unavailable (started before a backend restart). Many viewers per server are fine.
+- `GET /api/servers/:id/files?path=` → list folder di workdir server (`.gorvix.log` disembunyikan)
+- `POST /api/servers/:id/files` `{path, is_dir}` → buat file/folder baru, 409 kalau sudah ada
+- `DELETE /api/servers/:id/files?path=` → hapus file/folder rekursif, root ditolak
+- `GET /api/servers/:id/files/content?path=` → isi file teks, maks 1 MB, binary ditolak 400
+- `PUT /api/servers/:id/files/content` `{path, content}` → simpan editor, atomik
+- `POST /api/servers/:id/files/rename` `{from, to}` → rename/pindah, tujuan tidak boleh sudah ada
+- `POST /api/servers/:id/files/upload?path=` → multipart `file`, streaming, maks 100 MB per file, menimpa nama yang sama
+- `GET /api/servers/:id/files/download?path=` → download file
+- Semua path file divalidasi: `../`, path absolut, dan symlink keluar workdir ditolak; `.gorvix.log` tidak bisa dibaca/diedit/dihapus dari file manager (403)
 
 Process mode runs the startup command via `sh -c` in the server workdir,
 output captured line by line into `.gorvix.log` and the live console,

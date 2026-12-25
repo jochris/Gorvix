@@ -231,3 +231,89 @@ export async function serverAction(
   })
   return data.server
 }
+
+export interface FileEntry {
+  name: string
+  path: string
+  is_dir: boolean
+  is_symlink?: boolean
+  size: number
+  mod_time: string
+}
+
+const filesBase = (id: string) => `/api/servers/${id}/files`
+
+export async function fetchFiles(
+  id: string,
+  path: string,
+): Promise<{ path: string; entries: FileEntry[] }> {
+  const data = await request<{ path: string; entries: FileEntry[] }>(
+    `${filesBase(id)}?path=${encodeURIComponent(path)}`,
+  )
+  return { path: data.path, entries: data.entries ?? [] }
+}
+
+export async function fetchFileContent(
+  id: string,
+  path: string,
+): Promise<{ path: string; content: string; size: number }> {
+  return request(`${filesBase(id)}/content?path=${encodeURIComponent(path)}`)
+}
+
+export async function saveFileContent(id: string, path: string, content: string): Promise<void> {
+  await request<unknown>(`${filesBase(id)}/content`, {
+    method: 'PUT',
+    body: JSON.stringify({ path, content }),
+  })
+}
+
+export async function createFileEntry(id: string, path: string, isDir: boolean): Promise<void> {
+  await request<unknown>(filesBase(id), {
+    method: 'POST',
+    body: JSON.stringify({ path, is_dir: isDir }),
+  })
+}
+
+export async function renameFileEntry(id: string, from: string, to: string): Promise<void> {
+  await request<unknown>(`${filesBase(id)}/rename`, {
+    method: 'POST',
+    body: JSON.stringify({ from, to }),
+  })
+}
+
+export async function deleteFileEntry(id: string, path: string): Promise<void> {
+  await request<unknown>(`${filesBase(id)}?path=${encodeURIComponent(path)}`, {
+    method: 'DELETE',
+  })
+}
+
+export async function uploadFiles(
+  id: string,
+  dir: string,
+  files: File[],
+): Promise<{ name: string; size: number }[]> {
+  const form = new FormData()
+  for (const file of files) form.append('file', file)
+  let response: Response
+  try {
+    response = await fetch(`${filesBase(id)}/upload?path=${encodeURIComponent(dir)}`, {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    })
+  } catch {
+    throw new ApiError('Tidak bisa terhubung ke server. Coba lagi sebentar.', 0)
+  }
+  const data: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new ApiError(readErrorMessage(data, 'Upload gagal. Coba lagi.'), response.status)
+  }
+  if (isRecord(data) && Array.isArray(data.files)) {
+    return data.files as { name: string; size: number }[]
+  }
+  return []
+}
+
+export function fileDownloadUrl(id: string, path: string): string {
+  return `${filesBase(id)}/download?path=${encodeURIComponent(path)}`
+}
