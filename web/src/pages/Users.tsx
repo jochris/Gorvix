@@ -2,7 +2,7 @@ import { Check, LoaderCircle, Pencil, Plus, Trash2, Users as UsersIcon, X } from
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
-import { INPUT_CLASS, LABEL_CLASS } from '../components/ui'
+import { INPUT_CLASS, LABEL_CLASS, type TranslateFn } from '../components/ui'
 import {
   ApiError,
   createUser,
@@ -14,6 +14,7 @@ import {
   type User,
   type UserRole,
 } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 
 interface UsersProps {
   user: User
@@ -23,14 +24,16 @@ interface UsersProps {
 
 type PanelKind = 'edit' | 'reset' | 'delete'
 
-const fmt = (value: number) => new Intl.NumberFormat('id-ID').format(Math.round(value))
+const fmt = (value: number, locale: string) =>
+  new Intl.NumberFormat(locale).format(Math.round(value))
 
 /** Limit 0 artinya tanpa batas (terutama buat admin). */
-function limitText(value: number, unit = ''): string {
-  return value === 0 ? 'Tanpa batas' : `${fmt(value)}${unit}`
+function limitText(value: number, t: TranslateFn, locale: string, unit = ''): string {
+  return value === 0 ? t('Tanpa batas') : `${fmt(value, locale)}${unit}`
 }
 
 export function RoleBadge({ role }: { role: UserRole }) {
+  const { t } = useI18n()
   return (
     <span
       className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
@@ -39,12 +42,13 @@ export function RoleBadge({ role }: { role: UserRole }) {
           : 'border-white/10 text-[#a1a1aa]'
       }`}
     >
-      {role === 'admin' ? 'Admin' : 'User'}
+      {role === 'admin' ? t('Admin') : t('User')}
     </span>
   )
 }
 
 export default function Users({ user, onNavigate, onLogout }: UsersProps) {
+  const { t, locale } = useI18n()
   const [users, setUsers] = useState<AdminUser[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -55,7 +59,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
     try {
       setUsers(await fetchUsers())
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal memuat daftar user.')
+      setError(err instanceof ApiError ? err.message : t('Gagal memuat daftar user.'))
       setUsers([])
     }
   }
@@ -70,13 +74,13 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
   }
 
   return (
-    <Layout user={user} page="users" title="Users" onNavigate={onNavigate} onLogout={onLogout}>
+    <Layout user={user} page="users" title={t('Users')} onNavigate={onNavigate} onLogout={onLogout}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className={LABEL_CLASS}>Admin</p>
-          <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">Users</h1>
+          <p className={LABEL_CLASS}>{t('Admin')}</p>
+          <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">{t('Users')}</h1>
           <p className="mt-1.5 text-sm text-[#a1a1aa]">
-            Kelola akun dan limit server, RAM, sama CPU tiap user.
+            {t('Kelola akun dan limit server, RAM, sama CPU tiap user.')}
           </p>
         </div>
         <button
@@ -88,7 +92,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
           className="flex items-center gap-1.5 rounded-full border border-white px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black"
         >
           {showForm ? <X size={16} strokeWidth={1.75} /> : <Plus size={16} strokeWidth={1.75} />}
-          {showForm ? 'Tutup' : 'Buat user'}
+          {showForm ? t('Tutup') : t('Buat user')}
         </button>
       </div>
 
@@ -108,7 +112,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
         <CreateUserForm
           onCreated={async (email) => {
             setShowForm(false)
-            setNotice(`User ${email} berhasil dibuat.`)
+            setNotice(t('User {email} berhasil dibuat.', { email }))
             await load()
           }}
         />
@@ -123,13 +127,13 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
           <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[#a1a1aa]">
             <UsersIcon size={18} strokeWidth={1.75} />
           </span>
-          <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">Belum ada user</h2>
+          <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{t('Belum ada user')}</h2>
           <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-[#a1a1aa]">
-            Klik Buat user buat nambah akun baru.
+            {t('Klik Buat user buat nambah akun baru.')}
           </p>
         </section>
       ) : (
-        <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Daftar user">
+        <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label={t('Daftar user')}>
           {users.map((entry) => (
             <article
               key={entry.id}
@@ -142,24 +146,24 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                 <RoleBadge role={entry.role} />
               </div>
               {entry.id === user.id && (
-                <p className="mt-1 text-[12px] text-[#71717a]">Akun kamu sendiri</p>
+                <p className="mt-1 text-[12px] text-[#71717a]">{t('Akun kamu sendiri')}</p>
               )}
 
               <dl className="mt-4 flex flex-col gap-1.5 text-[13px]">
                 <UsageRow
-                  label="Server"
-                  used={fmt(entry.server_count)}
-                  limit={limitText(entry.max_servers)}
+                  label={t('Server')}
+                  used={fmt(entry.server_count, locale)}
+                  limit={limitText(entry.max_servers, t, locale)}
                 />
                 <UsageRow
-                  label="RAM"
-                  used={`${fmt(entry.allocated_memory_mb)} MB`}
-                  limit={limitText(entry.max_memory_mb, ' MB')}
+                  label={t('RAM')}
+                  used={`${fmt(entry.allocated_memory_mb, locale)} MB`}
+                  limit={limitText(entry.max_memory_mb, t, locale, ' MB')}
                 />
                 <UsageRow
-                  label="CPU"
-                  used={`${fmt(entry.allocated_cpu_percent)}%`}
-                  limit={limitText(entry.max_cpu_percent, '%')}
+                  label={t('CPU')}
+                  used={`${fmt(entry.allocated_cpu_percent, locale)}%`}
+                  limit={limitText(entry.max_cpu_percent, t, locale, '%')}
                 />
               </dl>
 
@@ -169,25 +173,25 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                   onClick={() => togglePanel(entry.id, 'edit')}
                 >
                   <Pencil size={13} strokeWidth={1.75} />
-                  Edit
+                  {t('Edit')}
                 </ActionButton>
                 <ActionButton
                   active={panel?.id === entry.id && panel.kind === 'reset'}
                   onClick={() => togglePanel(entry.id, 'reset')}
                 >
-                  Reset password
+                  {t('Reset password')}
                 </ActionButton>
                 <button
                   type="button"
                   disabled={entry.id === user.id}
                   title={
-                    entry.id === user.id ? 'Tidak bisa menghapus akun sendiri' : undefined
+                    entry.id === user.id ? t('Tidak bisa menghapus akun sendiri') : undefined
                   }
                   onClick={() => togglePanel(entry.id, 'delete')}
                   className="flex items-center gap-1 rounded-full border border-[#f51313]/40 px-3 py-1.5 text-[13px] text-[#ededed] transition-colors hover:bg-[#f51313]/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                   <Trash2 size={13} strokeWidth={1.75} />
-                  Hapus
+                  {t('Hapus')}
                 </button>
               </div>
 
@@ -200,7 +204,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                       (prev ?? []).map((u) => (u.id === updated.id ? { ...u, ...updated } : u)),
                     )
                     setPanel(null)
-                    setNotice(`Limit ${updated.email} berhasil diperbarui.`)
+                    setNotice(t('Limit {email} berhasil diperbarui.', { email: updated.email }))
                   }}
                 />
               )}
@@ -210,7 +214,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                   onCancel={() => setPanel(null)}
                   onDone={() => {
                     setPanel(null)
-                    setNotice(`Password ${entry.email} berhasil direset.`)
+                    setNotice(t('Password {email} berhasil direset.', { email: entry.email }))
                   }}
                 />
               )}
@@ -221,7 +225,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                   onDone={() => {
                     setUsers((prev) => (prev ?? []).filter((u) => u.id !== entry.id))
                     setPanel(null)
-                    setNotice(`User ${entry.email} berhasil dihapus.`)
+                    setNotice(t('User {email} berhasil dihapus.', { email: entry.email }))
                   }}
                 />
               )}
@@ -283,25 +287,26 @@ function LimitFields({
   values: LimitValues
   onChange: (patch: Partial<LimitValues>) => void
 }) {
+  const { t } = useI18n()
   return (
     <>
       <label className="block min-w-0">
-        <span className={LABEL_CLASS}>Role</span>
+        <span className={LABEL_CLASS}>{t('Role')}</span>
         <select
           value={values.role}
           onChange={(e) => onChange({ role: e.target.value as UserRole })}
           className={`mt-2 ${INPUT_CLASS}`}
         >
           <option value="user" className="bg-[#0a0a0a]">
-            User
+            {t('User')}
           </option>
           <option value="admin" className="bg-[#0a0a0a]">
-            Admin
+            {t('Admin')}
           </option>
         </select>
       </label>
       <label className="block min-w-0">
-        <span className={LABEL_CLASS}>Maks server</span>
+        <span className={LABEL_CLASS}>{t('Maks server')}</span>
         <input
           value={values.maxServers}
           onChange={(e) => onChange({ maxServers: e.target.value })}
@@ -312,7 +317,7 @@ function LimitFields({
         />
       </label>
       <label className="block min-w-0">
-        <span className={LABEL_CLASS}>Maks RAM (MB)</span>
+        <span className={LABEL_CLASS}>{t('Maks RAM (MB)')}</span>
         <input
           value={values.maxMemory}
           onChange={(e) => onChange({ maxMemory: e.target.value })}
@@ -323,7 +328,7 @@ function LimitFields({
         />
       </label>
       <label className="block min-w-0">
-        <span className={LABEL_CLASS}>Maks CPU (%)</span>
+        <span className={LABEL_CLASS}>{t('Maks CPU (%)')}</span>
         <input
           value={values.maxCpu}
           onChange={(e) => onChange({ maxCpu: e.target.value })}
@@ -350,6 +355,7 @@ const PRIMARY_BUTTON =
   'flex w-full items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:w-auto sm:py-2'
 
 function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<void> }) {
+  const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [limits, setLimits] = useState<LimitValues>({
@@ -374,7 +380,7 @@ function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<v
       })
       await onCreated(created.email)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal membuat user.')
+      setError(err instanceof ApiError ? err.message : t('Gagal membuat user.'))
     } finally {
       setSubmitting(false)
     }
@@ -385,41 +391,41 @@ function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<v
       onSubmit={handleSubmit}
       className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
     >
-      <p className={LABEL_CLASS}>User baru</p>
+      <p className={LABEL_CLASS}>{t('User baru')}</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Email</span>
+          <span className={LABEL_CLASS}>{t('Email')}</span>
           <input
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             type="email"
             required
             autoComplete="off"
-            placeholder="nama@email.com"
+            placeholder={t('nama@email.com')}
             className={`mt-2 ${INPUT_CLASS}`}
           />
         </label>
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Password</span>
+          <span className={LABEL_CLASS}>{t('Password')}</span>
           <input
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             type="password"
             required
             autoComplete="new-password"
-            placeholder="Password awal user"
+            placeholder={t('Password awal user')}
             className={`mt-2 ${INPUT_CLASS}`}
           />
         </label>
         <LimitFields values={limits} onChange={(patch) => setLimits((v) => ({ ...v, ...patch }))} />
       </div>
       <p className="mt-3 text-[13px] text-[#71717a]">
-        Limit 0 artinya tanpa batas, biasanya buat admin.
+        {t('Limit 0 artinya tanpa batas, biasanya buat admin.')}
       </p>
       {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
       <button type="submit" disabled={submitting} className={`mt-5 ${PRIMARY_BUTTON}`}>
         {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
-        Buat user
+        {t('Buat user')}
       </button>
     </form>
   )
@@ -434,6 +440,7 @@ function EditUserForm({
   onCancel: () => void
   onSaved: (updated: User) => void
 }) {
+  const { t } = useI18n()
   const [limits, setLimits] = useState<LimitValues>({
     role: entry.role,
     maxServers: String(entry.max_servers),
@@ -451,7 +458,7 @@ function EditUserForm({
     try {
       onSaved(await updateUser(entry.id, toLimitInput(limits)))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal memperbarui user.')
+      setError(err instanceof ApiError ? err.message : t('Gagal memperbarui user.'))
     } finally {
       setSubmitting(false)
     }
@@ -459,23 +466,23 @@ function EditUserForm({
 
   return (
     <form onSubmit={handleSubmit} className="mt-4 border-t border-white/5 pt-4">
-      <p className={LABEL_CLASS}>Edit role dan limit</p>
+      <p className={LABEL_CLASS}>{t('Edit role dan limit')}</p>
       <div className="mt-3 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
         <LimitFields values={limits} onChange={(patch) => setLimits((v) => ({ ...v, ...patch }))} />
       </div>
-      <p className="mt-3 text-[13px] text-[#71717a]">Limit 0 artinya tanpa batas.</p>
+      <p className="mt-3 text-[13px] text-[#71717a]">{t('Limit 0 artinya tanpa batas.')}</p>
       {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
       <div className="mt-4 flex flex-wrap gap-1.5">
         <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
           {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
-          Simpan
+          {t('Simpan')}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-full border border-white/10 px-4 py-2.5 text-sm text-[#a1a1aa] transition-colors hover:border-white/20 hover:text-[#ededed] sm:py-2"
         >
-          Batal
+          {t('Batal')}
         </button>
       </div>
     </form>
@@ -491,6 +498,7 @@ function ResetPasswordForm({
   onCancel: () => void
   onDone: () => void
 }) {
+  const { t } = useI18n()
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -504,7 +512,7 @@ function ResetPasswordForm({
       await resetUserPassword(entry.id, password)
       onDone()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal mereset password.')
+      setError(err instanceof ApiError ? err.message : t('Gagal mereset password.'))
     } finally {
       setSubmitting(false)
     }
@@ -513,14 +521,14 @@ function ResetPasswordForm({
   return (
     <form onSubmit={handleSubmit} className="mt-4 border-t border-white/5 pt-4">
       <label className="block min-w-0">
-        <span className={LABEL_CLASS}>Password baru</span>
+        <span className={LABEL_CLASS}>{t('Password baru')}</span>
         <input
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           type="password"
           required
           autoComplete="new-password"
-          placeholder="Password baru buat user ini"
+          placeholder={t('Password baru buat user ini')}
           className={`mt-2 ${INPUT_CLASS}`}
         />
       </label>
@@ -528,14 +536,14 @@ function ResetPasswordForm({
       <div className="mt-4 flex flex-wrap gap-1.5">
         <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
           {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
-          Reset password
+          {t('Reset password')}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-full border border-white/10 px-4 py-2.5 text-sm text-[#a1a1aa] transition-colors hover:border-white/20 hover:text-[#ededed] sm:py-2"
         >
-          Batal
+          {t('Batal')}
         </button>
       </div>
     </form>
@@ -551,6 +559,7 @@ function DeleteUserConfirm({
   onCancel: () => void
   onDone: () => void
 }) {
+  const { t } = useI18n()
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -562,7 +571,7 @@ function DeleteUserConfirm({
       await deleteUser(entry.id)
       onDone()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal menghapus user.')
+      setError(err instanceof ApiError ? err.message : t('Gagal menghapus user.'))
     } finally {
       setSubmitting(false)
     }
@@ -571,8 +580,8 @@ function DeleteUserConfirm({
   return (
     <div className="mt-4 border-t border-white/5 pt-4">
       <p className="text-sm leading-relaxed text-[#a1a1aa]">
-        Yakin hapus <span className="break-all text-[#ededed]">{entry.email}</span>? Tindakan ini
-        tidak bisa dibatalkan.
+        {t('Yakin hapus')} <span className="break-all text-[#ededed]">{entry.email}</span>
+        {t('? Tindakan ini tidak bisa dibatalkan.')}
       </p>
       {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
       <div className="mt-4 flex flex-wrap gap-1.5">
@@ -583,14 +592,14 @@ function DeleteUserConfirm({
           className="flex w-full items-center justify-center gap-1.5 rounded-full border border-[#f51313]/60 px-4 py-2.5 text-sm font-medium text-[#ededed] transition-colors hover:bg-[#f51313]/10 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2"
         >
           {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
-          Ya, hapus
+          {t('Ya, hapus')}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-full border border-white/10 px-4 py-2.5 text-sm text-[#a1a1aa] transition-colors hover:border-white/20 hover:text-[#ededed] sm:py-2"
         >
-          Batal
+          {t('Batal')}
         </button>
       </div>
     </div>

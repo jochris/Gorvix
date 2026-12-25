@@ -20,6 +20,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { User } from '../lib/api'
+import { useI18n } from '../lib/i18n'
+import LanguageSwitcher from './LanguageSwitcher'
 import Sidebar, { Brand, type Page } from './Sidebar'
 
 export type ServerMenuTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser'
@@ -40,6 +42,7 @@ interface LayoutProps {
 }
 
 export default function Layout({ user, page, title, onNavigate, onLogout, filesActive = false, onOpenFiles, activeServerTab, onOpenServerTab, onOpenSettingsSection, children }: LayoutProps) {
+  const { t } = useI18n()
   const [loggingOut, setLoggingOut] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -106,10 +109,10 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
   }
 
   const dock = [
-    { label: 'Dashboard', icon: LayoutDashboard, active: page === 'dashboard', action: () => navigate('dashboard') },
-    { label: 'Server', icon: Server, active: page === 'servers' && !filesActive, action: () => navigate('servers') },
-    { label: 'File', icon: FolderOpen, active: filesActive, action: openFiles },
-    { label: 'Settings', icon: Settings, active: page === 'settings', action: () => navigate('settings') },
+    { label: t('Dashboard'), icon: LayoutDashboard, active: page === 'dashboard', action: () => navigate('dashboard') },
+    { label: t('Server'), icon: Server, active: page === 'servers' && !filesActive, action: () => navigate('servers') },
+    { label: t('File'), icon: FolderOpen, active: filesActive, action: openFiles },
+    { label: t('Settings'), icon: Settings, active: page === 'settings', action: () => navigate('settings') },
   ]
 
   interface DrawerItem {
@@ -120,38 +123,38 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
   }
   const drawerGroups: Array<{ label: string; items: DrawerItem[] }> = [
     {
-      label: 'Utama',
+      label: t('Utama'),
       items: [
-        { label: 'Dashboard', icon: LayoutDashboard, active: page === 'dashboard', action: () => navigate('dashboard') },
-        { label: 'Server', icon: Server, active: page === 'servers' && !activeServerTab, action: () => navigate('servers') },
-        { label: 'File', icon: FolderOpen, active: filesActive, action: openFiles },
+        { label: t('Dashboard'), icon: LayoutDashboard, active: page === 'dashboard', action: () => navigate('dashboard') },
+        { label: t('Server'), icon: Server, active: page === 'servers' && !activeServerTab, action: () => navigate('servers') },
+        { label: t('File'), icon: FolderOpen, active: filesActive, action: openFiles },
       ],
     },
     {
-      label: 'Server',
+      label: t('Server'),
       items: [
-        { label: 'Console', icon: SquareTerminal, active: activeServerTab === 'console', action: () => openServerTab('console') },
-        { label: 'Backup', icon: Archive, active: activeServerTab === 'backup', action: () => openServerTab('backup') },
-        { label: 'Schedule', icon: CalendarClock, active: activeServerTab === 'schedule', action: () => openServerTab('schedule') },
-        { label: 'Database', icon: Database, active: activeServerTab === 'database', action: () => openServerTab('database') },
-        { label: 'Subuser', icon: UserPlus, active: activeServerTab === 'subuser', action: () => openServerTab('subuser') },
+        { label: t('Console'), icon: SquareTerminal, active: activeServerTab === 'console', action: () => openServerTab('console') },
+        { label: t('Backup'), icon: Archive, active: activeServerTab === 'backup', action: () => openServerTab('backup') },
+        { label: t('Schedule'), icon: CalendarClock, active: activeServerTab === 'schedule', action: () => openServerTab('schedule') },
+        { label: t('Database'), icon: Database, active: activeServerTab === 'database', action: () => openServerTab('database') },
+        { label: t('Subuser'), icon: UserPlus, active: activeServerTab === 'subuser', action: () => openServerTab('subuser') },
       ],
     },
     {
-      label: 'Panel',
+      label: t('Panel'),
       items: [
         ...(isAdmin
-          ? [{ label: 'Users', icon: Users, active: page === 'users', action: () => navigate('users') }]
+          ? [{ label: t('Users'), icon: Users, active: page === 'users', action: () => navigate('users') }]
           : []),
-        { label: 'Eggs', icon: Egg, active: page === 'eggs', action: () => navigate('eggs') },
+        { label: t('Eggs'), icon: Egg, active: page === 'eggs', action: () => navigate('eggs') },
       ],
     },
     {
-      label: 'Akun',
+      label: t('Akun'),
       items: [
-        { label: 'API Key', icon: KeyRound, active: false, action: () => openSettingsSection('api-key') },
-        { label: 'Activity', icon: History, active: false, action: () => openSettingsSection('activity') },
-        { label: 'Settings', icon: Settings, active: page === 'settings', action: () => navigate('settings') },
+        { label: t('API Key'), icon: KeyRound, active: false, action: () => openSettingsSection('api-key') },
+        { label: t('Activity'), icon: History, active: false, action: () => openSettingsSection('activity') },
+        { label: t('Settings'), icon: Settings, active: page === 'settings', action: () => navigate('settings') },
       ],
     },
   ]
@@ -179,7 +182,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
         <header className="sticky top-0 z-20 flex min-w-0 items-center gap-3 border-b border-white/10 bg-[#0a0a0a]/90 px-4 py-3 backdrop-blur sm:px-6 sm:py-3.5 lg:px-8">
           <button
             type="button"
-            aria-label="Menu"
+            aria-label={t('Menu')}
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
@@ -202,6 +205,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
             >
               {user.email.charAt(0)}
             </span>
+            <LanguageSwitcher />
           </div>
         </header>
 
@@ -211,7 +215,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
       </div>
 
       <nav
-        aria-label="Utama"
+        aria-label={t('Utama')}
         className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-stretch gap-1 rounded-full border border-white/10 bg-[#0a0a0a]/90 p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:hidden"
       >
         {dock.map(({ label, icon: Icon, active, action }) => (
@@ -231,10 +235,10 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
       </nav>
 
       {menuOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t('Menu')}>
           <button
             type="button"
-            aria-label="Tutup menu"
+            aria-label={t('Tutup menu')}
             onClick={() => setMenuOpen(false)}
             className="sheet-backdrop absolute inset-0 h-full w-full cursor-default bg-black/60 backdrop-blur-[2px]"
           />
@@ -249,12 +253,12 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-[13px] text-[#ededed]">{user.email}</p>
                 <span className="mt-1 inline-block rounded-full border border-white/10 px-1.5 py-px text-[10px] font-medium uppercase tracking-[0.14em] text-[#a1a1aa]">
-                  {isAdmin ? 'Admin' : 'User'}
+                  {isAdmin ? t('Admin') : t('User')}
                 </span>
               </div>
               <button
                 type="button"
-                aria-label="Tutup menu"
+                aria-label={t('Tutup menu')}
                 onClick={() => setMenuOpen(false)}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
               >
@@ -262,7 +266,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
               </button>
             </div>
 
-            <nav aria-label="Semua halaman" className="mt-1 flex flex-col">
+            <nav aria-label={t('Semua halaman')} className="mt-1 flex flex-col">
               {drawerGroups.map((group) => (
                 <div key={group.label} className="mt-4 first:mt-3">
                   <p className="px-3.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
@@ -303,7 +307,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
               ) : (
                 <LogOut size={18} strokeWidth={1.75} className="shrink-0" />
               )}
-              <span className="min-w-0 flex-1 truncate">Keluar</span>
+              <span className="min-w-0 flex-1 truncate">{t('Keluar')}</span>
             </button>
           </div>
         </div>

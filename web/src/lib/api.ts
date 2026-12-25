@@ -45,6 +45,16 @@ export class ApiError extends Error {
 
 type JsonRecord = Record<string, unknown>
 
+/** Pesan error bawaan mengikuti bahasa UI terpilih (gorvix:lang). */
+function errText(id: string, en: string): string {
+  try {
+    return window.localStorage.getItem('gorvix:lang') === 'en' ? en : id
+  } catch {
+    return id
+  }
+}
+
+
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -75,7 +85,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       },
     })
   } catch {
-    throw new ApiError('Tidak bisa terhubung ke server. Coba lagi sebentar.', 0)
+    throw new ApiError(errText('Tidak bisa terhubung ke server. Coba lagi sebentar.', 'Could not connect to the server. Try again in a moment.'), 0)
   }
 
   const text = await response.text()
@@ -91,8 +101,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     const fallback =
       response.status === 401
-        ? 'Email atau password salah.'
-        : 'Terjadi kesalahan. Coba lagi sebentar.'
+        ? errText('Email atau password salah.', 'Wrong email or password.')
+        : errText('Terjadi kesalahan. Coba lagi sebentar.', 'Something went wrong. Try again in a moment.')
     throw new ApiError(readErrorMessage(data, fallback), response.status)
   }
 
@@ -157,7 +167,7 @@ export async function updateEmail(email: string, password: string): Promise<User
     body: JSON.stringify({ email, password }),
   })
   const user = parseUser(data)
-  if (!user) throw new ApiError('Email berubah, tapi data user tidak terbaca.', 0)
+  if (!user) throw new ApiError(errText('Email berubah, tapi data user tidak terbaca.', 'Email changed, but the user data could not be read.'), 0)
   return user
 }
 
@@ -185,7 +195,7 @@ export async function createUser(input: CreateUserInput): Promise<User> {
     body: JSON.stringify(input),
   })
   const user = parseUser(data)
-  if (!user) throw new ApiError('User dibuat, tapi datanya tidak terbaca.', 0)
+  if (!user) throw new ApiError(errText('User dibuat, tapi datanya tidak terbaca.', 'User created, but its data could not be read.'), 0)
   return user
 }
 
@@ -195,7 +205,7 @@ export async function updateUser(id: number, input: UpdateUserInput): Promise<Us
     body: JSON.stringify(input),
   })
   const user = parseUser(data)
-  if (!user) throw new ApiError('User diperbarui, tapi datanya tidak terbaca.', 0)
+  if (!user) throw new ApiError(errText('User diperbarui, tapi datanya tidak terbaca.', 'User updated, but its data could not be read.'), 0)
   return user
 }
 
@@ -472,11 +482,11 @@ export async function uploadFiles(
       body: form,
     })
   } catch {
-    throw new ApiError('Tidak bisa terhubung ke server. Coba lagi sebentar.', 0)
+    throw new ApiError(errText('Tidak bisa terhubung ke server. Coba lagi sebentar.', 'Could not connect to the server. Try again in a moment.'), 0)
   }
   const data: unknown = await response.json().catch(() => null)
   if (!response.ok) {
-    throw new ApiError(readErrorMessage(data, 'Upload gagal. Coba lagi.'), response.status)
+    throw new ApiError(readErrorMessage(data, errText('Upload gagal. Coba lagi.', 'Upload failed. Try again.')), response.status)
   }
   if (isRecord(data) && Array.isArray(data.files)) {
     return data.files as { name: string; size: number }[]
@@ -575,7 +585,7 @@ async function downloadBlob(path: string, fallbackName: string, fallbackError: s
   try {
     response = await fetch(path, { credentials: 'include' })
   } catch {
-    throw new ApiError('Tidak bisa terhubung ke server. Coba lagi sebentar.', 0)
+    throw new ApiError(errText('Tidak bisa terhubung ke server. Coba lagi sebentar.', 'Could not connect to the server. Try again in a moment.'), 0)
   }
   if (!response.ok) {
     const data: unknown = await response.json().catch(() => null)
@@ -599,7 +609,7 @@ export async function downloadBackup(id: string, name: string): Promise<void> {
   await downloadBlob(
     `${backupsBase(id)}/${encodeURIComponent(name)}/download`,
     name,
-    'Download backup gagal. Coba lagi.',
+    errText('Download backup gagal. Coba lagi.', 'Backup download failed. Try again.'),
   )
 }
 
@@ -780,7 +790,7 @@ export async function downloadDatabase(
   await downloadBlob(
     `${databasesBase(id)}/${database.id}/download`,
     database.filename || `${database.name}.db`,
-    'Download database gagal. Coba lagi.',
+    errText('Download database gagal. Coba lagi.', 'Database download failed. Try again.'),
   )
 }
 
@@ -816,6 +826,6 @@ export async function exportEgg(name: string): Promise<void> {
   await downloadBlob(
     `/api/eggs/${encodeURIComponent(name)}/export`,
     `${name}.json`,
-    'Export egg gagal. Coba lagi.',
+    errText('Export egg gagal. Coba lagi.', 'Egg export failed. Try again.'),
   )
 }

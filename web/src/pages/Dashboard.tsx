@@ -5,6 +5,7 @@ import type { Page } from '../components/Sidebar'
 import StatCard from '../components/StatCard'
 import { LABEL_CLASS, StatusDot, statusLabel } from '../components/ui'
 import { fetchEggCount, fetchServers, type GorvixServer, type User } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 
 interface DashboardProps {
   user: User
@@ -14,6 +15,7 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: DashboardProps) {
+  const { t } = useI18n()
   const [eggCount, setEggCount] = useState<number | null>(null)
   const [servers, setServers] = useState<GorvixServer[] | null>(null)
 
@@ -41,31 +43,31 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
     <Layout
       user={user}
       page="dashboard"
-      title="Dashboard"
+      title={t('Dashboard')}
       onNavigate={onNavigate}
       onLogout={onLogout}
     >
-      <p className={LABEL_CLASS}>Ringkasan</p>
-      <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">Dashboard</h1>
-      <p className="mt-1.5 text-sm text-[#a1a1aa]">Semua server kamu, ringkas di satu tempat.</p>
+      <p className={LABEL_CLASS}>{t('Ringkasan')}</p>
+      <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">{t('Dashboard')}</h1>
+      <p className="mt-1.5 text-sm text-[#a1a1aa]">{t('Semua server kamu, ringkas di satu tempat.')}</p>
 
-      <section aria-label="Ringkasan server" className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <section aria-label={t('Ringkasan server')} className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
-          label="Total server"
+          label={t('Total server')}
           value={servers === null ? '—' : String(total)}
-          hint={total === 0 ? 'Belum ada server dibuat' : 'Server terdaftar'}
+          hint={total === 0 ? t('Belum ada server dibuat') : t('Server terdaftar')}
           icon={Server}
         />
         <StatCard
-          label="Berjalan"
+          label={t('Berjalan')}
           value={servers === null ? '—' : String(running)}
-          hint={running === 0 ? 'Tidak ada yang aktif' : 'Sedang aktif sekarang'}
+          hint={running === 0 ? t('Tidak ada yang aktif') : t('Sedang aktif sekarang')}
           icon={Play}
         />
         <StatCard
-          label="Egg tersedia"
+          label={t('Egg tersedia')}
           value={eggCount === null ? '—' : String(eggCount)}
-          hint={eggCount === null ? 'Belum bisa dimuat' : 'Siap dipakai buat server'}
+          hint={eggCount === null ? t('Belum bisa dimuat') : t('Siap dipakai buat server')}
           icon={Egg}
         />
       </section>
@@ -75,9 +77,9 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
           <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[#a1a1aa]">
             <Server size={18} strokeWidth={1.75} />
           </span>
-          <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">Belum ada server</h2>
+          <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{t('Belum ada server')}</h2>
           <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-[#a1a1aa]">
-            Bikin server pertama dari egg, bisa mode proses langsung tanpa Docker.
+            {t('Bikin server pertama dari egg, bisa mode proses langsung tanpa Docker.')}
           </p>
           <button
             type="button"
@@ -85,20 +87,20 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
             className="mt-5 flex items-center gap-1.5 rounded-full border border-white px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black"
           >
             <Plus size={16} strokeWidth={1.75} />
-            Buat server
+            {t('Buat server')}
           </button>
         </section>
       ) : (
         servers !== null && (
           <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
             <div className="flex items-center justify-between">
-              <p className={LABEL_CLASS}>Server terbaru</p>
+              <p className={LABEL_CLASS}>{t('Server terbaru')}</p>
               <button
                 type="button"
                 onClick={() => onNavigate('servers')}
                 className="text-[13px] text-[#a1a1aa] transition-colors hover:text-[#ededed]"
               >
-                Lihat semua
+                {t('Lihat semua')}
               </button>
             </div>
             <ul className="mt-4 divide-y divide-white/5">
@@ -114,7 +116,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
                       {server.name}
                     </span>
                     <span className="hidden shrink-0 font-mono text-[12px] text-[#71717a] min-[420px]:block">{server.egg}</span>
-                    <span className="shrink-0 text-[13px] text-[#a1a1aa]">{statusLabel(server.status)}</span>
+                    <span className="shrink-0 text-[13px] text-[#a1a1aa]">{statusLabel(server.status, t)}</span>
                   </button>
                 </li>
               ))}

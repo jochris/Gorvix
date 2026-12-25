@@ -10,7 +10,8 @@ import {
   type Subuser,
   type SubusersResponse,
 } from '../lib/api'
-import { INPUT_CLASS, LABEL_CLASS, formatDateTime } from './ui'
+import { useI18n } from '../lib/i18n'
+import { INPUT_CLASS, LABEL_CLASS, formatDateTime, type TranslateFn } from './ui'
 
 export const PERMISSION_OPTIONS: Array<{ value: ServerPermission; label: string }> = [
   { value: 'console.view', label: 'Lihat console' },
@@ -25,8 +26,9 @@ export const PERMISSION_OPTIONS: Array<{ value: ServerPermission; label: string 
   { value: 'database', label: 'Database' },
 ]
 
-function permissionLabel(value: string): string {
-  return PERMISSION_OPTIONS.find((option) => option.value === value)?.label ?? value
+function permissionLabel(value: string, t: TranslateFn): string {
+  const label = PERMISSION_OPTIONS.find((option) => option.value === value)?.label
+  return label ? t(label) : value
 }
 
 function PermissionCheckboxes({
@@ -38,6 +40,7 @@ function PermissionCheckboxes({
   onChange: (next: ServerPermission[]) => void
   idPrefix: string
 }) {
+  const { t } = useI18n()
   function toggle(value: ServerPermission, checked: boolean) {
     onChange(checked ? [...selected, value] : selected.filter((item) => item !== value))
   }
@@ -56,7 +59,7 @@ function PermissionCheckboxes({
             onChange={(e) => toggle(value, e.target.checked)}
             className="h-4 w-4 shrink-0 accent-white"
           />
-          <span className="min-w-0 truncate">{label}</span>
+          <span className="min-w-0 truncate">{t(label)}</span>
         </label>
       ))}
     </div>
@@ -64,8 +67,9 @@ function PermissionCheckboxes({
 }
 
 function PermissionChips({ permissions }: { permissions: string[] }) {
+  const { t } = useI18n()
   if (permissions.length === 0) {
-    return <p className="text-[13px] text-[#71717a]">Belum ada permission.</p>
+    return <p className="text-[13px] text-[#71717a]">{t('Belum ada permission.')}</p>
   }
   return (
     <div className="flex flex-wrap gap-1.5">
@@ -74,7 +78,7 @@ function PermissionChips({ permissions }: { permissions: string[] }) {
           key={permission}
           className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-[#a1a1aa]"
         >
-          {permissionLabel(permission)}
+          {permissionLabel(permission, t)}
         </span>
       ))}
     </div>
@@ -85,6 +89,7 @@ const TOOL_BUTTON =
   'flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
 
 export default function SubuserManager({ serverId }: { serverId: string }) {
+  const { t } = useI18n()
   const [data, setData] = useState<SubusersResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -101,11 +106,11 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
     try {
       setData(await fetchSubusers(serverId))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal memuat subuser.')
+      setError(err instanceof ApiError ? err.message : t('Gagal memuat subuser.'))
     } finally {
       setLoading(false)
     }
-  }, [serverId])
+  }, [serverId, t])
 
   useEffect(() => {
     void load()
@@ -117,7 +122,7 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
     const trimmed = email.trim()
     if (!trimmed) return
     if (invitePermissions.length === 0) {
-      setError('Pilih minimal satu permission buat subuser ini.')
+      setError(t('Pilih minimal satu permission buat subuser ini.'))
       return
     }
     setError(null)
@@ -127,10 +132,10 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
       await addSubuser(serverId, trimmed, invitePermissions)
       setEmail('')
       setInvitePermissions(['console.view'])
-      setSuccess(`${trimmed} sekarang jadi subuser server ini.`)
+      setSuccess(t('{email} sekarang jadi subuser server ini.', { email: trimmed }))
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal mengundang subuser.')
+      setError(err instanceof ApiError ? err.message : t('Gagal mengundang subuser.'))
     } finally {
       setInviting(false)
     }
@@ -152,34 +157,36 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
 
   function handleSave(subuser: Subuser, permissions: ServerPermission[], done: () => void) {
     if (permissions.length === 0) {
-      setError('Pilih minimal satu permission, atau hapus subusernya sekalian.')
+      setError(t('Pilih minimal satu permission, atau hapus subusernya sekalian.'))
       return
     }
     void run(
       `save:${subuser.user_id}`,
       async () => {
         await updateSubuser(serverId, subuser.user_id, permissions)
-        setSuccess(`Permission ${subuser.email} diperbarui.`)
+        setSuccess(t('Permission {email} diperbarui.', { email: subuser.email }))
         done()
         await load()
       },
-      'Gagal memperbarui permission.',
+      t('Gagal memperbarui permission.'),
     )
   }
 
   function handleDelete(subuser: Subuser) {
     const confirmed = window.confirm(
-      `Hapus subuser ${subuser.email}?\n\nDia langsung kehilangan akses ke server ini.`,
+      t('Hapus subuser {email}?\n\nDia langsung kehilangan akses ke server ini.', {
+        email: subuser.email,
+      }),
     )
     if (!confirmed) return
     void run(
       `delete:${subuser.user_id}`,
       async () => {
         await deleteSubuser(serverId, subuser.user_id)
-        setSuccess(`Subuser ${subuser.email} dihapus.`)
+        setSuccess(t('Subuser {email} dihapus.', { email: subuser.email }))
         await load()
       },
-      'Gagal menghapus subuser.',
+      t('Gagal menghapus subuser.'),
     )
   }
 
@@ -187,11 +194,15 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
     <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={LABEL_CLASS}>Subuser</p>
+          <p className={LABEL_CLASS}>{t('Subuser')}</p>
           <p className="mt-2 max-w-xl text-sm text-[#a1a1aa]">
             {data?.can_manage
-              ? 'Undang user lain buat bantu kelola server ini, dengan permission yang kamu tentukan sendiri.'
-              : 'Kamu mengakses server ini sebagai subuser. Permission kamu ditentukan owner server.'}
+              ? t(
+                  'Undang user lain buat bantu kelola server ini, dengan permission yang kamu tentukan sendiri.',
+                )
+              : t(
+                  'Kamu mengakses server ini sebagai subuser. Permission kamu ditentukan owner server.',
+                )}
           </p>
         </div>
         <button
@@ -199,10 +210,10 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
           className={TOOL_BUTTON}
           onClick={() => void load()}
           disabled={loading}
-          aria-label="Muat ulang daftar subuser"
+          aria-label={t('Muat ulang daftar subuser')}
         >
           <RefreshCw size={14} strokeWidth={1.75} className={loading ? 'animate-spin' : ''} />
-          Muat ulang
+          {t('Muat ulang')}
         </button>
       </div>
 
@@ -224,29 +235,29 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
         </div>
       ) : !data ? null : !data.can_manage ? (
         <div className="mt-5">
-          <p className={LABEL_CLASS}>Permission kamu</p>
+          <p className={LABEL_CLASS}>{t('Permission kamu')}</p>
           <div className="mt-3">
             <PermissionChips permissions={data.my_permissions} />
           </div>
           <p className="mt-3 text-[13px] text-[#71717a]">
-            Butuh akses tambahan? Minta owner server buat nambahin permission kamu.
+            {t('Butuh akses tambahan? Minta owner server buat nambahin permission kamu.')}
           </p>
         </div>
       ) : (
         <>
           <form onSubmit={handleInvite} className="mt-5">
             <label className="block min-w-0">
-              <span className={LABEL_CLASS}>Email user yang diundang</span>
+              <span className={LABEL_CLASS}>{t('Email user yang diundang')}</span>
               <input
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 type="email"
                 required
-                placeholder="teman@contoh.com"
+                placeholder={t('teman@contoh.com')}
                 className={`mt-2 ${INPUT_CLASS}`}
               />
             </label>
-            <p className={`${LABEL_CLASS} mt-4`}>Permission</p>
+            <p className={`${LABEL_CLASS} mt-4`}>{t('Permission')}</p>
             <div className="mt-2">
               <PermissionCheckboxes
                 idPrefix="undang"
@@ -264,16 +275,16 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
               ) : (
                 <Plus size={15} strokeWidth={1.75} />
               )}
-              {inviting ? 'Mengundang…' : 'Undang subuser'}
+              {inviting ? t('Mengundang…') : t('Undang subuser')}
             </button>
           </form>
 
           {data.subusers.length === 0 ? (
             <div className="mt-6 rounded-xl border border-dashed border-white/10 px-4 py-8 text-center">
               <Users size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
-              <p className="mt-3 text-sm text-[#a1a1aa]">Belum ada subuser.</p>
+              <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada subuser.')}</p>
               <p className="mt-1 text-[13px] text-[#71717a]">
-                Undang pakai form di atas kalau ada yang bantu kelola server ini.
+                {t('Undang pakai form di atas kalau ada yang bantu kelola server ini.')}
               </p>
             </div>
           ) : (
@@ -312,6 +323,7 @@ function SubuserRow({
   onSave: (permissions: ServerPermission[], done: () => void) => void
   onDelete: () => void
 }) {
+  const { t, locale } = useI18n()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<ServerPermission[]>(
     subuser.permissions as ServerPermission[],
@@ -328,7 +340,9 @@ function SubuserRow({
         <div className="min-w-0 flex-1 basis-48">
           <p className="break-all text-sm font-medium text-[#ededed]">{subuser.email}</p>
           <p className="mt-0.5 text-[12px] text-[#71717a]">
-            Sejak {formatDateTime(subuser.created_at)}
+            {t('Sejak {tanggal}', {
+              tanggal: formatDateTime(subuser.created_at, locale),
+            })}
           </p>
           {!editing && (
             <div className="mt-2.5">
@@ -343,10 +357,10 @@ function SubuserRow({
               className={TOOL_BUTTON}
               disabled={busy}
               onClick={startEditing}
-              aria-label={`Edit permission ${subuser.email}`}
+              aria-label={t('Edit permission {email}', { email: subuser.email })}
             >
               <Pencil size={14} strokeWidth={1.75} />
-              Edit permission
+              {t('Edit permission')}
             </button>
           )}
           <button
@@ -354,14 +368,14 @@ function SubuserRow({
             className="flex items-center justify-center gap-1.5 rounded-full border border-[#f51313]/50 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-[#f51313] disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
             disabled={busy}
             onClick={onDelete}
-            aria-label={`Hapus subuser ${subuser.email}`}
+            aria-label={t('Hapus subuser {email}', { email: subuser.email })}
           >
             {deleting ? (
               <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
             ) : (
               <Trash2 size={14} strokeWidth={1.75} />
             )}
-            Hapus
+            {t('Hapus')}
           </button>
         </div>
       </div>
@@ -385,7 +399,7 @@ function SubuserRow({
               ) : (
                 <Check size={15} strokeWidth={1.75} />
               )}
-              Simpan permission
+              {t('Simpan permission')}
             </button>
             <button
               type="button"
@@ -394,7 +408,7 @@ function SubuserRow({
               className={TOOL_BUTTON}
             >
               <X size={14} strokeWidth={1.75} />
-              Batal
+              {t('Batal')}
             </button>
           </div>
         </div>

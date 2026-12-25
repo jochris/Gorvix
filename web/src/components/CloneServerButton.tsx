@@ -1,6 +1,7 @@
 import { Copy, LoaderCircle, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, cloneServer, type GorvixServer } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS } from './ui'
 
 interface CloneServerButtonProps {
@@ -29,6 +30,7 @@ export function CloneServerDialog({
   onClose: () => void
   onCloned: (cloned: GorvixServer | null) => void
 }) {
+  const { t } = useI18n()
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -37,7 +39,7 @@ export function CloneServerDialog({
 
   useEffect(() => {
     if (!server) return
-    setName(`${server.name} (salinan)`)
+    setName(t('{nama} (salinan)', { nama: server.name }))
     setError(null)
     inputRef.current?.focus()
     inputRef.current?.select()
@@ -65,7 +67,7 @@ export function CloneServerDialog({
       onClose()
       onCloned(cloned)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal menduplikat server.')
+      setError(err instanceof ApiError ? err.message : t('Gagal menduplikat server.'))
     } finally {
       setSubmitting(false)
     }
@@ -81,21 +83,21 @@ export function CloneServerDialog({
           <form
             role="dialog"
             aria-modal="true"
-            aria-label={`Duplikat server ${server.name}`}
+            aria-label={t('Duplikat server {nama}', { nama: server.name })}
             onSubmit={handleSubmit}
             onClick={(event) => event.stopPropagation()}
             className="w-full min-w-0 max-w-md rounded-2xl border border-white/10 bg-[#0a0a0a] p-4 sm:p-6"
           >
             <div className="flex min-w-0 items-start gap-3">
               <div className="min-w-0 flex-1">
-                <p className={LABEL_CLASS}>Duplikat server</p>
+                <p className={LABEL_CLASS}>{t('Duplikat server')}</p>
                 <h2 className="mt-2 break-words text-lg font-medium tracking-tight text-[#ededed]">
                   {server.name}
                 </h2>
               </div>
               <button
                 type="button"
-                aria-label="Tutup"
+                aria-label={t('Tutup')}
                 disabled={submitting}
                 onClick={onClose}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40"
@@ -104,15 +106,15 @@ export function CloneServerDialog({
               </button>
             </div>
             <p className="mt-2 text-sm leading-relaxed text-[#a1a1aa]">
-              Salinannya dibuat sebagai server baru. Server aslinya tidak berubah.
+              {t('Salinannya dibuat sebagai server baru. Server aslinya tidak berubah.')}
             </p>
             <label className="mt-4 block min-w-0">
-              <span className={LABEL_CLASS}>Nama salinan</span>
+              <span className={LABEL_CLASS}>{t('Nama salinan')}</span>
               <input
                 ref={inputRef}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Kosongkan buat nama default"
+                placeholder={t('Kosongkan buat nama default')}
                 className={`mt-2 ${INPUT_CLASS}`}
               />
             </label>
@@ -128,7 +130,7 @@ export function CloneServerDialog({
                 onClick={onClose}
                 className="flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40 sm:py-2"
               >
-                Batal
+                {t('Batal')}
               </button>
               <button
                 type="submit"
@@ -140,7 +142,7 @@ export function CloneServerDialog({
                 ) : (
                   <Copy size={15} strokeWidth={1.75} />
                 )}
-                {submitting ? 'Menduplikat…' : 'Duplikat'}
+                {submitting ? t('Menduplikat…') : t('Duplikat')}
               </button>
             </div>
           </form>
@@ -158,6 +160,7 @@ export default function CloneServerButton({
   disabled,
   className,
 }: CloneServerButtonProps) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -165,11 +168,11 @@ export default function CloneServerButton({
         type="button"
         disabled={disabled}
         onClick={() => setOpen(true)}
-        aria-label={`Duplikat server ${server.name}`}
+        aria-label={t('Duplikat server {nama}', { nama: server.name })}
         className={className ?? DEFAULT_CLASS}
       >
         <Copy size={14} strokeWidth={1.75} />
-        Duplikat
+        {t('Duplikat')}
       </button>
       <CloneServerDialog
         server={open ? server : null}

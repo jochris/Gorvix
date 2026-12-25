@@ -20,6 +20,7 @@ import {
   type RuntimeInfo,
   type User,
 } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 
 interface ServersProps {
   user: User
@@ -29,6 +30,7 @@ interface ServersProps {
 }
 
 export default function Servers({ user, onNavigate, onLogout, onOpenServer }: ServersProps) {
+  const { t } = useI18n()
   const [servers, setServers] = useState<GorvixServer[] | null>(null)
   const [owners, setOwners] = useState<AdminUser[]>([])
   const [eggs, setEggs] = useState<Egg[]>([])
@@ -73,7 +75,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
         setOwners(ownerList)
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : 'Gagal memuat server.')
+          setError(err instanceof ApiError ? err.message : t('Gagal memuat server.'))
           setServers([])
         }
       }
@@ -100,7 +102,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
       const updated = await serverAction(server.id, action)
       setServers((prev) => prev?.map((item) => (item.id === updated.id ? updated : item)) ?? prev)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Aksi gagal, coba lagi.')
+      setError(err instanceof ApiError ? err.message : t('Aksi gagal, coba lagi.'))
     } finally {
       setBusy(null)
     }
@@ -108,7 +110,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
 
   async function remove(server: GorvixServer) {
     if (busy) return
-    if (!window.confirm(`Hapus server "${server.name}"? File server ikut terhapus.`)) return
+    if (!window.confirm(t('Hapus server "{nama}"? File server ikut terhapus.', { nama: server.name }))) return
     setBusy({ id: server.id, action: 'delete' })
     setError(null)
     try {
@@ -117,9 +119,9 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
         window.localStorage.removeItem('gorvix:lastServerId')
       }
       setServers((prev) => prev?.filter((item) => item.id !== server.id) ?? prev)
-      setNotice(`Server "${server.name}" dihapus.`)
+      setNotice(t('Server "{nama}" dihapus.', { nama: server.name }))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal menghapus server.')
+      setError(err instanceof ApiError ? err.message : t('Gagal menghapus server.'))
     } finally {
       setBusy(null)
     }
@@ -132,7 +134,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
       return
     }
     // Respons tidak memuat salinannya: refresh daftar saja.
-    setNotice('Server berhasil diduplikat.')
+    setNotice(t('Server berhasil diduplikat.'))
     try {
       setServers(await fetchServers())
     } catch {
@@ -141,15 +143,15 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   }
 
   return (
-    <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout}>
+    <Layout user={user} page="servers" title={t('Servers')} onNavigate={onNavigate} onLogout={onLogout}>
       {filesHint && (
         <div className="mb-4 flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3">
           <p className="min-w-0 flex-1 text-sm text-[#a1a1aa]">
-            Pilih server dulu buat buka file managernya.
+            {t('Pilih server dulu buat buka file managernya.')}
           </p>
           <button
             type="button"
-            aria-label="Tutup petunjuk"
+            aria-label={t('Tutup petunjuk')}
             onClick={() => setFilesHint(false)}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
           >
@@ -159,11 +161,14 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
       )}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-medium tracking-tight text-[#ededed]">Servers</h1>
+          <h1 className="truncate text-2xl font-medium tracking-tight text-[#ededed]">{t('Servers')}</h1>
           <p className="mt-1 truncate text-sm text-[#a1a1aa]">
             {servers === null
-              ? 'Memuat server…'
-              : `${servers.length} server · ${servers.filter((item) => item.status === 'running').length} berjalan`}
+              ? t('Memuat server…')
+              : t('{total} server · {berjalan} berjalan', {
+                  total: servers.length,
+                  berjalan: servers.filter((item) => item.status === 'running').length,
+                })}
           </p>
         </div>
         <button
@@ -172,14 +177,15 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           className="flex shrink-0 items-center gap-1.5 rounded-full border border-white bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
         >
           {showForm ? <X size={16} strokeWidth={1.75} /> : <Plus size={16} strokeWidth={1.75} />}
-          {showForm ? 'Tutup' : 'Buat Server'}
+          {showForm ? t('Tutup') : t('Buat Server')}
         </button>
       </div>
 
       {runtime && !runtime.docker_available && (
         <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-[13px] text-[#a1a1aa]">
-          Docker tidak tersedia di host ini, jadi mode Docker lagi nonaktif. Mode proses tetap
-          jalan normal.
+          {t(
+            'Docker tidak tersedia di host ini, jadi mode Docker lagi nonaktif. Mode proses tetap jalan normal.',
+          )}
         </p>
       )}
       {error && (
@@ -217,22 +223,22 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[#a1a1aa]">
             <Server size={18} strokeWidth={1.75} />
           </span>
-          <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">Belum ada server</h2>
+          <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{t('Belum ada server')}</h2>
           <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-[#a1a1aa]">
-            Klik Buat server, pilih egg, dan server pertamamu langsung siap dijalanin.
+            {t('Klik Buat server, pilih egg, dan server pertamamu langsung siap dijalanin.')}
           </p>
         </section>
       ) : (
         <section
           className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]"
-          aria-label="Daftar server"
+          aria-label={t('Daftar server')}
         >
           <div className="hidden grid-cols-[minmax(0,1fr)_7rem_5rem_9rem_auto] items-center gap-3 border-b border-white/[0.06] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] md:grid">
-            <span>Nama</span>
-            <span>Egg</span>
-            <span>Port</span>
-            <span>Pemakaian</span>
-            <span className="w-[9.5rem] text-right">Aksi</span>
+            <span>{t('Nama')}</span>
+            <span>{t('Egg')}</span>
+            <span>{t('Port')}</span>
+            <span>{t('Pemakaian')}</span>
+            <span className="w-[9.5rem] text-right">{t('Aksi')}</span>
           </div>
           <ul className="divide-y divide-white/[0.06]">
             {servers.map((server) => (
@@ -251,26 +257,32 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
                             e.stopPropagation()
                             onOpenServer(server.id)
                           }}
-                          aria-label={`Buka server ${server.name}`}
+                          aria-label={t('Buka server {nama}', { nama: server.name })}
                           className="min-w-0 truncate text-left text-[15px] font-medium text-[#ededed]"
                         >
                           {server.name}
                         </button>
                         {server.access_role === 'subuser' && (
                           <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-400">
-                            Subuser
+                            {t('Subuser')}
                           </span>
                         )}
                       </p>
                       <p className="break-words text-[12px] leading-snug text-[#71717a] md:hidden">
                         {server.egg} · :{server.port}
                         {server.usage &&
-                          ` · ${server.usage.memory_mb.toFixed(0)} MB · ${server.usage.cpu_percent.toFixed(0)}% CPU`}
+                          ` · ${t('{memori} MB · {cpu}% CPU', {
+                            memori: server.usage.memory_mb.toFixed(0),
+                            cpu: server.usage.cpu_percent.toFixed(0),
+                          })}`}
                       </p>
                       {(user.role === 'admin' || server.access_role === 'subuser') &&
                         server.owner_email && (
                           <p className="hidden truncate text-[12px] text-[#71717a] md:block">
-                            {statusLabel(server.status)} · owner {server.owner_email}
+                            {t('{status} · owner {email}', {
+                              status: statusLabel(server.status, t),
+                              email: server.owner_email,
+                            })}
                           </p>
                         )}
                       {!(
@@ -278,8 +290,10 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
                         server.owner_email
                       ) && (
                         <p className="hidden truncate text-[12px] text-[#71717a] md:block">
-                          {statusLabel(server.status)}
-                          {server.runtime_mode === 'docker' ? ' · Docker' : ' · Proses'}
+                          {statusLabel(server.status, t)}
+                          {server.runtime_mode === 'docker'
+                            ? ` · ${t('Docker')}`
+                            : ` · ${t('Proses')}`}
                         </p>
                       )}
                     </div>
@@ -294,7 +308,10 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
                   </span>
                   <span className="hidden font-mono text-[13px] text-[#a1a1aa] md:block">
                     {server.usage
-                      ? `${server.usage.memory_mb.toFixed(0)} MB · ${server.usage.cpu_percent.toFixed(0)}%`
+                      ? t('{memori} MB · {cpu}%', {
+                          memori: server.usage.memory_mb.toFixed(0),
+                          cpu: server.usage.cpu_percent.toFixed(0),
+                        })
                       : '—'}
                   </span>
                   <div
@@ -344,6 +361,7 @@ function CreateForm({
   dockerAvailable: boolean
   onCreated: (server: GorvixServer) => void
 }) {
+  const { t } = useI18n()
   const isAdmin = user.role === 'admin'
   const [ownerId, setOwnerId] = useState(String(user.id))
   const [name, setName] = useState('')
@@ -374,7 +392,7 @@ function CreateForm({
       })
       onCreated(server)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal membuat server.')
+      setError(err instanceof ApiError ? err.message : t('Gagal membuat server.'))
     } finally {
       setSubmitting(false)
     }
@@ -385,21 +403,21 @@ function CreateForm({
       onSubmit={handleSubmit}
       className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
     >
-      <p className={LABEL_CLASS}>Server baru</p>
+      <p className={LABEL_CLASS}>{t('Server baru')}</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Nama</span>
+          <span className={LABEL_CLASS}>{t('Nama')}</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            placeholder="bot-wa-ku"
+            placeholder={t('bot-wa-ku')}
             className={`mt-2 ${INPUT_CLASS}`}
           />
         </label>
         {isAdmin && (
           <label className="block min-w-0">
-            <span className={LABEL_CLASS}>Owner</span>
+            <span className={LABEL_CLASS}>{t('Owner')}</span>
             <select
               value={ownerId}
               onChange={(e) => setOwnerId(e.target.value)}
@@ -411,14 +429,14 @@ function CreateForm({
               ).map((owner) => (
                 <option key={owner.id} value={owner.id} className="bg-[#0a0a0a]">
                   {owner.email}
-                  {owner.id === user.id ? ' (kamu)' : ''}
+                  {owner.id === user.id ? ` (${t('kamu')})` : ''}
                 </option>
               ))}
             </select>
           </label>
         )}
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Egg</span>
+          <span className={LABEL_CLASS}>{t('Egg')}</span>
           <select
             value={selectedEgg?.name ?? ''}
             onChange={(e) => setEggName(e.target.value)}
@@ -432,22 +450,22 @@ function CreateForm({
           </select>
         </label>
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Mode runtime</span>
+          <span className={LABEL_CLASS}>{t('Mode runtime')}</span>
           <select
             value={mode}
             onChange={(e) => setMode(e.target.value as 'process' | 'docker')}
             className={`mt-2 ${INPUT_CLASS}`}
           >
             <option value="process" className="bg-[#0a0a0a]">
-              Proses langsung (tanpa Docker)
+              {t('Proses langsung (tanpa Docker)')}
             </option>
             <option value="docker" disabled={!dockerAvailable} className="bg-[#0a0a0a]">
-              Docker{dockerAvailable ? '' : ' (tidak tersedia)'}
+              {t('Docker')}{dockerAvailable ? '' : ` (${t('tidak tersedia')})`}
             </option>
           </select>
         </label>
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Startup command</span>
+          <span className={LABEL_CLASS}>{t('Startup command')}</span>
           <input
             value={startup}
             onChange={(e) => setStartup(e.target.value)}
@@ -456,7 +474,7 @@ function CreateForm({
           />
         </label>
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Limit RAM (MB)</span>
+          <span className={LABEL_CLASS}>{t('Limit RAM (MB)')}</span>
           <input
             value={memory}
             onChange={(e) => setMemory(e.target.value)}
@@ -466,7 +484,7 @@ function CreateForm({
           />
         </label>
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Limit CPU (%)</span>
+          <span className={LABEL_CLASS}>{t('Limit CPU (%)')}</span>
           <input
             value={cpu}
             onChange={(e) => setCpu(e.target.value)}
@@ -477,7 +495,7 @@ function CreateForm({
         </label>
       </div>
       <p className="mt-3 text-[13px] text-[#71717a]">
-        Port dialokasikan otomatis dan tersedia sebagai env PORT di server.
+        {t('Port dialokasikan otomatis dan tersedia sebagai env PORT di server.')}
       </p>
       {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
       <button
@@ -486,7 +504,7 @@ function CreateForm({
         className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 sm:w-auto sm:py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white"
       >
         {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
-        Buat server
+        {t('Buat server')}
       </button>
     </form>
   )

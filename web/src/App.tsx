@@ -1,6 +1,7 @@
 import { LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { fetchMe, logout, type User } from './lib/api'
+import { useI18n } from './lib/i18n'
 import type { Page } from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
 import Eggs from './pages/Eggs'
@@ -16,6 +17,7 @@ type SessionState =
   | { status: 'authenticated'; user: User }
 
 export default function App() {
+  const { t } = useI18n()
   const [session, setSession] = useState<SessionState>({ status: 'checking' })
   const [page, setPage] = useState<Page>('dashboard')
   const [openServerId, setOpenServerId] = useState<string | null>(null)
@@ -87,7 +89,7 @@ export default function App() {
     return (
       <main className="flex min-h-screen items-center justify-center">
         <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
-        <span className="sr-only">Memuat…</span>
+        <span className="sr-only">{t('Memuat…')}</span>
       </main>
     )
   }

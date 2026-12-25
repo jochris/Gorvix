@@ -1,6 +1,7 @@
 import { ArrowDownToLine, Eraser } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ServerStatus } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 import { LABEL_CLASS } from './ui'
 
 interface ConsoleLine {
@@ -31,11 +32,11 @@ function lineClass(line: ConsoleLine): string {
   }
 }
 
-function formatTime(at?: string): string | null {
+function formatTime(at: string | undefined, locale: string): string | null {
   if (!at) return null
   const date = new Date(at)
   if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleTimeString('id-ID', { hour12: false })
+  return date.toLocaleTimeString(locale, { hour12: false })
 }
 
 interface ConsoleProps {
@@ -47,6 +48,7 @@ interface ConsoleProps {
 }
 
 export default function Console({ serverId, status, runtimeMode, canCommand = true }: ConsoleProps) {
+  const { t, locale } = useI18n()
   const [lines, setLines] = useState<ConsoleLine[]>([])
   const [connection, setConnection] = useState<ConnectionState>('menyambung')
   const [following, setFollowing] = useState(true)
@@ -179,10 +181,10 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
   return (
     <section
       className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
-      aria-label="Console"
+      aria-label={t('Console')}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className={LABEL_CLASS}>Console</p>
+        <p className={LABEL_CLASS}>{t('Console')}</p>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <span className="flex items-center gap-1.5 text-[13px] text-[#a1a1aa]">
             <span
@@ -192,10 +194,10 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
               }`}
             />
             {connection === 'terhubung'
-              ? 'Terhubung'
+              ? t('Terhubung')
               : connection === 'menyambung'
-                ? 'Menyambung'
-                : 'Terputus, nyambung ulang'}
+                ? t('Menyambung')
+                : t('Terputus, nyambung ulang')}
           </span>
           <button
             type="button"
@@ -203,7 +205,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
             className="flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40"
           >
             <Eraser size={13} strokeWidth={1.75} />
-            Bersihkan
+            {t('Bersihkan')}
           </button>
         </div>
       </div>
@@ -217,12 +219,12 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
           {lines.length === 0 ? (
             <p className="text-[#71717a]">
               {running
-                ? 'Belum ada output dari server.'
-                : 'Server berhenti. Output terakhir bakal tampil di sini.'}
+                ? t('Belum ada output dari server.')
+                : t('Server berhenti. Output terakhir bakal tampil di sini.')}
             </p>
           ) : (
             lines.map((line) => {
-              const time = formatTime(line.at)
+              const time = formatTime(line.at, locale)
               return (
                 <div key={line.id} className="flex min-w-0 gap-2 sm:gap-3">
                   {time && <span className="hidden shrink-0 text-[#52525b] min-[420px]:block">{time}</span>}
@@ -241,14 +243,14 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
             className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border border-white bg-[#0a0a0a] px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-white hover:text-black"
           >
             <ArrowDownToLine size={13} strokeWidth={1.75} />
-            Ke bawah
+            {t('Ke bawah')}
           </button>
         )}
       </div>
 
       {!canCommand ? (
         <p className="mt-3 text-[13px] text-[#71717a]">
-          Kamu cuma bisa lihat console server ini, kirim command tidak diizinkan.
+          {t('Kamu cuma bisa lihat console server ini, kirim command tidak diizinkan.')}
         </p>
       ) : (
       <form onSubmit={send} className="mt-3 flex items-center gap-2">
@@ -262,13 +264,13 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
           disabled={!canSend}
           placeholder={
             !connected
-              ? 'Console belum terhubung'
+              ? t('Console belum terhubung')
               : running
-                ? 'Ketik command lalu Enter'
-                : 'Server berhenti, command tidak bisa dikirim'
+                ? t('Ketik command lalu Enter')
+                : t('Server berhenti, command tidak bisa dikirim')
           }
           className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 font-mono sm:px-3.5 text-sm text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50"
-          aria-label="Command console"
+          aria-label={t('Command console')}
           autoComplete="off"
           spellCheck={false}
         />
@@ -277,14 +279,14 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
           disabled={!canSend || !input.trim()}
           className="shrink-0 rounded-full border border-white px-3.5 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-white"
         >
-          Kirim
+          {t('Kirim')}
         </button>
       </form>
       )}
       <p className="mt-3 text-[13px] text-[#71717a]">
         {runtimeMode === 'docker'
-          ? 'Mode Docker: log dari container, command dikirim ke stdin container.'
-          : 'Command dikirim ke stdin proses. Server yang jalan dari sebelum backend restart perlu di-restart dulu biar bisa terima command.'}
+          ? t('Mode Docker: log dari container, command dikirim ke stdin container.')
+          : t('Command dikirim ke stdin proses. Server yang jalan dari sebelum backend restart perlu di-restart dulu biar bisa terima command.')}
       </p>
     </section>
   )

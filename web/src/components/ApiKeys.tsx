@@ -7,9 +7,11 @@ import {
   fetchApiKeys,
   type ApiKey,
 } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS, formatDateTime } from './ui'
 
 export default function ApiKeys() {
+  const { t, locale } = useI18n()
   const [keys, setKeys] = useState<ApiKey[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -25,11 +27,11 @@ export default function ApiKeys() {
     try {
       setKeys(await fetchApiKeys())
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal memuat API key.')
+      setError(err instanceof ApiError ? err.message : t('Gagal memuat API key.'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void load()
@@ -40,7 +42,7 @@ export default function ApiKeys() {
     if (creating) return
     const trimmed = name.trim()
     if (!trimmed) {
-      setError('Nama API key wajib diisi.')
+      setError(t('Nama API key wajib diisi.'))
       return
     }
     setError(null)
@@ -53,7 +55,7 @@ export default function ApiKeys() {
       setFreshKey({ name: apiKey?.name ?? trimmed, key })
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal membuat API key.')
+      setError(err instanceof ApiError ? err.message : t('Gagal membuat API key.'))
     } finally {
       setCreating(false)
     }
@@ -65,15 +67,17 @@ export default function ApiKeys() {
       await navigator.clipboard.writeText(freshKey.key)
       setCopied(true)
     } catch {
-      setError('Gagal menyalin otomatis. Salin key-nya manual ya.')
+      setError(t('Gagal menyalin otomatis. Salin key-nya manual ya.'))
     }
   }
 
   async function handleRevoke(apiKey: ApiKey) {
     if (
       !window.confirm(
-        `Cabut API key "${apiKey.name}"?\n\nKey ini langsung tidak bisa dipakai lagi. ` +
-          'Script atau aplikasi yang masih pakai key ini bakal gagal akses.',
+        t(
+          'Cabut API key "{nama}"?\n\nKey ini langsung tidak bisa dipakai lagi. Script atau aplikasi yang masih pakai key ini bakal gagal akses.',
+          { nama: apiKey.name },
+        ),
       )
     ) {
       return
@@ -84,10 +88,10 @@ export default function ApiKeys() {
     setRevokingId(String(apiKey.id))
     try {
       await deleteApiKey(apiKey.id)
-      setSuccess(`API key "${apiKey.name}" dicabut.`)
+      setSuccess(t('API key "{nama}" dicabut.', { nama: apiKey.name }))
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal mencabut API key.')
+      setError(err instanceof ApiError ? err.message : t('Gagal mencabut API key.'))
     } finally {
       setRevokingId(null)
     }
@@ -96,22 +100,23 @@ export default function ApiKeys() {
   return (
     <section
       id="api-key"
-      aria-label="API key"
+      aria-label={t('API key')}
       className="mt-3 scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
     >
-      <p className={LABEL_CLASS}>API key</p>
+      <p className={LABEL_CLASS}>{t('API key')}</p>
       <p className="mt-2 max-w-xl text-sm text-[#a1a1aa]">
-        Buat akses API Gorvix dari script atau aplikasi lain. Jaga key-nya kayak password,
-        jangan dibagikan ke orang lain.
+        {t(
+          'Buat akses API Gorvix dari script atau aplikasi lain. Jaga key-nya kayak password, jangan dibagikan ke orang lain.',
+        )}
       </p>
 
       <form onSubmit={handleCreate} className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="block min-w-0 flex-1">
-          <span className={LABEL_CLASS}>Nama key</span>
+          <span className={LABEL_CLASS}>{t('Nama key')}</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Contoh: Script deploy"
+            placeholder={t('Contoh: Script deploy')}
             maxLength={120}
             className={`mt-2 ${INPUT_CLASS}`}
           />
@@ -126,7 +131,7 @@ export default function ApiKeys() {
           ) : (
             <Plus size={15} strokeWidth={1.75} />
           )}
-          Buat key
+          {t('Buat key')}
         </button>
       </form>
 
@@ -135,8 +140,10 @@ export default function ApiKeys() {
           <p className="flex items-start gap-2 text-sm font-medium text-[#ededed]">
             <TriangleAlert size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-amber-400" />
             <span className="min-w-0 break-words">
-              API key "{freshKey.name}" berhasil dibuat. Simpan sekarang, key ini cuma
-              ditampilkan sekali dan tidak bisa dilihat lagi.
+              {t(
+                'API key "{nama}" berhasil dibuat. Simpan sekarang, key ini cuma ditampilkan sekali dan tidak bisa dilihat lagi.',
+                { nama: freshKey.name },
+              )}
             </span>
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -153,7 +160,7 @@ export default function ApiKeys() {
               ) : (
                 <Copy size={15} strokeWidth={1.75} />
               )}
-              {copied ? 'Tersalin' : 'Salin key'}
+              {copied ? t('Tersalin') : t('Salin key')}
             </button>
           </div>
           <button
@@ -162,7 +169,7 @@ export default function ApiKeys() {
             className="mt-3 flex items-center gap-1.5 text-[13px] font-medium text-[#a1a1aa] transition-colors hover:text-[#ededed]"
           >
             <X size={14} strokeWidth={1.75} />
-            Sudah kusimpan, sembunyikan
+            {t('Sudah kusimpan, sembunyikan')}
           </button>
         </div>
       )}
@@ -186,9 +193,9 @@ export default function ApiKeys() {
       ) : keys.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-white/10 px-4 py-8 text-center">
           <KeyRound size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
-          <p className="mt-3 text-sm text-[#a1a1aa]">Belum ada API key.</p>
+          <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada API key.')}</p>
           <p className="mt-1 text-[13px] text-[#71717a]">
-            Buat key pertama kamu pakai form di atas.
+            {t('Buat key pertama kamu pakai form di atas.')}
           </p>
         </div>
       ) : (
@@ -211,18 +218,22 @@ export default function ApiKeys() {
                     </span>
                   </p>
                   <p className="mt-1 text-[12px] text-[#71717a]">
-                    Dibuat {formatDateTime(apiKey.created_at)}
+                    {t('Dibuat {tanggal}', {
+                      tanggal: formatDateTime(apiKey.created_at, locale),
+                    })}
                     {' · '}
                     {apiKey.last_used_at
-                      ? `Terakhir dipakai ${formatDateTime(apiKey.last_used_at)}`
-                      : 'Belum pernah dipakai'}
+                      ? t('Terakhir dipakai {tanggal}', {
+                          tanggal: formatDateTime(apiKey.last_used_at, locale),
+                        })
+                      : t('Belum pernah dipakai')}
                   </p>
                 </div>
                 <button
                   type="button"
                   disabled={revokingId !== null}
                   onClick={() => void handleRevoke(apiKey)}
-                  aria-label={`Cabut API key ${apiKey.name}`}
+                  aria-label={t('Cabut API key {nama}', { nama: apiKey.name })}
                   className="flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#f51313]/50 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-[#f51313] disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
                 >
                   {revoking ? (
@@ -230,7 +241,7 @@ export default function ApiKeys() {
                   ) : (
                     <Trash2 size={14} strokeWidth={1.75} />
                   )}
-                  Cabut
+                  {t('Cabut')}
                 </button>
               </li>
             )

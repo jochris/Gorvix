@@ -8,6 +8,7 @@ import {
   fetchDatabases,
   type ServerDatabase,
 } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS, formatBytes, formatDateTime } from './ui'
 
 const MAX_DATABASES = 5
@@ -16,6 +17,7 @@ const TOOL_BUTTON =
   'flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
 
 export default function DatabaseManager({ serverId }: { serverId: string }) {
+  const { t, locale } = useI18n()
   const [databases, setDatabases] = useState<ServerDatabase[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -29,11 +31,11 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
     try {
       setDatabases(await fetchDatabases(serverId))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal memuat database.')
+      setError(err instanceof ApiError ? err.message : t('Gagal memuat database.'))
     } finally {
       setLoading(false)
     }
-  }, [serverId])
+  }, [serverId, t])
 
   useEffect(() => {
     void load()
@@ -52,10 +54,10 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
     try {
       const database = await createDatabase(serverId, trimmed)
       setName('')
-      setSuccess(`Database "${database?.name ?? trimmed}" berhasil dibuat.`)
+      setSuccess(t('Database "{nama}" berhasil dibuat.', { nama: database?.name ?? trimmed }))
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal membuat database.')
+      setError(err instanceof ApiError ? err.message : t('Gagal membuat database.'))
     } finally {
       setCreating(false)
     }
@@ -79,23 +81,26 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
     void run(
       `download:${database.id}`,
       () => downloadDatabase(serverId, database),
-      'Download database gagal.',
+      t('Download database gagal.'),
     )
   }
 
   function handleDelete(database: ServerDatabase) {
     const confirmed = window.confirm(
-      `Hapus database "${database.name}"?\n\nFile ${database.filename} ikut terhapus dan tidak bisa dikembalikan.`,
+      t(
+        'Hapus database "{nama}"?\n\nFile {file} ikut terhapus dan tidak bisa dikembalikan.',
+        { nama: database.name, file: database.filename },
+      ),
     )
     if (!confirmed) return
     void run(
       `delete:${database.id}`,
       async () => {
         await deleteDatabase(serverId, database.id)
-        setSuccess(`Database "${database.name}" dihapus.`)
+        setSuccess(t('Database "{nama}" dihapus.', { nama: database.name }))
         await load()
       },
-      'Gagal menghapus database.',
+      t('Gagal menghapus database.'),
     )
   }
 
@@ -103,13 +108,15 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
     <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={LABEL_CLASS}>Database</p>
+          <p className={LABEL_CLASS}>{t('Database')}</p>
           <p className="mt-2 max-w-xl text-sm text-[#a1a1aa]">
-            Database SQLite lokal, disimpan sebagai file{' '}
-            <span className="font-mono text-[13px] text-[#ededed]">.db</span> di folder{' '}
-            <span className="font-mono text-[13px] text-[#ededed]">data/databases</span> di
-            server ini. Bukan MySQL/PostgreSQL eksternal, jadi aplikasi kamu buka filenya
-            langsung. Maksimal {MAX_DATABASES} database per server.
+            {t('Database SQLite lokal, disimpan sebagai file')}{' '}
+            <span className="font-mono text-[13px] text-[#ededed]">.db</span> {t('di folder')}{' '}
+            <span className="font-mono text-[13px] text-[#ededed]">data/databases</span>{' '}
+            {t(
+              'di server ini. Bukan MySQL/PostgreSQL eksternal, jadi aplikasi kamu buka filenya langsung. Maksimal {maks} database per server.',
+              { maks: MAX_DATABASES },
+            )}
           </p>
         </div>
         <button
@@ -117,22 +124,25 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
           className={TOOL_BUTTON}
           onClick={() => void load()}
           disabled={loading}
-          aria-label="Muat ulang daftar database"
+          aria-label={t('Muat ulang daftar database')}
         >
           <RefreshCw size={14} strokeWidth={1.75} className={loading ? 'animate-spin' : ''} />
-          Muat ulang
+          {t('Muat ulang')}
         </button>
       </div>
 
       <form onSubmit={handleCreate} className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="block min-w-0 flex-1">
           <span className={LABEL_CLASS}>
-            Nama database ({databases.length}/{MAX_DATABASES})
+            {t('Nama database ({jumlah}/{maks})', {
+              jumlah: databases.length,
+              maks: MAX_DATABASES,
+            })}
           </span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Contoh: data-bot"
+            placeholder={t('Contoh: data-bot')}
             maxLength={64}
             disabled={full}
             className={`mt-2 ${INPUT_CLASS}`}
@@ -148,13 +158,15 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
           ) : (
             <Plus size={15} strokeWidth={1.75} />
           )}
-          {creating ? 'Membuat…' : 'Buat database'}
+          {creating ? t('Membuat…') : t('Buat database')}
         </button>
       </form>
       {full && (
         <p className="mt-3 text-[13px] text-[#71717a]">
-          Sudah {MAX_DATABASES} database, batas maksimal per server. Hapus salah satu dulu
-          kalau mau buat lagi.
+          {t(
+            'Sudah {maks} database, batas maksimal per server. Hapus salah satu dulu kalau mau buat lagi.',
+            { maks: MAX_DATABASES },
+          )}
         </p>
       )}
 
@@ -177,9 +189,9 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
       ) : databases.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-white/10 px-4 py-8 text-center">
           <Database size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
-          <p className="mt-3 text-sm text-[#a1a1aa]">Belum ada database.</p>
+          <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada database.')}</p>
           <p className="mt-1 text-[13px] text-[#71717a]">
-            Buat database pertama kamu pakai form di atas.
+            {t('Buat database pertama kamu pakai form di atas.')}
           </p>
         </div>
       ) : (
@@ -201,7 +213,7 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
                   <p className="mt-0.5 text-[12px] text-[#71717a]">
                     <span className="font-mono">{formatBytes(database.size)}</span>
                     {' · '}
-                    {formatDateTime(database.created_at)}
+                    {formatDateTime(database.created_at, locale)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -210,28 +222,28 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
                     className={TOOL_BUTTON}
                     disabled={busyKey !== null}
                     onClick={() => handleDownload(database)}
-                    aria-label={`Download database ${database.name}`}
+                    aria-label={t('Download database {nama}', { nama: database.name })}
                   >
                     {downloading ? (
                       <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
                     ) : (
                       <Download size={14} strokeWidth={1.75} />
                     )}
-                    Download
+                    {t('Download')}
                   </button>
                   <button
                     type="button"
                     className="flex items-center justify-center gap-1.5 rounded-full border border-[#f51313]/50 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-[#f51313] disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
                     disabled={busyKey !== null}
                     onClick={() => handleDelete(database)}
-                    aria-label={`Hapus database ${database.name}`}
+                    aria-label={t('Hapus database {nama}', { nama: database.name })}
                   >
                     {deleting ? (
                       <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
                     ) : (
                       <Trash2 size={14} strokeWidth={1.75} />
                     )}
-                    Hapus
+                    {t('Hapus')}
                   </button>
                 </div>
               </li>

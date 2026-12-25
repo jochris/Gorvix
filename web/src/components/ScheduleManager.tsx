@@ -19,37 +19,44 @@ import {
   type ScheduleAction,
   type ScheduleInput,
 } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS, formatDateTime } from './ui'
 
-const ACTION_LABELS: Record<ScheduleAction, string> = {
-  restart: 'Restart server',
-  start: 'Start server',
-  stop: 'Stop server',
-  backup: 'Buat backup',
-  command: 'Jalankan command',
+type Translate = (source: string, vars?: Record<string, string | number>) => string
+
+function actionLabels(t: Translate): Record<ScheduleAction, string> {
+  return {
+    restart: t('Restart server'),
+    start: t('Start server'),
+    stop: t('Stop server'),
+    backup: t('Buat backup'),
+    command: t('Jalankan command'),
+  }
 }
 
-const ACTION_OPTIONS = Object.entries(ACTION_LABELS) as [ScheduleAction, string][]
-
 /** Nilai cron day-of-week: 0 Minggu, 1 Senin, … 6 Sabtu. UI mulai dari Senin. */
-const WEEKDAYS: { value: number; label: string }[] = [
-  { value: 1, label: 'Senin' },
-  { value: 2, label: 'Selasa' },
-  { value: 3, label: 'Rabu' },
-  { value: 4, label: 'Kamis' },
-  { value: 5, label: 'Jumat' },
-  { value: 6, label: 'Sabtu' },
-  { value: 0, label: 'Minggu' },
-]
+function weekdayOptions(t: Translate): { value: number; label: string }[] {
+  return [
+    { value: 1, label: t('Senin') },
+    { value: 2, label: t('Selasa') },
+    { value: 3, label: t('Rabu') },
+    { value: 4, label: t('Kamis') },
+    { value: 5, label: t('Jumat') },
+    { value: 6, label: t('Sabtu') },
+    { value: 0, label: t('Minggu') },
+  ]
+}
 
 type Preset = 'hourly' | 'daily' | 'weekly' | 'custom'
 
-const PRESET_OPTIONS: { value: Preset; label: string }[] = [
-  { value: 'hourly', label: 'Tiap jam' },
-  { value: 'daily', label: 'Tiap hari' },
-  { value: 'weekly', label: 'Tiap minggu' },
-  { value: 'custom', label: 'Kustom (cron)' },
-]
+function presetOptions(t: Translate): { value: Preset; label: string }[] {
+  return [
+    { value: 'hourly', label: t('Tiap jam') },
+    { value: 'daily', label: t('Tiap hari') },
+    { value: 'weekly', label: t('Tiap minggu') },
+    { value: 'custom', label: t('Kustom (cron)') },
+  ]
+}
 
 interface FormState {
   name: string
@@ -102,24 +109,29 @@ const CRON_RANGES: [number, number][] = [
 ]
 
 /** Validasi dasar cron 5 field: angka, *, rentang a-b, langkah /n, dan daftar koma. */
-function validateCron(cron: string): string | null {
+function validateCron(cron: string, t: Translate): string | null {
   const fields = cron.split(' ')
   if (fields.length !== 5) {
-    return 'Cron harus 5 field: menit jam tanggal bulan hari. Contoh: 0 3 * * *'
+    return t('Cron harus 5 field: menit jam tanggal bulan hari. Contoh: 0 3 * * *')
   }
   for (let i = 0; i < fields.length; i++) {
     const [min, max] = CRON_RANGES[i]
     for (const part of fields[i].split(',')) {
       const match = /^(\*|\d+(?:-\d+)?)(?:\/(\d+))?$/.exec(part)
-      if (!match) return `Field cron "${fields[i]}" tidak valid.`
+      if (!match) return t('Field cron "{field}" tidak valid.', { field: fields[i] })
       if (match[2] !== undefined && Number(match[2]) === 0) {
-        return 'Langkah cron tidak boleh 0.'
+        return t('Langkah cron tidak boleh 0.')
       }
       if (match[1] !== '*') {
         for (const num of match[1].split('-')) {
           const value = Number(num)
           if (value < min || value > max) {
-            return `Nilai ${value} di luar rentang ${min}-${max} buat field ke-${i + 1}.`
+            return t('Nilai {nilai} di luar rentang {min}-{max} buat field ke-{field}.', {
+            nilai: value,
+            min,
+            max,
+            field: i + 1,
+          })
           }
         }
       }
@@ -147,24 +159,24 @@ function parsePreset(cron: string): { preset: Preset; time: string; weekday: num
   return { preset: 'custom', time: '03:00', weekday: 1 }
 }
 
-function describeCron(cron: string): string {
+function describeCron(cron: string, t: Translate): string {
   const { preset, time, weekday } = parsePreset(cron)
   const jam = time.replace(':', '.')
-  if (preset === 'hourly') return 'Tiap jam, di menit 00'
-  if (preset === 'daily') return `Tiap hari jam ${jam}`
+  if (preset === 'hourly') return t('Tiap jam, di menit 00')
+  if (preset === 'daily') return t('Tiap hari jam {jam}', { jam })
   if (preset === 'weekly') {
-    const label = WEEKDAYS.find((d) => d.value === weekday)?.label ?? ''
-    return `Tiap ${label} jam ${jam}`
+    const label = weekdayOptions(t).find((d) => d.value === weekday)?.label ?? ''
+    return t('Tiap {hari} jam {jam}', { hari: label, jam })
   }
-  return 'Jadwal kustom'
+  return t('Jadwal kustom')
 }
 
-function statusLabel(status: string | null): string | null {
+function statusLabel(status: string | null, t: Translate): string | null {
   if (!status) return null
   const normalized = status.toLowerCase()
-  if (['success', 'ok', 'berhasil', 'done'].includes(normalized)) return 'Berhasil'
-  if (['error', 'failed', 'fail', 'gagal'].includes(normalized)) return 'Gagal'
-  if (['running', 'jalan'].includes(normalized)) return 'Lagi jalan'
+  if (['success', 'ok', 'berhasil', 'done'].includes(normalized)) return t('Berhasil')
+  if (['error', 'failed', 'fail', 'gagal'].includes(normalized)) return t('Gagal')
+  if (['running', 'jalan'].includes(normalized)) return t('Lagi jalan')
   return status
 }
 
@@ -174,6 +186,11 @@ const ICON_BUTTON =
   'rounded-lg p-2 text-[#71717a] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40'
 
 export default function ScheduleManager({ serverId }: { serverId: string }) {
+  const { t, locale } = useI18n()
+  const ACTION_LABELS = actionLabels(t)
+  const ACTION_OPTIONS = Object.entries(ACTION_LABELS) as [ScheduleAction, string][]
+  const WEEKDAYS = weekdayOptions(t)
+  const PRESET_OPTIONS = presetOptions(t)
   const [schedules, setSchedules] = useState<Schedule[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -190,11 +207,11 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
     try {
       setSchedules(await fetchSchedules(serverId))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal memuat jadwal.')
+      setError(err instanceof ApiError ? err.message : t('Gagal memuat jadwal.'))
     } finally {
       setLoading(false)
     }
-  }, [serverId])
+  }, [serverId, t])
 
   useEffect(() => {
     void load()
@@ -237,26 +254,26 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
 
     const name = form.name.trim()
     if (!name) {
-      setFormError('Nama jadwal wajib diisi.')
+      setFormError(t('Nama jadwal wajib diisi.'))
       return
     }
     const cron = cronFromForm(form)
     if (!cron) {
       setFormError(
         form.preset === 'custom'
-          ? 'Cron wajib diisi.'
-          : 'Jamnya tidak valid, pakai format 24 jam ya.',
+          ? t('Cron wajib diisi.')
+          : t('Jamnya tidak valid, pakai format 24 jam ya.'),
       )
       return
     }
-    const cronError = validateCron(cron)
+    const cronError = validateCron(cron, t)
     if (cronError) {
       setFormError(cronError)
       return
     }
     const command = form.command.trim()
     if (form.action === 'command' && !command) {
-      setFormError('Command wajib diisi buat aksi jalankan command.')
+      setFormError(t('Command wajib diisi buat aksi jalankan command.'))
       return
     }
 
@@ -274,15 +291,15 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
     try {
       if (editing) {
         await updateSchedule(serverId, editing.id, input)
-        setSuccess(`Jadwal "${name}" diperbarui.`)
+        setSuccess(t('Jadwal "{nama}" diperbarui.', { nama: name }))
       } else {
         await createSchedule(serverId, input)
-        setSuccess(`Jadwal "${name}" dibuat.`)
+        setSuccess(t('Jadwal "{nama}" dibuat.', { nama: name }))
       }
       closeForm()
       await load()
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : 'Gagal menyimpan jadwal.')
+      setFormError(err instanceof ApiError ? err.message : t('Gagal menyimpan jadwal.'))
     } finally {
       setSaving(false)
     }
@@ -309,14 +326,18 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
         ),
       )
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal mengubah jadwal.')
+      setError(err instanceof ApiError ? err.message : t('Gagal mengubah jadwal.'))
     } finally {
       setBusyId(null)
     }
   }
 
   async function handleDelete(schedule: Schedule) {
-    if (!window.confirm(`Hapus jadwal "${schedule.name}"? Jadwal ini tidak akan jalan lagi.`)) {
+    if (
+      !window.confirm(
+        t('Hapus jadwal "{nama}"? Jadwal ini tidak akan jalan lagi.', { nama: schedule.name }),
+      )
+    ) {
       return
     }
     if (busyId) return
@@ -326,10 +347,10 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
     try {
       await deleteSchedule(serverId, schedule.id)
       if (editing?.id === schedule.id) closeForm()
-      setSuccess(`Jadwal "${schedule.name}" dihapus.`)
+      setSuccess(t('Jadwal "{nama}" dihapus.', { nama: schedule.name }))
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal menghapus jadwal.')
+      setError(err instanceof ApiError ? err.message : t('Gagal menghapus jadwal.'))
     } finally {
       setBusyId(null)
     }
@@ -341,10 +362,9 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
     <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={LABEL_CLASS}>Schedule</p>
+          <p className={LABEL_CLASS}>{t('Schedule')}</p>
           <p className="mt-2 max-w-xl text-sm text-[#a1a1aa]">
-            Jalanin aksi otomatis di jam tertentu, misalnya restart tiap hari atau backup
-            tiap minggu.
+            {t('Jalanin aksi otomatis di jam tertentu, misalnya restart tiap hari atau backup tiap minggu.')}
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
@@ -353,10 +373,10 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
             className={TOOL_BUTTON}
             onClick={() => void load()}
             disabled={loading}
-            aria-label="Muat ulang daftar jadwal"
+            aria-label={t('Muat ulang daftar jadwal')}
           >
             <RefreshCw size={14} strokeWidth={1.75} className={loading ? 'animate-spin' : ''} />
-            Muat ulang
+            {t('Muat ulang')}
           </button>
           <button
             type="button"
@@ -364,7 +384,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
             onClick={openCreate}
           >
             <Plus size={14} strokeWidth={1.75} />
-            Jadwal baru
+            {t('Jadwal baru')}
           </button>
         </div>
       </div>
@@ -387,12 +407,12 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
           className="mt-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5"
         >
           <div className="flex items-center justify-between gap-3">
-            <p className={LABEL_CLASS}>{editing ? 'Edit jadwal' : 'Jadwal baru'}</p>
+            <p className={LABEL_CLASS}>{editing ? t('Edit jadwal') : t('Jadwal baru')}</p>
             <button
               type="button"
               className={ICON_BUTTON}
               onClick={closeForm}
-              aria-label="Tutup form jadwal"
+              aria-label={t('Tutup form jadwal')}
             >
               <X size={15} strokeWidth={1.75} />
             </button>
@@ -400,17 +420,17 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
 
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block min-w-0">
-              <span className={LABEL_CLASS}>Nama jadwal</span>
+              <span className={LABEL_CLASS}>{t('Nama jadwal')}</span>
               <input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Contoh: Restart harian"
+                placeholder={t('Contoh: Restart harian')}
                 maxLength={120}
                 className={`mt-2 ${INPUT_CLASS}`}
               />
             </label>
             <label className="block min-w-0">
-              <span className={LABEL_CLASS}>Aksi</span>
+              <span className={LABEL_CLASS}>{t('Aksi')}</span>
               <select
                 value={form.action}
                 onChange={(e) =>
@@ -426,7 +446,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
               </select>
             </label>
             <label className="block min-w-0">
-              <span className={LABEL_CLASS}>Kapan jalan</span>
+              <span className={LABEL_CLASS}>{t('Kapan jalan')}</span>
               <select
                 value={form.preset}
                 onChange={(e) => setForm({ ...form, preset: e.target.value as Preset })}
@@ -442,7 +462,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
 
             {form.preset === 'weekly' && (
               <label className="block min-w-0">
-                <span className={LABEL_CLASS}>Hari</span>
+                <span className={LABEL_CLASS}>{t('Hari')}</span>
                 <select
                   value={form.weekday}
                   onChange={(e) => setForm({ ...form, weekday: Number(e.target.value) })}
@@ -459,7 +479,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
 
             {(form.preset === 'daily' || form.preset === 'weekly') && (
               <label className="block min-w-0">
-                <span className={LABEL_CLASS}>Jam</span>
+                <span className={LABEL_CLASS}>{t('Jam')}</span>
                 <input
                   type="time"
                   value={form.time}
@@ -471,7 +491,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
 
             {form.preset === 'custom' && (
               <label className="block min-w-0 sm:col-span-2">
-                <span className={LABEL_CLASS}>Cron (menit jam tanggal bulan hari)</span>
+                <span className={LABEL_CLASS}>{t('Cron (menit jam tanggal bulan hari)')}</span>
                 <input
                   value={form.customCron}
                   onChange={(e) => setForm({ ...form, customCron: e.target.value })}
@@ -480,19 +500,18 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
                   className={`mt-2 ${INPUT_CLASS} font-mono`}
                 />
                 <span className="mt-1.5 block text-[12px] text-[#71717a]">
-                  Contoh: 0 3 * * * jalan tiap hari jam 03.00, */30 * * * * jalan tiap 30
-                  menit.
+                  {t('Contoh: 0 3 * * * jalan tiap hari jam 03.00, */30 * * * * jalan tiap 30 menit.')}
                 </span>
               </label>
             )}
 
             {form.action === 'command' && (
               <label className="block min-w-0 sm:col-span-2">
-                <span className={LABEL_CLASS}>Command</span>
+                <span className={LABEL_CLASS}>{t('Command')}</span>
                 <input
                   value={form.command}
                   onChange={(e) => setForm({ ...form, command: e.target.value })}
-                  placeholder="Contoh: say Restart sebentar ya"
+                  placeholder={t('Contoh: say Restart sebentar ya')}
                   spellCheck={false}
                   className={`mt-2 ${INPUT_CLASS} font-mono`}
                 />
@@ -508,11 +527,11 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
                 onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
                 className="h-4 w-4 shrink-0 accent-white"
               />
-              Jadwal aktif
+              {t('Jadwal aktif')}
             </label>
             {previewCron && (
               <p className="min-w-0 text-[13px] text-[#a1a1aa]">
-                {describeCron(previewCron)}
+                {describeCron(previewCron, t)}
                 {' · '}
                 <span className="font-mono text-[#71717a]">{previewCron}</span>
               </p>
@@ -528,10 +547,10 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
               className="flex items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:py-2"
             >
               {saving && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
-              {editing ? 'Simpan jadwal' : 'Buat jadwal'}
+              {editing ? t('Simpan jadwal') : t('Buat jadwal')}
             </button>
             <button type="button" className={TOOL_BUTTON} onClick={closeForm} disabled={saving}>
-              Batal
+              {t('Batal')}
             </button>
           </div>
         </form>
@@ -544,15 +563,15 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
       ) : schedules.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-white/10 px-4 py-8 text-center">
           <CalendarClock size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
-          <p className="mt-3 text-sm text-[#a1a1aa]">Belum ada jadwal.</p>
+          <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada jadwal.')}</p>
           <p className="mt-1 text-[13px] text-[#71717a]">
-            Buat jadwal pertama kamu pakai tombol Jadwal baru.
+            {t('Buat jadwal pertama kamu pakai tombol Jadwal baru.')}
           </p>
         </div>
       ) : (
         <ul className="mt-4 divide-y divide-white/[0.06]">
           {schedules.map((schedule) => {
-            const lastStatus = statusLabel(schedule.last_status)
+            const lastStatus = statusLabel(schedule.last_status, t)
             const toggling = busyId === `toggle:${schedule.id}`
             const deleting = busyId === `delete:${schedule.id}`
             return (
@@ -575,12 +594,12 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
                     </span>
                     {!schedule.enabled && (
                       <span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[11px] font-medium text-[#71717a]">
-                        Nonaktif
+                        {t('Nonaktif')}
                       </span>
                     )}
                   </p>
                   <p className="mt-1 text-[12px] text-[#71717a]">
-                    {describeCron(schedule.cron)}
+                    {describeCron(schedule.cron, t)}
                     {' · '}
                     <span className="font-mono">{schedule.cron}</span>
                   </p>
@@ -591,16 +610,18 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
                   )}
                   <p className="mt-1 text-[12px] text-[#71717a]">
                     {schedule.last_run_at
-                      ? `Terakhir jalan ${formatDateTime(schedule.last_run_at)}`
-                      : 'Belum pernah jalan'}
+                      ? t('Terakhir jalan {waktu}', {
+                          waktu: formatDateTime(schedule.last_run_at, locale),
+                        })
+                      : t('Belum pernah jalan')}
                     {lastStatus && (
                       <>
                         {' · '}
                         <span
                           className={
-                            lastStatus === 'Gagal'
+                            lastStatus === t('Gagal')
                               ? 'text-[#f51313]'
-                              : lastStatus === 'Berhasil'
+                              : lastStatus === t('Berhasil')
                                 ? 'text-emerald-400'
                                 : undefined
                           }
@@ -616,8 +637,12 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
                     type="button"
                     role="switch"
                     aria-checked={schedule.enabled}
-                    aria-label={`${schedule.enabled ? 'Nonaktifkan' : 'Aktifkan'} jadwal ${schedule.name}`}
-                    title={schedule.enabled ? 'Nonaktifkan' : 'Aktifkan'}
+                    aria-label={
+                      schedule.enabled
+                        ? t('Nonaktifkan jadwal {nama}', { nama: schedule.name })
+                        : t('Aktifkan jadwal {nama}', { nama: schedule.name })
+                    }
+                    title={schedule.enabled ? t('Nonaktifkan') : t('Aktifkan')}
                     disabled={busyId !== null}
                     onClick={() => void toggleEnabled(schedule)}
                     className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
@@ -648,8 +673,8 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
                     className={ICON_BUTTON}
                     disabled={busyId !== null}
                     onClick={() => openEdit(schedule)}
-                    aria-label={`Edit jadwal ${schedule.name}`}
-                    title="Edit"
+                    aria-label={t('Edit jadwal {nama}', { nama: schedule.name })}
+                    title={t('Edit')}
                   >
                     <Pencil size={15} strokeWidth={1.75} />
                   </button>
@@ -658,8 +683,8 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
                     className={ICON_BUTTON}
                     disabled={busyId !== null}
                     onClick={() => void handleDelete(schedule)}
-                    aria-label={`Hapus jadwal ${schedule.name}`}
-                    title="Hapus"
+                    aria-label={t('Hapus jadwal {nama}', { nama: schedule.name })}
+                    title={t('Hapus')}
                   >
                     {deleting ? (
                       <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />

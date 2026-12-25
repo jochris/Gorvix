@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { User } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 
 export type Page = 'dashboard' | 'servers' | 'users' | 'eggs' | 'settings'
 
@@ -54,39 +55,40 @@ interface NavItem {
 }
 
 export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, filesActive = false, activeServerTab, onOpenServerTab, onOpenSettingsSection }: SidebarProps) {
+  const { t } = useI18n()
   const isAdmin = user.role === 'admin'
   const groups: Array<{ label: string; items: NavItem[] }> = [
     {
-      label: 'Utama',
+      label: t('Utama'),
       items: [
-        { label: 'Dashboard', icon: LayoutDashboard, active: page === 'dashboard', action: () => onNavigate('dashboard') },
-        { label: 'Servers', icon: Server, active: page === 'servers' && !activeServerTab, action: () => onNavigate('servers') },
-        { label: 'File', icon: FolderOpen, active: filesActive, action: () => onOpenServerTab?.('files') },
+        { label: t('Dashboard'), icon: LayoutDashboard, active: page === 'dashboard', action: () => onNavigate('dashboard') },
+        { label: t('Servers'), icon: Server, active: page === 'servers' && !activeServerTab, action: () => onNavigate('servers') },
+        { label: t('File'), icon: FolderOpen, active: filesActive, action: () => onOpenServerTab?.('files') },
       ],
     },
     {
-      label: 'Server',
+      label: t('Server'),
       items: [
-        { label: 'Console', icon: SquareTerminal, active: activeServerTab === 'console', action: () => onOpenServerTab?.('console') },
-        { label: 'Backup', icon: Archive, active: activeServerTab === 'backup', action: () => onOpenServerTab?.('backup') },
-        { label: 'Schedule', icon: CalendarClock, active: activeServerTab === 'schedule', action: () => onOpenServerTab?.('schedule') },
-        { label: 'Database', icon: Database, active: activeServerTab === 'database', action: () => onOpenServerTab?.('database') },
-        { label: 'Subuser', icon: UserPlus, active: activeServerTab === 'subuser', action: () => onOpenServerTab?.('subuser') },
+        { label: t('Console'), icon: SquareTerminal, active: activeServerTab === 'console', action: () => onOpenServerTab?.('console') },
+        { label: t('Backup'), icon: Archive, active: activeServerTab === 'backup', action: () => onOpenServerTab?.('backup') },
+        { label: t('Schedule'), icon: CalendarClock, active: activeServerTab === 'schedule', action: () => onOpenServerTab?.('schedule') },
+        { label: t('Database'), icon: Database, active: activeServerTab === 'database', action: () => onOpenServerTab?.('database') },
+        { label: t('Subuser'), icon: UserPlus, active: activeServerTab === 'subuser', action: () => onOpenServerTab?.('subuser') },
       ],
     },
     {
-      label: 'Panel',
+      label: t('Panel'),
       items: [
-        ...(isAdmin ? [{ label: 'Users', icon: Users, active: page === 'users', action: () => onNavigate('users') }] : []),
-        { label: 'Eggs', icon: Egg, active: page === 'eggs', action: () => onNavigate('eggs') },
+        ...(isAdmin ? [{ label: t('Users'), icon: Users, active: page === 'users', action: () => onNavigate('users') }] : []),
+        { label: t('Eggs'), icon: Egg, active: page === 'eggs', action: () => onNavigate('eggs') },
       ],
     },
     {
-      label: 'Akun',
+      label: t('Akun'),
       items: [
-        { label: 'API Key', icon: KeyRound, active: false, action: () => onOpenSettingsSection?.('api-key') },
-        { label: 'Activity', icon: History, active: false, action: () => onOpenSettingsSection?.('activity') },
-        { label: 'Settings', icon: Settings, active: page === 'settings', action: () => onNavigate('settings') },
+        { label: t('API Key'), icon: KeyRound, active: false, action: () => onOpenSettingsSection?.('api-key') },
+        { label: t('Activity'), icon: History, active: false, action: () => onOpenSettingsSection?.('activity') },
+        { label: t('Settings'), icon: Settings, active: page === 'settings', action: () => onNavigate('settings') },
       ],
     },
   ]
@@ -96,7 +98,7 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, 
         <Brand />
       </div>
 
-      <nav className="mt-4 flex flex-col" aria-label="Utama">
+      <nav className="mt-4 flex flex-col" aria-label={t('Utama')}>
         {groups.map((group) => (
           <div key={group.label} className="mt-5 first:mt-2">
             <p className="px-2.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
@@ -136,9 +138,9 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, 
           ) : (
             <LogOut size={17} strokeWidth={1.75} />
           )}
-          Keluar
+          {t('Keluar')}
         </button>
-        <p className="mt-2 px-2 font-mono text-[11px] text-[#71717a]">gorvix · tahap 8</p>
+        <p className="mt-2 px-2 font-mono text-[11px] text-[#71717a]">{t('gorvix · tahap 8')}</p>
       </div>
     </aside>
   )

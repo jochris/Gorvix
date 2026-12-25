@@ -14,20 +14,17 @@ import {
   serverHasPermission,
   type GorvixServer,
 } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 import { FloatingMenu } from './FloatingMenu'
 
 export type PowerAction = 'start' | 'restart' | 'stop'
 
-const POWER_BUTTONS: Array<{
+interface PowerButton {
   action: PowerAction
   label: string
   icon: typeof Play
   permission: 'power.start' | 'power.restart' | 'power.stop'
-}> = [
-  { action: 'start', label: 'Start', icon: Play, permission: 'power.start' },
-  { action: 'restart', label: 'Restart', icon: RotateCcw, permission: 'power.restart' },
-  { action: 'stop', label: 'Stop', icon: Square, permission: 'power.stop' },
-]
+}
 
 /**
  * Tombol power satu grup segmented ala Pterodactyl: Start/Restart/Stop
@@ -47,15 +44,21 @@ export function PowerGroup({
   onAction: (action: PowerAction) => void
   labeled?: boolean
 }) {
+  const { t } = useI18n()
   const running = server.status === 'running'
-  const buttons = POWER_BUTTONS.filter((b) => serverHasPermission(server, b.permission))
+  const powerButtons: PowerButton[] = [
+    { action: 'start', label: t('Start'), icon: Play, permission: 'power.start' },
+    { action: 'restart', label: t('Restart'), icon: RotateCcw, permission: 'power.restart' },
+    { action: 'stop', label: t('Stop'), icon: Square, permission: 'power.stop' },
+  ]
+  const buttons = powerButtons.filter((b) => serverHasPermission(server, b.permission))
   if (buttons.length === 0) return null
 
   return (
     <span
       className="inline-flex shrink-0 items-stretch overflow-hidden rounded-full border border-white/20"
       role="group"
-      aria-label={`Power ${server.name}`}
+      aria-label={t('Power {nama}', { nama: server.name })}
     >
       {buttons.map(({ action, label, icon: Icon }, index) => {
         const disabled =
@@ -112,6 +115,7 @@ export function ServerMenu({
   onClone: () => void
   onDelete: () => void
 }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const anchorRef = useRef<HTMLButtonElement>(null)
   const canClone = serverCanClone(server)
@@ -126,7 +130,7 @@ export function ServerMenu({
         type="button"
         className="flex h-9 w-9 items-center justify-center rounded-full text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] active:bg-white/10"
         onClick={() => setOpen((v) => !v)}
-        aria-label={`Menu ${server.name}`}
+        aria-label={t('Menu {nama}', { nama: server.name })}
         aria-haspopup="menu"
         aria-expanded={open}
       >
@@ -144,7 +148,7 @@ export function ServerMenu({
                 }}
               >
                 <SquareArrowOutUpRight size={14} strokeWidth={1.75} className="text-[#a1a1aa]" />
-                Buka
+                {t('Buka')}
               </button>
             )}
             {canClone && (
@@ -159,7 +163,7 @@ export function ServerMenu({
                 }}
               >
                 <Copy size={14} strokeWidth={1.75} className="text-[#a1a1aa]" />
-                Duplikat
+                {t('Duplikat')}
               </button>
             )}
             {canDelete && (
@@ -178,7 +182,7 @@ export function ServerMenu({
                   }}
                 >
                   <Trash2 size={14} strokeWidth={1.75} />
-                  Hapus
+                  {t('Hapus')}
                 </button>
               </>
             )}

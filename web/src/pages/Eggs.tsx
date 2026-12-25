@@ -12,6 +12,7 @@ import {
   type Egg,
   type User,
 } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 
 interface EggsProps {
   user: User
@@ -35,6 +36,7 @@ function isCustom(egg: Egg): boolean {
 }
 
 export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
+  const { t } = useI18n()
   const isAdmin = user.role === 'admin'
   const [eggs, setEggs] = useState<Egg[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -49,10 +51,10 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
     try {
       setEggs(await fetchEggs())
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal memuat egg.')
+      setError(err instanceof ApiError ? err.message : t('Gagal memuat egg.'))
       setEggs([])
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void load()
@@ -65,7 +67,9 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
       setRawJson(await file.text())
       setFileName(file.name)
     } catch {
-      setError('File tidak bisa dibaca. Coba pilih file .json lain, atau paste isinya langsung.')
+      setError(
+        t('File tidak bisa dibaca. Coba pilih file .json lain, atau paste isinya langsung.'),
+      )
     } finally {
       if (fileRef.current) fileRef.current.value = ''
     }
@@ -79,7 +83,9 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
     try {
       JSON.parse(trimmed)
     } catch {
-      setError('JSON-nya tidak valid. Cek lagi kurung dan koma di isinya, lalu coba import lagi.')
+      setError(
+        t('JSON-nya tidak valid. Cek lagi kurung dan koma di isinya, lalu coba import lagi.'),
+      )
       return
     }
     setError(null)
@@ -89,10 +95,14 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
       const egg = await importEgg(trimmed)
       setRawJson('')
       setFileName(null)
-      setSuccess(egg ? `Egg "${egg.name}" berhasil di-import.` : 'Egg berhasil di-import.')
+      setSuccess(
+        egg
+          ? t('Egg "{nama}" berhasil di-import.', { nama: egg.name })
+          : t('Egg berhasil di-import.'),
+      )
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Import egg gagal. Coba lagi.')
+      setError(err instanceof ApiError ? err.message : t('Import egg gagal. Coba lagi.'))
     } finally {
       setImporting(false)
     }
@@ -113,46 +123,49 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
   }
 
   function handleExport(egg: Egg) {
-    void run(`export:${egg.name}`, () => exportEgg(egg.name), 'Export egg gagal.')
+    void run(`export:${egg.name}`, () => exportEgg(egg.name), t('Export egg gagal.'))
   }
 
   function handleDelete(egg: Egg) {
     const confirmed = window.confirm(
-      `Hapus egg custom "${egg.name}"?\n\nEgg ini tidak bisa dipakai buat server baru lagi. Server yang sudah jalan tidak ikut terhapus.`,
+      t(
+        'Hapus egg custom "{nama}"?\n\nEgg ini tidak bisa dipakai buat server baru lagi. Server yang sudah jalan tidak ikut terhapus.',
+        { nama: egg.name },
+      ),
     )
     if (!confirmed) return
     void run(
       `delete:${egg.name}`,
       async () => {
         await deleteEgg(egg.name)
-        setSuccess(`Egg "${egg.name}" dihapus.`)
+        setSuccess(t('Egg "{nama}" dihapus.', { nama: egg.name }))
         await load()
       },
-      'Gagal menghapus egg.',
+      t('Gagal menghapus egg.'),
     )
   }
 
   return (
-    <Layout user={user} page="eggs" title="Eggs" onNavigate={onNavigate} onLogout={onLogout}>
+    <Layout user={user} page="eggs" title={t('Eggs')} onNavigate={onNavigate} onLogout={onLogout}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className={LABEL_CLASS}>Template server</p>
-          <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">Eggs</h1>
+          <p className={LABEL_CLASS}>{t('Template server')}</p>
+          <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">{t('Eggs')}</h1>
           <p className="mt-1.5 max-w-xl text-sm text-[#a1a1aa]">
-            Egg itu template buat bikin server: image, startup command, dan env bawaannya.
+            {t('Egg itu template buat bikin server: image, startup command, dan env bawaannya.')}{' '}
             {isAdmin
-              ? ' Sebagai admin kamu bisa import egg custom juga.'
-              : ' Egg custom ditambahin admin.'}
+              ? t('Sebagai admin kamu bisa import egg custom juga.')
+              : t('Egg custom ditambahin admin.')}
           </p>
         </div>
         <button
           type="button"
           className={TOOL_BUTTON}
           onClick={() => void load()}
-          aria-label="Muat ulang daftar egg"
+          aria-label={t('Muat ulang daftar egg')}
         >
           <RefreshCw size={14} strokeWidth={1.75} />
-          Muat ulang
+          {t('Muat ulang')}
         </button>
       </div>
 
@@ -173,14 +186,14 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
           onSubmit={handleImport}
           className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
         >
-          <p className={LABEL_CLASS}>Import egg (admin)</p>
+          <p className={LABEL_CLASS}>{t('Import egg (admin)')}</p>
           <p className="mt-2 max-w-xl text-sm text-[#a1a1aa]">
-            Paste JSON egg Gorvix atau egg Pterodactyl, atau pilih file{' '}
-            <span className="font-mono text-[13px] text-[#ededed]">.json</span>-nya.
-            Isi file bakal masuk ke kotak di bawah, cek dulu sebelum import.
+            {t('Paste JSON egg Gorvix atau egg Pterodactyl, atau pilih file')}{' '}
+            <span className="font-mono text-[13px] text-[#ededed]">.json</span>
+            {t('-nya. Isi file bakal masuk ke kotak di bawah, cek dulu sebelum import.')}
           </p>
           <label className="mt-4 block min-w-0">
-            <span className={LABEL_CLASS}>JSON egg</span>
+            <span className={LABEL_CLASS}>{t('JSON egg')}</span>
             <textarea
               value={rawJson}
               onChange={(e) => {
@@ -194,22 +207,22 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
           </label>
           {fileName && (
             <p className="mt-2 break-all text-[13px] text-[#71717a]">
-              Dari file: <span className="font-mono text-[#a1a1aa]">{fileName}</span>
+              {t('Dari file:')} <span className="font-mono text-[#a1a1aa]">{fileName}</span>
             </p>
           )}
           <details className="mt-3 min-w-0">
             <summary className="cursor-pointer text-[13px] text-[#a1a1aa] transition-colors hover:text-[#ededed]">
-              Contoh format egg Gorvix
+              {t('Contoh format egg Gorvix')}
             </summary>
             <pre className="mt-2 max-w-full overflow-x-auto rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 font-mono text-[12px] leading-relaxed text-[#a1a1aa]">
               {EXAMPLE}
             </pre>
             <p className="mt-2 text-[13px] text-[#71717a]">
-              Egg Pterodactyl (yang ada field{' '}
-              <span className="font-mono">meta</span>,{' '}
+              {t('Egg Pterodactyl (yang ada field')} <span className="font-mono">meta</span>,{' '}
               <span className="font-mono">docker_images</span>,{' '}
-              <span className="font-mono">startup</span>, dan{' '}
-              <span className="font-mono">variables</span>) juga diterima apa adanya.
+              <span className="font-mono">startup</span>, {t('dan')}{' '}
+              <span className="font-mono">variables</span>
+              {t(') juga diterima apa adanya.')}
             </p>
           </details>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -223,21 +236,21 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
               ) : (
                 <Upload size={15} strokeWidth={1.75} />
               )}
-              {importing ? 'Meng-import…' : 'Import egg'}
+              {importing ? t('Meng-import…') : t('Import egg')}
             </button>
             <button
               type="button"
               className={`${TOOL_BUTTON} w-full py-2.5 sm:w-auto sm:py-2`}
               onClick={() => fileRef.current?.click()}
             >
-              Pilih file .json
+              {t('Pilih file .json')}
             </button>
             <input
               ref={fileRef}
               type="file"
               accept=".json,application/json"
               className="hidden"
-              aria-label="Pilih file JSON egg"
+              aria-label={t('Pilih file JSON egg')}
               onChange={(e) => void onPickFile(e.target.files?.[0])}
             />
           </div>
@@ -253,15 +266,15 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
           <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[#a1a1aa]">
             <EggIcon size={18} strokeWidth={1.75} />
           </span>
-          <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">Belum ada egg</h2>
+          <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{t('Belum ada egg')}</h2>
           <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-[#a1a1aa]">
             {isAdmin
-              ? 'Import egg pertama kamu pakai form di atas.'
-              : 'Egg bakal muncul di sini setelah ditambahin admin.'}
+              ? t('Import egg pertama kamu pakai form di atas.')
+              : t('Egg bakal muncul di sini setelah ditambahin admin.')}
           </p>
         </section>
       ) : (
-        <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Daftar egg">
+        <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label={t('Daftar egg')}>
           {eggs.map((egg) => {
             const custom = isCustom(egg)
             const envEntries = Object.entries(egg.env ?? {})
@@ -283,7 +296,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
                         : 'border-white/10 text-[#a1a1aa]'
                     }`}
                   >
-                    {custom ? 'Custom' : 'Bawaan'}
+                    {custom ? t('Custom') : t('Bawaan')}
                   </span>
                 </div>
                 {egg.description && (
@@ -291,22 +304,22 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
                 )}
                 <dl className="mt-4 min-w-0 space-y-3">
                   <div className="min-w-0">
-                    <dt className={LABEL_CLASS}>Image</dt>
+                    <dt className={LABEL_CLASS}>{t('Image')}</dt>
                     <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
                       {egg.image || '—'}
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className={LABEL_CLASS}>Startup command</dt>
+                    <dt className={LABEL_CLASS}>{t('Startup command')}</dt>
                     <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
                       {egg.startup_command || '—'}
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className={LABEL_CLASS}>Env bawaan</dt>
+                    <dt className={LABEL_CLASS}>{t('Env bawaan')}</dt>
                     <dd className="mt-1.5">
                       {envEntries.length === 0 ? (
-                        <span className="text-[13px] text-[#71717a]">Tidak ada.</span>
+                        <span className="text-[13px] text-[#71717a]">{t('Tidak ada.')}</span>
                       ) : (
                         <span className="flex flex-wrap gap-1.5">
                           {envEntries.map(([key, value]) => (
@@ -329,14 +342,14 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
                       className={TOOL_BUTTON}
                       disabled={busyKey !== null}
                       onClick={() => handleExport(egg)}
-                      aria-label={`Export egg ${egg.name}`}
+                      aria-label={t('Export egg {nama}', { nama: egg.name })}
                     >
                       {exporting ? (
                         <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
                       ) : (
                         <Download size={14} strokeWidth={1.75} />
                       )}
-                      Export
+                      {t('Export')}
                     </button>
                     {custom && (
                       <button
@@ -344,14 +357,14 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
                         className="flex items-center justify-center gap-1.5 rounded-full border border-[#f51313]/50 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-[#f51313] disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
                         disabled={busyKey !== null}
                         onClick={() => handleDelete(egg)}
-                        aria-label={`Hapus egg ${egg.name}`}
+                        aria-label={t('Hapus egg {nama}', { nama: egg.name })}
                       >
                         {deleting ? (
                           <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
                         ) : (
                           <Trash2 size={14} strokeWidth={1.75} />
                         )}
-                        Hapus
+                        {t('Hapus')}
                       </button>
                     )}
                   </div>

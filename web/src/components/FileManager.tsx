@@ -40,6 +40,7 @@ import {
   uploadFiles,
   type FileEntry,
 } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 import { FloatingMenu } from './FloatingMenu'
 import { INPUT_CLASS } from './ui'
 
@@ -50,10 +51,10 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
 }
 
-function formatDate(iso: string): string {
+function formatDate(iso: string, locale: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString('id-ID', {
+  return d.toLocaleString(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -102,6 +103,7 @@ export default function FileManager({
   /** false buat subuser yang cuma boleh baca file. */
   canWrite?: boolean
 }) {
+  const { t, locale } = useI18n()
   const [dir, setDir] = useState('')
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -128,12 +130,12 @@ export default function FileManager({
         setDir(data.path)
         setEntries(data.entries)
       } catch (err) {
-        setError(err instanceof ApiError ? err.message : 'Gagal memuat file.')
+        setError(err instanceof ApiError ? err.message : t('Gagal memuat file.'))
       } finally {
         setLoading(false)
       }
     },
-    [serverId],
+    [serverId, t],
   )
 
   useEffect(() => {
@@ -151,7 +153,7 @@ export default function FileManager({
   const dirty = editor !== null && editor.content !== editor.saved
 
   function confirmDiscard(): boolean {
-    return !dirty || window.confirm('Ada perubahan belum tersimpan. Buang perubahan itu?')
+    return !dirty || window.confirm(t('Ada perubahan belum tersimpan. Buang perubahan itu?'))
   }
 
   function goTo(path: string) {
@@ -175,8 +177,8 @@ export default function FileManager({
     } catch (err) {
       setError(
         err instanceof ApiError
-          ? `${err.message} Pakai menu Download kalau tetap mau ambil filenya.`
-          : 'Gagal membuka file.',
+          ? t('{pesan} Pakai menu Download kalau tetap mau ambil filenya.', { pesan: err.message })
+          : t('Gagal membuka file.'),
       )
     } finally {
       setBusy(false)
@@ -192,14 +194,14 @@ export default function FileManager({
       setEditor({ ...editor, saved: editor.content })
       void load(dir)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal menyimpan file.')
+      setError(err instanceof ApiError ? err.message : t('Gagal menyimpan file.'))
     } finally {
       setSaving(false)
     }
   }
 
   async function create(isDir: boolean) {
-    const name = window.prompt(isDir ? 'Nama folder baru:' : 'Nama file baru:')
+    const name = window.prompt(isDir ? t('Nama folder baru:') : t('Nama file baru:'))
     if (!name?.trim()) return
     const path = dir ? `${dir}/${name.trim()}` : name.trim()
     setError(null)
@@ -210,13 +212,13 @@ export default function FileManager({
         setEditor({ path, content: '', saved: '' })
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal membuat file.')
+      setError(err instanceof ApiError ? err.message : t('Gagal membuat file.'))
     }
   }
 
   async function rename(entry: FileEntry) {
     setOpenMenu(null)
-    const name = window.prompt('Nama baru:', entry.name)
+    const name = window.prompt(t('Nama baru:'), entry.name)
     if (!name?.trim() || name.trim() === entry.name) return
     const parent = entry.path.includes('/')
       ? entry.path.slice(0, entry.path.lastIndexOf('/'))
@@ -228,15 +230,15 @@ export default function FileManager({
       if (editor?.path === entry.path) setEditor({ ...editor, path: to })
       await load(dir)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal mengganti nama.')
+      setError(err instanceof ApiError ? err.message : t('Gagal mengganti nama.'))
     }
   }
 
   async function remove(entry: FileEntry) {
     setOpenMenu(null)
     const label = entry.is_dir
-      ? `Hapus folder "${entry.name}" beserta semua isinya?`
-      : `Hapus file "${entry.name}"?`
+      ? t('Hapus folder "{nama}" beserta semua isinya?', { nama: entry.name })
+      : t('Hapus file "{nama}"?', { nama: entry.name })
     if (!window.confirm(label)) return
     setError(null)
     try {
@@ -244,13 +246,15 @@ export default function FileManager({
       if (editor?.path === entry.path) setEditor(null)
       await load(dir)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal menghapus.')
+      setError(err instanceof ApiError ? err.message : t('Gagal menghapus.'))
     }
   }
 
   async function extract(entry: FileEntry) {
     setOpenMenu(null)
-    const label = `Extract "${entry.name}" di folder ini? File dengan nama yang sama akan ditimpa.`
+    const label = t('Extract "{nama}" di folder ini? File dengan nama yang sama akan ditimpa.', {
+      nama: entry.name,
+    })
     if (!window.confirm(label)) return
     setArchiving(entry.path)
     setError(null)
@@ -258,11 +262,15 @@ export default function FileManager({
     try {
       const result = await extractFileEntry(serverId, entry.path)
       setNotice(
-        `"${entry.name}" berhasil di-extract, ${result.entries} entri (${formatSize(result.bytes)}).`,
+        t('"{nama}" berhasil di-extract, {entri} entri ({ukuran}).', {
+          nama: entry.name,
+          entri: result.entries,
+          ukuran: formatSize(result.bytes),
+        }),
       )
       await load(dir)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Extract gagal.')
+      setError(err instanceof ApiError ? err.message : t('Extract gagal.'))
     } finally {
       setArchiving(null)
     }
@@ -271,8 +279,8 @@ export default function FileManager({
   async function compress(entry: FileEntry) {
     setOpenMenu(null)
     const label = entry.is_dir
-      ? `Compress folder "${entry.name}" jadi ${entry.name}.zip?`
-      : `Compress "${entry.name}" jadi ${entry.name}.zip?`
+      ? t('Compress folder "{nama}" jadi {nama}.zip?', { nama: entry.name })
+      : t('Compress "{nama}" jadi {nama}.zip?', { nama: entry.name })
     if (!window.confirm(label)) return
     setArchiving(entry.path)
     setError(null)
@@ -280,13 +288,19 @@ export default function FileManager({
     try {
       const result = await compressFileEntry(serverId, entry.path)
       const skipped =
-        result.skipped > 0 ? ` ${result.skipped} symlink/file khusus dilewati.` : ''
+        result.skipped > 0
+          ? t('{jumlah} symlink/file khusus dilewati.', { jumlah: result.skipped })
+          : ''
       setNotice(
-        `Berhasil dibuat "${result.path.split('/').pop()}" (${formatSize(result.size)}).${skipped}`,
+        t('Berhasil dibuat "{nama}" ({ukuran}). {dilewati}', {
+          nama: result.path.split('/').pop() ?? '',
+          ukuran: formatSize(result.size),
+          dilewati: skipped,
+        }).trimEnd(),
       )
       await load(dir)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Compress gagal.')
+      setError(err instanceof ApiError ? err.message : t('Compress gagal.'))
     } finally {
       setArchiving(null)
     }
@@ -304,20 +318,28 @@ export default function FileManager({
   async function compressSelected() {
     const paths = entries.filter((e) => selected.has(e.path)).map((e) => e.path)
     if (paths.length === 0) return
-    if (!window.confirm(`Compress ${paths.length} item terpilih jadi satu archive.zip?`)) return
+    if (!window.confirm(t('Compress {jumlah} item terpilih jadi satu archive.zip?', { jumlah: paths.length })))
+      return
     setArchiving('__bulk__')
     setError(null)
     setNotice(null)
     try {
       const result = await compressFileEntries(serverId, paths)
       const skipped =
-        result.skipped > 0 ? ` ${result.skipped} symlink/file khusus dilewati.` : ''
+        result.skipped > 0
+          ? t('{jumlah} symlink/file khusus dilewati.', { jumlah: result.skipped })
+          : ''
       setNotice(
-        `Berhasil dibuat "${result.path.split('/').pop()}" (${formatSize(result.size)}) dari ${paths.length} item.${skipped}`,
+        t('Berhasil dibuat "{nama}" ({ukuran}) dari {jumlah} item. {dilewati}', {
+          nama: result.path.split('/').pop() ?? '',
+          ukuran: formatSize(result.size),
+          jumlah: paths.length,
+          dilewati: skipped,
+        }).trimEnd(),
       )
       await load(dir)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Compress gagal.')
+      setError(err instanceof ApiError ? err.message : t('Compress gagal.'))
     } finally {
       setArchiving(null)
     }
@@ -326,17 +348,18 @@ export default function FileManager({
   async function removeSelected() {
     const paths = entries.filter((e) => selected.has(e.path)).map((e) => e.path)
     if (paths.length === 0) return
-    if (!window.confirm(`Hapus ${paths.length} item terpilih beserta isinya?`)) return
+    if (!window.confirm(t('Hapus {jumlah} item terpilih beserta isinya?', { jumlah: paths.length })))
+      return
     setBusy(true)
     setError(null)
     setNotice(null)
     try {
       const deleted = await deleteFileEntries(serverId, paths)
       if (editor && paths.includes(editor.path)) setEditor(null)
-      setNotice(`${deleted} item berhasil dihapus.`)
+      setNotice(t('{jumlah} item berhasil dihapus.', { jumlah: deleted }))
       await load(dir)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal menghapus.')
+      setError(err instanceof ApiError ? err.message : t('Gagal menghapus.'))
     } finally {
       setBusy(false)
     }
@@ -350,7 +373,7 @@ export default function FileManager({
       await uploadFiles(serverId, dir, Array.from(files))
       await load(dir)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Upload gagal.')
+      setError(err instanceof ApiError ? err.message : t('Upload gagal.'))
     } finally {
       setBusy(false)
       if (uploadRef.current) uploadRef.current.value = ''
@@ -368,7 +391,7 @@ export default function FileManager({
       <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2.5 sm:px-4">
         <nav
           className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-sm"
-          aria-label="Breadcrumb"
+          aria-label={t('Breadcrumb')}
         >
           <button
             type="button"
@@ -376,7 +399,7 @@ export default function FileManager({
             className="flex shrink-0 items-center gap-1 text-[#a1a1aa] transition-colors hover:text-[#ededed]"
           >
             <Home size={14} strokeWidth={1.75} />
-            root
+            {t('root')}
           </button>
           {crumbs.map((crumb, i) => {
             const path = crumbs.slice(0, i + 1).join('/')
@@ -405,35 +428,35 @@ export default function FileManager({
               className={`${TOOL_BUTTON} border-white bg-white text-black hover:border-white hover:bg-white/85`}
               disabled={busy}
               onClick={() => uploadRef.current?.click()}
-              aria-label="Upload"
-              title="Upload"
+              aria-label={t('Upload')}
+              title={t('Upload')}
             >
               {busy ? (
                 <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
               ) : (
                 <Upload size={14} strokeWidth={1.75} />
               )}
-              <span className="hidden sm:inline">Upload</span>
+              <span className="hidden sm:inline">{t('Upload')}</span>
             </button>
             <button
               type="button"
               className={TOOL_BUTTON}
               onClick={() => void create(false)}
-              aria-label="File baru"
-              title="File baru"
+              aria-label={t('File baru')}
+              title={t('File baru')}
             >
               <Plus size={14} strokeWidth={1.75} />
-              <span className="hidden sm:inline">File baru</span>
+              <span className="hidden sm:inline">{t('File baru')}</span>
             </button>
             <button
               type="button"
               className={TOOL_BUTTON}
               onClick={() => void create(true)}
-              aria-label="Folder baru"
-              title="Folder baru"
+              aria-label={t('Folder baru')}
+              title={t('Folder baru')}
             >
               <FolderPlus size={14} strokeWidth={1.75} />
-              <span className="hidden sm:inline">Folder baru</span>
+              <span className="hidden sm:inline">{t('Folder baru')}</span>
             </button>
           </>
         )}
@@ -441,8 +464,8 @@ export default function FileManager({
           type="button"
           className={TOOL_BUTTON}
           onClick={() => void load(dir)}
-          aria-label="Muat ulang"
-          title="Muat ulang"
+          aria-label={t('Muat ulang')}
+          title={t('Muat ulang')}
         >
           <RefreshCw size={14} strokeWidth={1.75} />
         </button>
@@ -457,7 +480,7 @@ export default function FileManager({
 
       {!canWrite && (
         <p className="border-b border-white/[0.06] px-4 py-2.5 text-[13px] text-[#71717a]">
-          Kamu cuma bisa baca dan download file server ini, mengubah file tidak diizinkan.
+          {t('Kamu cuma bisa baca dan download file server ini, mengubah file tidak diizinkan.')}
         </p>
       )}
 
@@ -485,13 +508,13 @@ export default function FileManager({
               }}
             >
               <ArrowLeft size={14} strokeWidth={1.75} />
-              Kembali
+              {t('Kembali')}
             </button>
             <p className="flex min-w-0 flex-1 items-center gap-2 font-mono text-[13px] text-[#ededed]">
               <span className="truncate">{editor.path}</span>
               {dirty && (
                 <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 font-sans text-[11px] font-medium text-amber-400">
-                  belum tersimpan
+                  {t('belum tersimpan')}
                 </span>
               )}
             </p>
@@ -507,7 +530,7 @@ export default function FileManager({
                 ) : (
                   <Save size={14} strokeWidth={1.75} />
                 )}
-                Simpan
+                {t('Simpan')}
               </button>
             )}
           </div>
@@ -533,7 +556,7 @@ export default function FileManager({
             spellCheck={false}
             readOnly={!canWrite}
             className={`${INPUT_CLASS} min-h-72 w-full max-w-full resize-y rounded-none rounded-b-2xl border-0 bg-transparent font-mono text-[13px] leading-relaxed focus:border-transparent sm:min-h-96`}
-            aria-label={`Editor ${editor.path}`}
+            aria-label={t('Editor {path}', { path: editor.path })}
           />
         </div>
       ) : (
@@ -541,7 +564,7 @@ export default function FileManager({
           {canWrite && selected.size > 0 && (
             <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.06] bg-white/[0.04] px-3 py-2 sm:px-4">
               <span className="text-[13px] font-medium text-[#ededed]">
-                {selected.size} dipilih
+                {t('{jumlah} dipilih', { jumlah: selected.size })}
               </span>
               <span className="flex-1" />
               <button
@@ -555,7 +578,7 @@ export default function FileManager({
                 ) : (
                   <Archive size={14} strokeWidth={1.75} />
                 )}
-                Compress
+                {t('Compress')}
               </button>
               <button
                 type="button"
@@ -564,17 +587,17 @@ export default function FileManager({
                 onClick={() => void removeSelected()}
               >
                 <Trash2 size={14} strokeWidth={1.75} />
-                Hapus
+                {t('Hapus')}
               </button>
               <button
                 type="button"
                 className={TOOL_BUTTON}
                 onClick={() => setSelected(new Set())}
-                aria-label="Batal pilih"
-                title="Batal pilih"
+                aria-label={t('Batal pilih')}
+                title={t('Batal pilih')}
               >
                 <X size={14} strokeWidth={1.75} />
-                <span className="hidden sm:inline">Batal</span>
+                <span className="hidden sm:inline">{t('Batal')}</span>
               </button>
             </div>
           )}
@@ -585,7 +608,7 @@ export default function FileManager({
             </div>
           ) : entries.length === 0 ? (
             <p className="px-4 py-8 text-sm text-[#71717a]">
-              Folder ini kosong. Upload file atau buat file baru buat mulai.
+              {t('Folder ini kosong. Upload file atau buat file baru buat mulai.')}
             </p>
           ) : (
             <div>
@@ -603,12 +626,12 @@ export default function FileManager({
                         e.target.checked ? new Set(entries.map((en) => en.path)) : new Set(),
                       )
                     }
-                    aria-label="Pilih semua"
+                    aria-label={t('Pilih semua')}
                   />
                 )}
-                <span>Nama</span>
-                <span className="hidden text-right sm:block">Ukuran</span>
-                <span className="hidden text-right sm:block">Diubah</span>
+                <span>{t('Nama')}</span>
+                <span className="hidden text-right sm:block">{t('Ukuran')}</span>
+                <span className="hidden text-right sm:block">{t('Diubah')}</span>
                 <span className="w-9" aria-hidden="true" />
               </div>
               <ul className="divide-y divide-white/[0.06]">
@@ -627,7 +650,7 @@ export default function FileManager({
                           className={CHECKBOX_CLASS}
                           checked={isSelected}
                           onChange={() => toggleSelected(entry.path)}
-                          aria-label={`Pilih ${entry.name}`}
+                          aria-label={t('Pilih {nama}', { nama: entry.name })}
                         />
                       )}
                       <button
@@ -641,14 +664,14 @@ export default function FileManager({
                             {entry.name}
                             {entry.is_symlink && (
                               <span className="ml-2 text-[11px] uppercase tracking-[0.14em] text-[#52525b]">
-                                symlink
+                                {t('symlink')}
                               </span>
                             )}
                           </span>
                           <span className="block text-[11px] text-[#71717a] sm:hidden">
-                            {entry.is_dir ? 'Folder' : formatSize(entry.size)}
+                            {entry.is_dir ? t('Folder') : formatSize(entry.size)}
                             {' · '}
-                            {formatDate(entry.mod_time)}
+                            {formatDate(entry.mod_time, locale)}
                           </span>
                         </span>
                       </button>
@@ -656,7 +679,7 @@ export default function FileManager({
                         {entry.is_dir ? '—' : formatSize(entry.size)}
                       </span>
                       <span className="hidden text-right text-[12px] text-[#71717a] sm:block">
-                        {formatDate(entry.mod_time)}
+                        {formatDate(entry.mod_time, locale)}
                       </span>
                       <span className="relative justify-self-end">
                         <button
@@ -666,7 +689,7 @@ export default function FileManager({
                             setMenuAnchor(e.currentTarget)
                             setOpenMenu(openMenu === entry.path ? null : entry.path)
                           }}
-                          aria-label={`Menu ${entry.name}`}
+                          aria-label={t('Menu {nama}', { nama: entry.name })}
                           aria-haspopup="menu"
                           aria-expanded={openMenu === entry.path}
                         >
@@ -688,7 +711,7 @@ export default function FileManager({
                                 onClick={() => void openEntry(entry)}
                               >
                                 <Pencil size={14} strokeWidth={1.75} className="text-[#a1a1aa]" />
-                                {entry.is_dir ? 'Buka' : canWrite ? 'Edit' : 'Buka'}
+                                {entry.is_dir ? t('Buka') : canWrite ? t('Edit') : t('Buka')}
                               </button>
                               {!entry.is_dir && (
                                 <a
@@ -698,7 +721,7 @@ export default function FileManager({
                                   onClick={() => setOpenMenu(null)}
                                 >
                                   <Download size={14} strokeWidth={1.75} className="text-[#a1a1aa]" />
-                                  Download
+                                  {t('Download')}
                                 </a>
                               )}
                               {canWrite && (
@@ -710,7 +733,7 @@ export default function FileManager({
                                     onClick={() => void rename(entry)}
                                   >
                                     <Pencil size={14} strokeWidth={1.75} className="text-[#a1a1aa]" />
-                                    Rename
+                                    {t('Rename')}
                                   </button>
                                   {!entry.is_dir && isArchive(entry.name) && (
                                     <button
@@ -721,7 +744,7 @@ export default function FileManager({
                                       onClick={() => void extract(entry)}
                                     >
                                       <PackageOpen size={14} strokeWidth={1.75} className="text-[#a1a1aa]" />
-                                      Extract
+                                      {t('Extract')}
                                     </button>
                                   )}
                                   {!entry.is_symlink && (
@@ -733,7 +756,7 @@ export default function FileManager({
                                       onClick={() => void compress(entry)}
                                     >
                                       <Archive size={14} strokeWidth={1.75} className="text-[#a1a1aa]" />
-                                      Compress
+                                      {t('Compress')}
                                     </button>
                                   )}
                                   <span className="my-1 block border-t border-white/[0.06]" />
@@ -744,7 +767,7 @@ export default function FileManager({
                                     onClick={() => void remove(entry)}
                                   >
                                     <Trash2 size={14} strokeWidth={1.75} />
-                                    Hapus
+                                    {t('Hapus')}
                                   </button>
                                 </>
                               )}

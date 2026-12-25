@@ -20,6 +20,7 @@ import {
   type GorvixServer,
   type User,
 } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 
 export type ServerTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser'
 
@@ -43,6 +44,7 @@ export default function ServerDetail({
   onBack,
   onOpenServer,
 }: ServerDetailProps) {
+  const { t } = useI18n()
   const [server, setServer] = useState<GorvixServer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -55,31 +57,31 @@ export default function ServerDetail({
   // lihat permission-nya sendiri. Sebelum server termuat anggap semua boleh.
   const visibleTabs: Array<[ServerTab, string]> = !server
     ? [
-        ['console', 'Console'],
-        ['files', 'Files'],
-        ['backup', 'Backup'],
-        ['schedule', 'Schedule'],
-        ['database', 'Database'],
-        ['subuser', 'Subuser'],
+        ['console', t('Console')],
+        ['files', t('Files')],
+        ['backup', t('Backup')],
+        ['schedule', t('Schedule')],
+        ['database', t('Database')],
+        ['subuser', t('Subuser')],
       ]
     : [
         ...(serverHasPermission(server, 'console.view')
-          ? [['console', 'Console'] as [ServerTab, string]]
+          ? [['console', t('Console')] as [ServerTab, string]]
           : []),
         ...(serverHasPermission(server, 'files.read') ||
         serverHasPermission(server, 'files.write')
-          ? [['files', 'Files'] as [ServerTab, string]]
+          ? [['files', t('Files')] as [ServerTab, string]]
           : []),
         ...(serverHasPermission(server, 'backup')
-          ? [['backup', 'Backup'] as [ServerTab, string]]
+          ? [['backup', t('Backup')] as [ServerTab, string]]
           : []),
         ...(serverHasPermission(server, 'schedule')
-          ? [['schedule', 'Schedule'] as [ServerTab, string]]
+          ? [['schedule', t('Schedule')] as [ServerTab, string]]
           : []),
         ...(serverHasPermission(server, 'database')
-          ? [['database', 'Database'] as [ServerTab, string]]
+          ? [['database', t('Database')] as [ServerTab, string]]
           : []),
-        ['subuser', 'Subuser'] as [ServerTab, string],
+        ['subuser', t('Subuser')] as [ServerTab, string],
       ]
   // Tab awal / tab aktif yang tidak diizinkan jatuh ke tab pertama yang boleh.
   const effectiveTab: ServerTab = visibleTabs.some(([value]) => value === tab)
@@ -105,7 +107,7 @@ export default function ServerDetail({
         if (!cancelled) setServer(data)
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : 'Gagal memuat server.')
+          setError(err instanceof ApiError ? err.message : t('Gagal memuat server.'))
         }
       }
     }
@@ -124,7 +126,7 @@ export default function ServerDetail({
     try {
       setServer(await serverAction(serverId, action))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Aksi gagal, coba lagi.')
+      setError(err instanceof ApiError ? err.message : t('Aksi gagal, coba lagi.'))
     } finally {
       setBusy(null)
     }
@@ -132,7 +134,7 @@ export default function ServerDetail({
 
   async function remove() {
     if (busy || !server) return
-    if (!window.confirm(`Hapus server "${server.name}"? File server ikut terhapus.`)) return
+    if (!window.confirm(t('Hapus server "{nama}"? File server ikut terhapus.', { nama: server.name }))) return
     setBusy('delete')
     setError(null)
     try {
@@ -142,7 +144,7 @@ export default function ServerDetail({
       }
       onBack()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal menghapus server.')
+      setError(err instanceof ApiError ? err.message : t('Gagal menghapus server.'))
       setBusy(null)
     }
   }
@@ -155,21 +157,21 @@ export default function ServerDetail({
     }
     setNotice(
       cloned?.name
-        ? `Server berhasil diduplikat sebagai "${cloned.name}".`
-        : 'Server berhasil diduplikat. Salinannya ada di daftar server.',
+        ? t('Server berhasil diduplikat sebagai "{nama}".', { nama: cloned.name })
+        : t('Server berhasil diduplikat. Salinannya ada di daftar server.'),
     )
   }
 
 
   return (
-    <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout} filesActive={effectiveTab === 'files'} onOpenFiles={() => setTab('files')} activeServerTab={effectiveTab} onOpenServerTab={setTab}>
+    <Layout user={user} page="servers" title={t('Servers')} onNavigate={onNavigate} onLogout={onLogout} filesActive={effectiveTab === 'files'} onOpenFiles={() => setTab('files')} activeServerTab={effectiveTab} onOpenServerTab={setTab}>
       <button
         type="button"
         onClick={onBack}
         className="flex items-center gap-1.5 text-sm text-[#a1a1aa] transition-colors hover:text-[#ededed]"
       >
         <ArrowLeft size={15} strokeWidth={1.75} />
-        Semua server
+        {t('Semua server')}
       </button>
 
       {error && (
@@ -198,15 +200,18 @@ export default function ServerDetail({
                 <span className="min-w-0 truncate">{server.name}</span>
                 {server.access_role === 'subuser' && (
                   <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-400">
-                    Subuser
+                    {t('Subuser')}
                   </span>
                 )}
               </h1>
               <p className="mt-0.5 truncate pl-[1.125rem] text-[13px] text-[#a1a1aa]">
-                {statusLabel(server.status)}
-                {server.access_role === 'subuser' &&
-                  server.owner_email &&
-                  ` · owner ${server.owner_email}`}
+                {statusLabel(server.status, t)}
+                {server.access_role === 'subuser' && server.owner_email && (
+                  <>
+                    {' · '}
+                    {t('owner')} {server.owner_email}
+                  </>
+                )}
               </p>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1">
@@ -229,29 +234,29 @@ export default function ServerDetail({
 
           <section
             className="mt-3 grid grid-cols-3 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] sm:grid-cols-6"
-            aria-label="Info server"
+            aria-label={t('Info server')}
           >
             {(
               [
-                ['Egg', server.egg],
-                ['Port', `:${server.port}`],
+                [t('Egg'), server.egg],
+                [t('Port'), `:${server.port}`],
                 [
-                  'RAM',
+                  t('RAM'),
                   server.usage
                     ? `${server.usage.memory_mb.toFixed(0)}/${server.memory_limit_mb} MB`
                     : `—/${server.memory_limit_mb} MB`,
                 ],
                 [
-                  'CPU',
+                  t('CPU'),
                   server.usage
                     ? `${server.usage.cpu_percent.toFixed(0)}%/${server.cpu_limit_percent}%`
                     : `—/${server.cpu_limit_percent}%`,
                 ],
                 [
-                  'Uptime',
-                  server.usage ? formatUptime(server.usage.uptime_seconds) : '—',
+                  t('Uptime'),
+                  server.usage ? formatUptime(server.usage.uptime_seconds, t) : '—',
                 ],
-                ['Runtime', server.runtime_mode === 'docker' ? 'Docker' : 'Proses'],
+                [t('Runtime'), server.runtime_mode === 'docker' ? t('Docker') : t('Proses')],
               ] as Array<[string, string]>
             ).map(([label, value], index) => (
               <div
@@ -272,23 +277,23 @@ export default function ServerDetail({
 
           <details className="group mt-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-2.5 sm:px-4">
             <summary className="cursor-pointer list-none text-[13px] font-medium text-[#a1a1aa] transition-colors hover:text-[#ededed] [&::-webkit-details-marker]:hidden">
-              Detail teknis
+              {t('Detail teknis')}
             </summary>
             <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 pb-1 sm:grid-cols-2">
               <div className="min-w-0">
-                <dt className={LABEL_CLASS}>Startup command</dt>
+                <dt className={LABEL_CLASS}>{t('Startup command')}</dt>
                 <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
                   {server.startup_command}
                 </dd>
               </div>
               <div>
-                <dt className={LABEL_CLASS}>PID</dt>
+                <dt className={LABEL_CLASS}>{t('PID')}</dt>
                 <dd className="mt-1 font-mono text-[13px] text-[#ededed]">
                   {server.pid || '—'}
                 </dd>
               </div>
               <div className="min-w-0 sm:col-span-2">
-                <dt className={LABEL_CLASS}>Folder server</dt>
+                <dt className={LABEL_CLASS}>{t('Folder server')}</dt>
                 <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
                   {server.workdir}
                 </dd>
@@ -300,7 +305,7 @@ export default function ServerDetail({
             ref={tabBarRef}
             className="mt-5 flex max-w-full gap-1 overflow-x-auto border-b border-white/10 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
-            aria-label="Console, files, backup, schedule, database, dan subuser"
+            aria-label={t('Console, files, backup, schedule, database, dan subuser')}
           >
             {visibleTabs.map(([value, label]) => (
               <button

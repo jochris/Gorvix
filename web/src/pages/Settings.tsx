@@ -4,8 +4,9 @@ import ActivityLog from '../components/ActivityLog'
 import ApiKeys from '../components/ApiKeys'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
-import { INPUT_CLASS, LABEL_CLASS } from '../components/ui'
+import { INPUT_CLASS, LABEL_CLASS, type TranslateFn } from '../components/ui'
 import { ApiError, updateEmail, updatePassword, type User } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 import { RoleBadge } from './Users'
 
 interface SettingsProps {
@@ -16,16 +17,18 @@ interface SettingsProps {
   onUserChange: (user: User) => void
 }
 
-const fmt = (value: number) => new Intl.NumberFormat('id-ID').format(Math.round(value))
+const fmt = (value: number, locale: string) =>
+  new Intl.NumberFormat(locale).format(Math.round(value))
 
-function limitText(value: number, unit = ''): string {
-  return value === 0 ? 'Tanpa batas' : `${fmt(value)}${unit}`
+function limitText(value: number, t: TranslateFn, locale: string, unit = ''): string {
+  return value === 0 ? t('Tanpa batas') : `${fmt(value, locale)}${unit}`
 }
 
 const PRIMARY_BUTTON =
   'mt-5 flex w-full items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:w-auto sm:py-2'
 
 export default function Settings({ initialSection, user, onNavigate, onLogout, onUserChange }: SettingsProps) {
+  const { t, locale } = useI18n()
   useEffect(() => {
     if (!initialSection) return
     const timer = window.setTimeout(() => {
@@ -41,17 +44,19 @@ export default function Settings({ initialSection, user, onNavigate, onLogout, o
     <Layout
       user={user}
       page="settings"
-      title="Settings"
+      title={t('Settings')}
       onNavigate={onNavigate}
       onLogout={onLogout}
       onOpenSettingsSection={scrollToSection}
     >
-      <p className={LABEL_CLASS}>Akun kamu</p>
-      <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">Settings</h1>
-      <p className="mt-1.5 text-sm text-[#a1a1aa]">Profil, email, password, API key, dan aktivitas akun kamu.</p>
+      <p className={LABEL_CLASS}>{t('Akun kamu')}</p>
+      <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">{t('Settings')}</h1>
+      <p className="mt-1.5 text-sm text-[#a1a1aa]">
+        {t('Profil, email, password, API key, dan aktivitas akun kamu.')}
+      </p>
 
       <section
-        aria-label="Profil"
+        aria-label={t('Profil')}
         className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
       >
         <div className="flex items-center gap-2.5">
@@ -61,14 +66,14 @@ export default function Settings({ initialSection, user, onNavigate, onLogout, o
           <RoleBadge role={user.role} />
         </div>
         <dl className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
-          <LimitItem label="Maks server" value={limitText(user.max_servers)} />
-          <LimitItem label="Maks RAM" value={limitText(user.max_memory_mb, ' MB')} />
-          <LimitItem label="Maks CPU" value={limitText(user.max_cpu_percent, '%')} />
+          <LimitItem label={t('Maks server')} value={limitText(user.max_servers, t, locale)} />
+          <LimitItem label={t('Maks RAM')} value={limitText(user.max_memory_mb, t, locale, ' MB')} />
+          <LimitItem label={t('Maks CPU')} value={limitText(user.max_cpu_percent, t, locale, '%')} />
         </dl>
         <p className="mt-4 text-[13px] text-[#71717a]">
           {user.role === 'admin'
-            ? 'Limit 0 artinya tanpa batas buat akun admin.'
-            : 'Butuh limit lebih besar? Minta admin buat naikin.'}
+            ? t('Limit 0 artinya tanpa batas buat akun admin.')
+            : t('Butuh limit lebih besar? Minta admin buat naikin.')}
         </p>
       </section>
 
@@ -109,6 +114,7 @@ function ChangeEmailForm({
   user: User
   onUserChange: (user: User) => void
 }) {
+  const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -126,9 +132,9 @@ function ChangeEmailForm({
       onUserChange(updated)
       setEmail('')
       setPassword('')
-      setSuccess('Email berhasil diubah.')
+      setSuccess(t('Email berhasil diubah.'))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal mengubah email.')
+      setError(err instanceof ApiError ? err.message : t('Gagal mengubah email.'))
     } finally {
       setSubmitting(false)
     }
@@ -139,10 +145,10 @@ function ChangeEmailForm({
       onSubmit={handleSubmit}
       className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
     >
-      <p className={LABEL_CLASS}>Ubah email</p>
+      <p className={LABEL_CLASS}>{t('Ubah email')}</p>
       <div className="mt-4 flex flex-col gap-4">
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Email baru</span>
+          <span className={LABEL_CLASS}>{t('Email baru')}</span>
           <input
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -154,14 +160,14 @@ function ChangeEmailForm({
           />
         </label>
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Password saat ini</span>
+          <span className={LABEL_CLASS}>{t('Password saat ini')}</span>
           <input
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             type="password"
             required
             autoComplete="current-password"
-            placeholder="Buat konfirmasi"
+            placeholder={t('Buat konfirmasi')}
             className={`mt-2 ${INPUT_CLASS}`}
           />
         </label>
@@ -170,13 +176,14 @@ function ChangeEmailForm({
       {success && <SuccessNote message={success} />}
       <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
         {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
-        Simpan email
+        {t('Simpan email')}
       </button>
     </form>
   )
 }
 
 function ChangePasswordForm() {
+  const { t } = useI18n()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -190,7 +197,7 @@ function ChangePasswordForm() {
     setError(null)
     setSuccess(null)
     if (next !== confirm) {
-      setError('Password baru dan konfirmasinya tidak sama.')
+      setError(t('Password baru dan konfirmasinya tidak sama.'))
       return
     }
     setSubmitting(true)
@@ -199,9 +206,9 @@ function ChangePasswordForm() {
       setCurrent('')
       setNext('')
       setConfirm('')
-      setSuccess('Password berhasil diubah.')
+      setSuccess(t('Password berhasil diubah.'))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal mengubah password.')
+      setError(err instanceof ApiError ? err.message : t('Gagal mengubah password.'))
     } finally {
       setSubmitting(false)
     }
@@ -212,10 +219,10 @@ function ChangePasswordForm() {
       onSubmit={handleSubmit}
       className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
     >
-      <p className={LABEL_CLASS}>Ubah password</p>
+      <p className={LABEL_CLASS}>{t('Ubah password')}</p>
       <div className="mt-4 flex flex-col gap-4">
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Password saat ini</span>
+          <span className={LABEL_CLASS}>{t('Password saat ini')}</span>
           <input
             value={current}
             onChange={(e) => setCurrent(e.target.value)}
@@ -226,7 +233,7 @@ function ChangePasswordForm() {
           />
         </label>
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Password baru</span>
+          <span className={LABEL_CLASS}>{t('Password baru')}</span>
           <input
             value={next}
             onChange={(e) => setNext(e.target.value)}
@@ -237,7 +244,7 @@ function ChangePasswordForm() {
           />
         </label>
         <label className="block min-w-0">
-          <span className={LABEL_CLASS}>Konfirmasi password baru</span>
+          <span className={LABEL_CLASS}>{t('Konfirmasi password baru')}</span>
           <input
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
@@ -252,7 +259,7 @@ function ChangePasswordForm() {
       {success && <SuccessNote message={success} />}
       <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
         {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
-        Simpan password
+        {t('Simpan password')}
       </button>
     </form>
   )
