@@ -107,11 +107,11 @@ export default function ServerDetail({
       ) : (
         <>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-            <div>
+            <div className="min-w-0 max-w-full">
               <p className={LABEL_CLASS}>
                 {server.egg} · {server.runtime_mode === 'docker' ? 'Docker' : 'Proses'}
               </p>
-              <h1 className="mt-2 flex items-center gap-3 text-2xl font-medium tracking-tight text-[#ededed]">
+              <h1 className="mt-2 flex min-w-0 items-center gap-3 break-words text-xl sm:text-2xl font-medium tracking-tight text-[#ededed]">
                 <StatusDot status={server.status} />
                 {server.name}
               </h1>
@@ -120,12 +120,12 @@ export default function ServerDetail({
                 {server.usage && ` · jalan ${formatUptime(server.usage.uptime_seconds)}`}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
               <button
                 type="button"
                 disabled={running || busy !== null}
                 onClick={() => void act('start')}
-                className="flex items-center gap-1.5 rounded-full border border-white px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-white"
+                className="flex items-center justify-center gap-1.5 rounded-full border border-white px-3 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-white"
               >
                 {busy === 'start' ? (
                   <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
@@ -138,7 +138,7 @@ export default function ServerDetail({
                 type="button"
                 disabled={!running || busy !== null}
                 onClick={() => void act('restart')}
-                className="flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-sm font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {busy === 'restart' ? (
                   <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
@@ -151,7 +151,7 @@ export default function ServerDetail({
                 type="button"
                 disabled={!running || busy !== null}
                 onClick={() => void act('stop')}
-                className="flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-sm font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {busy === 'stop' ? (
                   <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
@@ -164,7 +164,7 @@ export default function ServerDetail({
                 type="button"
                 disabled={busy !== null}
                 onClick={() => void remove()}
-                className="flex items-center gap-1.5 rounded-full border border-[#f51313]/50 px-4 py-2 text-sm font-medium text-[#ededed] transition-colors hover:border-[#f51313] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center justify-center gap-1.5 rounded-full border border-[#f51313]/50 px-3 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-[#ededed] transition-colors hover:border-[#f51313] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {busy === 'delete' ? (
                   <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
@@ -177,31 +177,31 @@ export default function ServerDetail({
           </div>
 
           <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Resource">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+            <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
               <p className={LABEL_CLASS}>RAM</p>
               <p className="mt-3 font-mono text-2xl font-medium text-[#ededed]">
                 {server.usage ? `${server.usage.memory_mb.toFixed(0)} MB` : '—'}
               </p>
               <p className="mt-1.5 text-[13px] text-[#a1a1aa]">Limit {server.memory_limit_mb} MB</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+            <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
               <p className={LABEL_CLASS}>CPU</p>
               <p className="mt-3 font-mono text-2xl font-medium text-[#ededed]">
                 {server.usage ? `${server.usage.cpu_percent.toFixed(0)}%` : '—'}
               </p>
               <p className="mt-1.5 text-[13px] text-[#a1a1aa]">Limit {server.cpu_limit_percent}%</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+            <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
               <p className={LABEL_CLASS}>Port</p>
               <p className="mt-3 font-mono text-2xl font-medium text-[#ededed]">{server.port}</p>
               <p className="mt-1.5 text-[13px] text-[#a1a1aa]">Env PORT di server</p>
             </div>
           </section>
 
-          <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-6">
+          <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
             <p className={LABEL_CLASS}>Detail</p>
             <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-              <div>
+              <div className="min-w-0">
                 <dt className={LABEL_CLASS}>Startup command</dt>
                 <dd className="mt-1.5 break-all font-mono text-sm text-[#ededed]">
                   {server.startup_command}
@@ -213,7 +213,7 @@ export default function ServerDetail({
                   {server.pid || '—'}
                 </dd>
               </div>
-              <div className="sm:col-span-2">
+              <div className="min-w-0 sm:col-span-2">
                 <dt className={LABEL_CLASS}>Folder server</dt>
                 <dd className="mt-1.5 break-all font-mono text-sm text-[#ededed]">
                   {server.workdir}

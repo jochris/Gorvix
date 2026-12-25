@@ -39,13 +39,13 @@ export default function Login({ onSuccess }: LoginProps) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center px-4 py-8 sm:py-10">
       <div className="w-full max-w-[380px]">
         <div className="flex justify-center">
           <Brand />
         </div>
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.02] p-6 sm:p-7">
+        <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 sm:p-7">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
             Selamat datang
           </p>

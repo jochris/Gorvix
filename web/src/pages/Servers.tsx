@@ -66,7 +66,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   return (
     <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout}>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className={LABEL_CLASS}>Server kamu</p>
           <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">Servers</h1>
           <p className="mt-1.5 text-sm text-[#a1a1aa]">
@@ -112,7 +112,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
         </div>
       ) : servers.length === 0 ? (
-        <section className="mt-6 flex flex-col items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-6 py-16 text-center">
+        <section className="mt-6 flex flex-col items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-10 sm:px-6 sm:py-16 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[#a1a1aa]">
             <Server size={18} strokeWidth={1.75} />
           </span>
@@ -128,14 +128,14 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
               key={server.id}
               type="button"
               onClick={() => onOpenServer(server.id)}
-              className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 text-left transition-colors hover:border-white/20 hover:bg-white/5"
+              className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 text-left transition-colors hover:border-white/20 hover:bg-white/5"
             >
               <div className="flex items-center gap-2.5">
                 <StatusDot status={server.status} />
                 <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-[#ededed]">
                   {server.name}
                 </span>
-                <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]">
+                <span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]">
                   {server.egg}
                 </span>
               </div>
@@ -206,11 +206,11 @@ function CreateForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-6"
+      className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>Server baru</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="block">
+        <label className="block min-w-0">
           <span className={LABEL_CLASS}>Nama</span>
           <input
             value={name}
@@ -220,7 +220,7 @@ function CreateForm({
             className={`mt-2 ${INPUT_CLASS}`}
           />
         </label>
-        <label className="block">
+        <label className="block min-w-0">
           <span className={LABEL_CLASS}>Egg</span>
           <select
             value={selectedEgg?.name ?? ''}
@@ -234,7 +234,7 @@ function CreateForm({
             ))}
           </select>
         </label>
-        <label className="block">
+        <label className="block min-w-0">
           <span className={LABEL_CLASS}>Mode runtime</span>
           <select
             value={mode}
@@ -249,7 +249,7 @@ function CreateForm({
             </option>
           </select>
         </label>
-        <label className="block">
+        <label className="block min-w-0">
           <span className={LABEL_CLASS}>Startup command</span>
           <input
             value={startup}
@@ -258,7 +258,7 @@ function CreateForm({
             className={`mt-2 font-mono ${INPUT_CLASS}`}
           />
         </label>
-        <label className="block">
+        <label className="block min-w-0">
           <span className={LABEL_CLASS}>Limit RAM (MB)</span>
           <input
             value={memory}
@@ -268,7 +268,7 @@ function CreateForm({
             className={`mt-2 font-mono ${INPUT_CLASS}`}
           />
         </label>
-        <label className="block">
+        <label className="block min-w-0">
           <span className={LABEL_CLASS}>Limit CPU (%)</span>
           <input
             value={cpu}
@@ -286,7 +286,7 @@ function CreateForm({
       <button
         type="submit"
         disabled={submitting || !selectedEgg}
-        className="mt-5 flex items-center gap-1.5 rounded-full border border-white px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white"
+        className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 sm:w-auto sm:py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white"
       >
         {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
         Buat server

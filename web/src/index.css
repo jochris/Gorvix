@@ -16,6 +16,11 @@ html {
   background-color: #0a0a0a;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   background-color: #0a0a0a;
@@ -28,6 +33,20 @@ body {
 ::selection {
   background: rgba(255, 255, 255, 0.85);
   color: #0a0a0a;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 /* Grid titik tipis untuk area dashboard. */

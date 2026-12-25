@@ -68,7 +68,7 @@ function EntryIcon({ entry }: { entry: FileEntry }) {
 }
 
 const TOOL_BUTTON =
-  'flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
+  'flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 py-2 sm:flex-none sm:px-3.5 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
 const ICON_BUTTON =
   'rounded-lg p-1.5 text-[#71717a] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40'
 
@@ -220,9 +220,9 @@ export default function FileManager({ serverId }: { serverId: string }) {
   const crumbs = dir ? dir.split('/') : []
 
   return (
-    <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-6">
+    <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0 max-w-full">
           <p className={LABEL_CLASS}>Files</p>
           <nav className="mt-2 flex flex-wrap items-center gap-1 text-sm" aria-label="Breadcrumb">
             <button
@@ -240,7 +240,7 @@ export default function FileManager({ serverId }: { serverId: string }) {
             {crumbs.map((crumb, i) => {
               const path = crumbs.slice(0, i + 1).join('/')
               return (
-                <span key={path} className="flex items-center gap-1">
+                <span key={path} className="flex min-w-0 items-center gap-1">
                   <ChevronRight size={13} strokeWidth={1.75} className="text-[#52525b]" />
                   <button
                     type="button"
@@ -249,11 +249,11 @@ export default function FileManager({ serverId }: { serverId: string }) {
                       setEditor(null)
                       void load(path)
                     }}
-                    className={
+                    className={`max-w-28 truncate sm:max-w-48 ${
                       i === crumbs.length - 1
                         ? 'font-medium text-[#ededed]'
                         : 'text-[#a1a1aa] transition-colors hover:text-[#ededed]'
-                    }
+                    }`}
                   >
                     {crumb}
                   </button>
@@ -262,7 +262,7 @@ export default function FileManager({ serverId }: { serverId: string }) {
             })}
           </nav>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-[1fr_1fr_1fr_auto] gap-2 sm:flex sm:w-auto sm:flex-wrap">
           <button type="button" className={TOOL_BUTTON} onClick={() => void create(false)}>
             <Plus size={14} strokeWidth={1.75} />
             File baru
@@ -286,7 +286,7 @@ export default function FileManager({ serverId }: { serverId: string }) {
           </button>
           <button
             type="button"
-            className={TOOL_BUTTON}
+            className={`${TOOL_BUTTON} w-10 flex-none px-0 sm:w-auto sm:px-3.5`}
             onClick={() => void load(dir)}
             aria-label="Muat ulang"
           >
@@ -319,7 +319,7 @@ export default function FileManager({ serverId }: { serverId: string }) {
       ) : (
         <ul className="mt-4 divide-y divide-white/[0.06]">
           {entries.map((entry) => (
-            <li key={entry.path} className="flex items-center gap-3 py-2.5">
+            <li key={entry.path} className="flex min-w-0 items-center gap-2 py-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => void openEntry(entry)}
@@ -383,7 +383,7 @@ export default function FileManager({ serverId }: { serverId: string }) {
       {editor && (
         <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02]">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3">
-            <p className="flex items-center gap-2 font-mono text-[13px] text-[#ededed]">
+            <p className="flex min-w-0 flex-wrap items-center gap-2 break-all font-mono text-[13px] text-[#ededed]">
               {editor.path}
               {dirty && (
                 <span className="rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-400">
@@ -391,7 +391,7 @@ export default function FileManager({ serverId }: { serverId: string }) {
                 </span>
               )}
             </p>
-            <div className="flex gap-2">
+            <div className="flex shrink-0 gap-2">
               <button
                 type="button"
                 disabled={!dirty || saving}
@@ -438,7 +438,7 @@ export default function FileManager({ serverId }: { serverId: string }) {
               }
             }}
             spellCheck={false}
-            className={`${INPUT_CLASS} min-h-72 resize-y rounded-none border-0 bg-transparent font-mono text-[13px] leading-relaxed focus:border-transparent`}
+            className={`${INPUT_CLASS} min-h-56 w-full max-w-full sm:min-h-72 resize-y rounded-none border-0 bg-transparent font-mono text-[13px] leading-relaxed focus:border-transparent`}
             aria-label={`Editor ${editor.path}`}
           />
         </div>

@@ -71,7 +71,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
       </section>
 
       {servers !== null && servers.length === 0 ? (
-        <section className="mt-3 flex flex-col items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-6 py-16 text-center">
+        <section className="mt-3 flex flex-col items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-10 sm:px-6 sm:py-16 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[#a1a1aa]">
             <Server size={18} strokeWidth={1.75} />
           </span>
@@ -90,7 +90,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
         </section>
       ) : (
         servers !== null && (
-          <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-6">
+          <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
             <div className="flex items-center justify-between">
               <p className={LABEL_CLASS}>Server terbaru</p>
               <button
@@ -107,14 +107,14 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
                   <button
                     type="button"
                     onClick={() => onOpenServer(server.id)}
-                    className="flex w-full items-center gap-3 py-3 text-left"
+                    className="flex w-full min-w-0 items-center gap-3 py-3 text-left"
                   >
                     <StatusDot status={server.status} />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-[#ededed]">
                       {server.name}
                     </span>
-                    <span className="font-mono text-[12px] text-[#71717a]">{server.egg}</span>
-                    <span className="text-[13px] text-[#a1a1aa]">{statusLabel(server.status)}</span>
+                    <span className="hidden shrink-0 font-mono text-[12px] text-[#71717a] min-[420px]:block">{server.egg}</span>
+                    <span className="shrink-0 text-[13px] text-[#a1a1aa]">{statusLabel(server.status)}</span>
                   </button>
                 </li>
               ))}

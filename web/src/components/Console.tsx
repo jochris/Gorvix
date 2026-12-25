@@ -176,12 +176,12 @@ export default function Console({ serverId, status, runtimeMode }: ConsoleProps)
 
   return (
     <section
-      className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-6"
+      className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
       aria-label="Console"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className={LABEL_CLASS}>Console</p>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <span className="flex items-center gap-1.5 text-[13px] text-[#a1a1aa]">
             <span
               aria-hidden="true"
@@ -222,7 +222,7 @@ export default function Console({ serverId, status, runtimeMode }: ConsoleProps)
         <div
           ref={scrollRef}
           onScroll={onScroll}
-          className="h-96 overflow-y-auto rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3 font-mono text-[13px] leading-relaxed"
+          className="h-[52dvh] max-h-96 min-h-56 overflow-x-hidden overflow-y-auto rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-3 sm:h-96 sm:px-4 font-mono text-[13px] leading-relaxed"
         >
           {lines.length === 0 ? (
             <p className="text-[#71717a]">
@@ -234,9 +234,9 @@ export default function Console({ serverId, status, runtimeMode }: ConsoleProps)
             lines.map((line) => {
               const time = formatTime(line.at)
               return (
-                <div key={line.id} className="flex gap-3">
-                  {time && <span className="shrink-0 text-[#52525b]">{time}</span>}
-                  <span className={`whitespace-pre-wrap break-all ${lineClass(line)}`}>
+                <div key={line.id} className="flex min-w-0 gap-2 sm:gap-3">
+                  {time && <span className="hidden shrink-0 text-[#52525b] min-[420px]:block">{time}</span>}
+                  <span className={`min-w-0 flex-1 whitespace-pre-wrap break-all ${lineClass(line)}`}>
                     {line.stream === 'command' ? `> ${line.text}` : line.text}
                   </span>
                 </div>
@@ -272,7 +272,7 @@ export default function Console({ serverId, status, runtimeMode }: ConsoleProps)
                 ? 'Ketik command lalu Enter'
                 : 'Server berhenti, command tidak bisa dikirim'
           }
-          className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 font-mono text-sm text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50"
+          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 font-mono sm:px-3.5 text-sm text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50"
           aria-label="Command console"
           autoComplete="off"
           spellCheck={false}
@@ -280,7 +280,7 @@ export default function Console({ serverId, status, runtimeMode }: ConsoleProps)
         <button
           type="submit"
           disabled={!canSend || !input.trim()}
-          className="shrink-0 rounded-full border border-white px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-white"
+          className="shrink-0 rounded-full border border-white px-3.5 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-white"
         >
           Kirim
         </button>
