@@ -16,38 +16,44 @@ const DEFAULT_CLASS =
   'flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
 
 /**
- * Tombol Duplikat + dialog konfirmasi (nama salinan bisa diubah,
- * dikosongkan = nama default dari backend). Render hanya buat
- * owner/admin; pemanggil yang mengecek serverCanClone.
+ * Dialog Duplikat terkontrol dari luar (dipakai menu titik tiga di
+ * daftar/detail server). Render hanya buat owner/admin; pemanggil
+ * yang mengecek serverCanClone.
  */
-export default function CloneServerButton({
+export function CloneServerDialog({
   server,
+  onClose,
   onCloned,
-  disabled,
-  className,
-}: CloneServerButtonProps) {
-  const [open, setOpen] = useState(false)
+}: {
+  server: GorvixServer | null
+  onClose: () => void
+  onCloned: (cloned: GorvixServer | null) => void
+}) {
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const open = server !== null
+
+  useEffect(() => {
+    if (!server) return
+    setName(`${server.name} (salinan)`)
+    setError(null)
+    inputRef.current?.focus()
+    inputRef.current?.select()
+  }, [server])
 
   useEffect(() => {
     if (!open) return
-    inputRef.current?.focus()
-    inputRef.current?.select()
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !submitting) setOpen(false)
+      if (event.key === 'Escape' && !submitting) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, submitting])
+  }, [open, submitting, onClose])
 
-  function openDialog() {
-    setName(`${server.name} (salinan)`)
-    setError(null)
-    setOpen(true)
-  }
+  if (!server) return null
+  const target = server
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -55,8 +61,8 @@ export default function CloneServerButton({
     setError(null)
     setSubmitting(true)
     try {
-      const cloned = await cloneServer(server.id, name)
-      setOpen(false)
+      const cloned = await cloneServer(target.id, name)
+      onClose()
       onCloned(cloned)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Gagal menduplikat server.')
@@ -66,23 +72,10 @@ export default function CloneServerButton({
   }
 
   return (
-    <>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={openDialog}
-        aria-label={`Duplikat server ${server.name}`}
-        className={className ?? DEFAULT_CLASS}
-      >
-        <Copy size={14} strokeWidth={1.75} />
-        Duplikat
-      </button>
-
-      {open && (
         <div
           className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6"
           onClick={() => {
-            if (!submitting) setOpen(false)
+            if (!submitting) onClose()
           }}
         >
           <form
@@ -104,7 +97,7 @@ export default function CloneServerButton({
                 type="button"
                 aria-label="Tutup"
                 disabled={submitting}
-                onClick={() => setOpen(false)}
+                onClick={onClose}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <X size={15} strokeWidth={1.75} />
@@ -132,7 +125,7 @@ export default function CloneServerButton({
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() => setOpen(false)}
+                onClick={onClose}
                 className="flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40 sm:py-2"
               >
                 Batal
@@ -152,7 +145,37 @@ export default function CloneServerButton({
             </div>
           </form>
         </div>
-      )}
+  )
+}
+
+/**
+ * Tombol Duplikat + dialog konfirmasi (nama salinan bisa diubah,
+ * dikosongkan = nama default dari backend).
+ */
+export default function CloneServerButton({
+  server,
+  onCloned,
+  disabled,
+  className,
+}: CloneServerButtonProps) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+        aria-label={`Duplikat server ${server.name}`}
+        className={className ?? DEFAULT_CLASS}
+      >
+        <Copy size={14} strokeWidth={1.75} />
+        Duplikat
+      </button>
+      <CloneServerDialog
+        server={open ? server : null}
+        onClose={() => setOpen(false)}
+        onCloned={onCloned}
+      />
     </>
   )
 }

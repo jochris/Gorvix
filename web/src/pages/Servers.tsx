@@ -1,17 +1,19 @@
 import { Check, LoaderCircle, Plus, Server, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import CloneServerButton from '../components/CloneServerButton'
+import { CloneServerDialog } from '../components/CloneServerButton'
+import { PowerGroup, ServerMenu, type PowerAction } from '../components/ServerActions'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
 import { INPUT_CLASS, LABEL_CLASS, StatusDot, statusLabel } from '../components/ui'
 import {
   ApiError,
   createServer,
+  deleteServer,
   fetchEggs,
   fetchRuntime,
   fetchServers,
   fetchUsers,
-  serverCanClone,
+  serverAction,
   type AdminUser,
   type Egg,
   type GorvixServer,
@@ -34,6 +36,8 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
+  const [busy, setBusy] = useState<{ id: string; action: PowerAction | 'delete' } | null>(null)
+  const [cloneTarget, setCloneTarget] = useState<GorvixServer | null>(null)
   const [filesHint, setFilesHint] = useState(
     () => window.sessionStorage.getItem('gorvix:filesHint') === '1',
   )
@@ -88,6 +92,39 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
     }
   }, [])
 
+  async function power(server: GorvixServer, action: PowerAction) {
+    if (busy) return
+    setBusy({ id: server.id, action })
+    setError(null)
+    try {
+      const updated = await serverAction(server.id, action)
+      setServers((prev) => prev?.map((item) => (item.id === updated.id ? updated : item)) ?? prev)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Aksi gagal, coba lagi.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function remove(server: GorvixServer) {
+    if (busy) return
+    if (!window.confirm(`Hapus server "${server.name}"? File server ikut terhapus.`)) return
+    setBusy({ id: server.id, action: 'delete' })
+    setError(null)
+    try {
+      await deleteServer(server.id)
+      if (window.localStorage.getItem('gorvix:lastServerId') === server.id) {
+        window.localStorage.removeItem('gorvix:lastServerId')
+      }
+      setServers((prev) => prev?.filter((item) => item.id !== server.id) ?? prev)
+      setNotice(`Server "${server.name}" dihapus.`)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Gagal menghapus server.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   async function handleCloned(cloned: GorvixServer | null) {
     setError(null)
     if (cloned?.id) {
@@ -120,21 +157,22 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           </button>
         </div>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className={LABEL_CLASS}>Server kamu</p>
-          <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">Servers</h1>
-          <p className="mt-1.5 text-sm text-[#a1a1aa]">
-            Bikin server dari egg, jalanin sebagai proses langsung atau container Docker.
+          <h1 className="truncate text-2xl font-medium tracking-tight text-[#ededed]">Servers</h1>
+          <p className="mt-1 truncate text-sm text-[#a1a1aa]">
+            {servers === null
+              ? 'Memuat server…'
+              : `${servers.length} server · ${servers.filter((item) => item.status === 'running').length} berjalan`}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-1.5 rounded-full border border-white px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black"
+          className="flex shrink-0 items-center gap-1.5 rounded-full border border-white bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
         >
           {showForm ? <X size={16} strokeWidth={1.75} /> : <Plus size={16} strokeWidth={1.75} />}
-          {showForm ? 'Tutup' : 'Buat server'}
+          {showForm ? 'Tutup' : 'Buat Server'}
         </button>
       </div>
 
@@ -185,65 +223,111 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           </p>
         </section>
       ) : (
-        <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Daftar server">
-          {servers.map((server) => (
-            <article
-              key={server.id}
-              className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 transition-colors hover:border-white/20 hover:bg-white/5"
-            >
-              <button
-                type="button"
-                onClick={() => onOpenServer(server.id)}
-                aria-label={`Buka server ${server.name}`}
-                className="block w-full min-w-0 text-left"
-              >
-                <span className="flex min-w-0 flex-wrap items-center gap-2.5">
-                  <StatusDot status={server.status} />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-[#ededed]">
-                    {server.name}
+        <section
+          className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]"
+          aria-label="Daftar server"
+        >
+          <div className="hidden grid-cols-[minmax(0,1fr)_7rem_5rem_9rem_auto] items-center gap-3 border-b border-white/[0.06] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] md:grid">
+            <span>Nama</span>
+            <span>Egg</span>
+            <span>Port</span>
+            <span>Pemakaian</span>
+            <span className="w-[9.5rem] text-right">Aksi</span>
+          </div>
+          <ul className="divide-y divide-white/[0.06]">
+            {servers.map((server, index) => (
+              <li key={server.id}>
+                <article
+                  onClick={() => onOpenServer(server.id)}
+                  className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 transition-colors hover:bg-white/[0.03] active:bg-white/[0.05] sm:px-4 md:grid-cols-[minmax(0,1fr)_7rem_5rem_9rem_auto] md:gap-3"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <StatusDot status={server.status} />
+                    <div className="min-w-0">
+                      <p className="flex min-w-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onOpenServer(server.id)
+                          }}
+                          aria-label={`Buka server ${server.name}`}
+                          className="min-w-0 truncate text-left text-[15px] font-medium text-[#ededed]"
+                        >
+                          {server.name}
+                        </button>
+                        {server.access_role === 'subuser' && (
+                          <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-400">
+                            Subuser
+                          </span>
+                        )}
+                      </p>
+                      <p className="break-words text-[12px] leading-snug text-[#71717a] md:hidden">
+                        {server.egg} · :{server.port}
+                        {server.usage &&
+                          ` · ${server.usage.memory_mb.toFixed(0)} MB · ${server.usage.cpu_percent.toFixed(0)}% CPU`}
+                      </p>
+                      {(user.role === 'admin' || server.access_role === 'subuser') &&
+                        server.owner_email && (
+                          <p className="hidden truncate text-[12px] text-[#71717a] md:block">
+                            {statusLabel(server.status)} · owner {server.owner_email}
+                          </p>
+                        )}
+                      {!(
+                        (user.role === 'admin' || server.access_role === 'subuser') &&
+                        server.owner_email
+                      ) && (
+                        <p className="hidden truncate text-[12px] text-[#71717a] md:block">
+                          {statusLabel(server.status)}
+                          {server.runtime_mode === 'docker' ? ' · Docker' : ' · Proses'}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <span className="hidden min-w-0 md:block">
+                    <span className="inline-block max-w-full truncate rounded-full border border-white/10 px-2 py-0.5 align-middle font-mono text-[11px] text-[#a1a1aa]">
+                      {server.egg}
+                    </span>
                   </span>
-                  {server.access_role === 'subuser' && (
-                    <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-400">
-                      Subuser
-                    </span>
-                  )}
-                  <span className="max-w-[45%] shrink-0 truncate rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]">
-                    {server.egg}
+                  <span className="hidden font-mono text-[13px] text-[#a1a1aa] md:block">
+                    :{server.port}
                   </span>
-                </span>
-                <span className="mt-2 block truncate font-mono text-[13px] text-[#71717a]">
-                  {server.startup_command}
-                </span>
-                {(user.role === 'admin' || server.access_role === 'subuser') &&
-                  server.owner_email && (
-                    <span className="mt-2 block truncate text-[13px] text-[#71717a]">
-                      Owner: <span className="text-[#a1a1aa]">{server.owner_email}</span>
-                    </span>
-                  )}
-              </button>
-              <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#a1a1aa]">
-                  <span>{statusLabel(server.status)}</span>
-                  <span className="font-mono">:{server.port}</span>
-                  <span>{server.runtime_mode === 'docker' ? 'Docker' : 'Proses'}</span>
-                  {server.usage && (
-                    <span className="font-mono">
-                      {server.usage.memory_mb.toFixed(0)} MB ·{' '}
-                      {server.usage.cpu_percent.toFixed(0)}% CPU
-                    </span>
-                  )}
-                </div>
-                {serverCanClone(server) && (
-                  <CloneServerButton
-                    server={server}
-                    onCloned={(cloned) => void handleCloned(cloned)}
-                  />
-                )}
-              </div>
-            </article>
-          ))}
+                  <span className="hidden font-mono text-[13px] text-[#a1a1aa] md:block">
+                    {server.usage
+                      ? `${server.usage.memory_mb.toFixed(0)} MB · ${server.usage.cpu_percent.toFixed(0)}%`
+                      : '—'}
+                  </span>
+                  <div
+                    className="flex shrink-0 items-center gap-1"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <PowerGroup
+                      server={server}
+                      busyAction={
+                        busy?.id === server.id && busy.action !== 'delete' ? busy.action : null
+                      }
+                      onAction={(action) => void power(server, action)}
+                    />
+                    <ServerMenu
+                      server={server}
+                      busy={busy?.id === server.id}
+                      menuUp={servers.length > 3 && index >= servers.length - 2}
+                      onOpen={() => onOpenServer(server.id)}
+                      onClone={() => setCloneTarget(server)}
+                      onDelete={() => void remove(server)}
+                    />
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
+      <CloneServerDialog
+        server={cloneTarget}
+        onClose={() => setCloneTarget(null)}
+        onCloned={(cloned) => void handleCloned(cloned)}
+      />
     </Layout>
   )
 }

@@ -1,7 +1,8 @@
-import { ArrowLeft, Check, LoaderCircle, Play, RotateCcw, Square, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, LoaderCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import BackupManager from '../components/BackupManager'
-import CloneServerButton from '../components/CloneServerButton'
+import { CloneServerDialog } from '../components/CloneServerButton'
+import { PowerGroup, ServerMenu, type PowerAction } from '../components/ServerActions'
 import Console from '../components/Console'
 import DatabaseManager from '../components/DatabaseManager'
 import FileManager from '../components/FileManager'
@@ -15,7 +16,6 @@ import {
   deleteServer,
   fetchServer,
   serverAction,
-  serverCanClone,
   serverHasPermission,
   type GorvixServer,
   type User,
@@ -48,6 +48,7 @@ export default function ServerDetail({
   const [busy, setBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [tab, setTab] = useState<ServerTab>(initialTab)
+  const [cloneOpen, setCloneOpen] = useState(false)
   const tabBarRef = useRef<HTMLDivElement>(null)
 
   // Tab yang boleh dibuka user ini; subuser selalu tampil biar dia bisa
@@ -116,7 +117,7 @@ export default function ServerDetail({
     }
   }, [serverId])
 
-  async function act(action: 'start' | 'stop' | 'restart') {
+  async function act(action: PowerAction) {
     if (busy) return
     setBusy(action)
     setError(null)
@@ -159,7 +160,6 @@ export default function ServerDetail({
     )
   }
 
-  const running = server?.status === 'running'
 
   return (
     <Layout user={user} page="servers" title="Servers" onNavigate={onNavigate} onLogout={onLogout} filesActive={effectiveTab === 'files'} onOpenFiles={() => setTab('files')} activeServerTab={effectiveTab} onOpenServerTab={setTab}>
@@ -191,149 +191,114 @@ export default function ServerDetail({
         </div>
       ) : (
         <>
-          <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-            <div className="min-w-0 max-w-full">
-              <p className={LABEL_CLASS}>
-                {server.egg} · {server.runtime_mode === 'docker' ? 'Docker' : 'Proses'}
-              </p>
-              <h1 className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 break-words text-xl sm:text-2xl font-medium tracking-tight text-[#ededed]">
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-3 sm:px-4">
+            <div className="min-w-0 flex-1 basis-44">
+              <h1 className="flex min-w-0 items-center gap-2.5 text-lg font-medium tracking-tight text-[#ededed] sm:text-xl">
                 <StatusDot status={server.status} />
-                <span className="min-w-0 break-words">{server.name}</span>
+                <span className="min-w-0 truncate">{server.name}</span>
                 {server.access_role === 'subuser' && (
                   <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-400">
                     Subuser
                   </span>
                 )}
               </h1>
-              <p className="mt-1.5 break-words text-sm text-[#a1a1aa]">
+              <p className="mt-0.5 truncate pl-[1.125rem] text-[13px] text-[#a1a1aa]">
                 {statusLabel(server.status)}
-                {server.usage && ` · jalan ${formatUptime(server.usage.uptime_seconds)}`}
                 {server.access_role === 'subuser' &&
                   server.owner_email &&
                   ` · owner ${server.owner_email}`}
               </p>
             </div>
-            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-              {serverHasPermission(server, 'power.start') && (
-              <button
-                type="button"
-                disabled={running || busy !== null}
-                onClick={() => void act('start')}
-                className="flex items-center justify-center gap-1.5 rounded-full border border-white px-3 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-white"
-              >
-                {busy === 'start' ? (
-                  <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
-                ) : (
-                  <Play size={15} strokeWidth={1.75} />
-                )}
-                Start
-              </button>
-              )}
-              {serverHasPermission(server, 'power.restart') && (
-              <button
-                type="button"
-                disabled={!running || busy !== null}
-                onClick={() => void act('restart')}
-                className="flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {busy === 'restart' ? (
-                  <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
-                ) : (
-                  <RotateCcw size={15} strokeWidth={1.75} />
-                )}
-                Restart
-              </button>
-              )}
-              {serverHasPermission(server, 'power.stop') && (
-              <button
-                type="button"
-                disabled={!running || busy !== null}
-                onClick={() => void act('stop')}
-                className="flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {busy === 'stop' ? (
-                  <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
-                ) : (
-                  <Square size={15} strokeWidth={1.75} />
-                )}
-                Stop
-              </button>
-              )}
-              {serverCanClone(server) && (
-              <CloneServerButton
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              <PowerGroup
                 server={server}
-                disabled={busy !== null}
-                onCloned={handleCloned}
-                className="flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40"
+                labeled
+                busyAction={
+                  busy === 'start' || busy === 'restart' || busy === 'stop' ? busy : null
+                }
+                onAction={(action) => void act(action)}
               />
-              )}
-              {server.access_role !== 'subuser' && (
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={() => void remove()}
-                className="flex items-center justify-center gap-1.5 rounded-full border border-[#f51313]/50 px-3 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-[#ededed] transition-colors hover:border-[#f51313] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {busy === 'delete' ? (
-                  <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
-                ) : (
-                  <Trash2 size={15} strokeWidth={1.75} />
-                )}
-                Hapus
-              </button>
-              )}
+              <ServerMenu
+                server={server}
+                busy={busy !== null}
+                onClone={() => setCloneOpen(true)}
+                onDelete={() => void remove()}
+              />
             </div>
           </div>
 
-          <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Resource">
-            <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
-              <p className={LABEL_CLASS}>RAM</p>
-              <p className="mt-3 font-mono text-2xl font-medium text-[#ededed]">
-                {server.usage ? `${server.usage.memory_mb.toFixed(0)} MB` : '—'}
-              </p>
-              <p className="mt-1.5 text-[13px] text-[#a1a1aa]">Limit {server.memory_limit_mb} MB</p>
-            </div>
-            <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
-              <p className={LABEL_CLASS}>CPU</p>
-              <p className="mt-3 font-mono text-2xl font-medium text-[#ededed]">
-                {server.usage ? `${server.usage.cpu_percent.toFixed(0)}%` : '—'}
-              </p>
-              <p className="mt-1.5 text-[13px] text-[#a1a1aa]">Limit {server.cpu_limit_percent}%</p>
-            </div>
-            <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
-              <p className={LABEL_CLASS}>Port</p>
-              <p className="mt-3 font-mono text-2xl font-medium text-[#ededed]">{server.port}</p>
-              <p className="mt-1.5 text-[13px] text-[#a1a1aa]">Env PORT di server</p>
-            </div>
+          <section
+            className="mt-3 grid grid-cols-3 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] sm:grid-cols-6"
+            aria-label="Info server"
+          >
+            {(
+              [
+                ['Egg', server.egg],
+                ['Port', `:${server.port}`],
+                [
+                  'RAM',
+                  server.usage
+                    ? `${server.usage.memory_mb.toFixed(0)}/${server.memory_limit_mb} MB`
+                    : `—/${server.memory_limit_mb} MB`,
+                ],
+                [
+                  'CPU',
+                  server.usage
+                    ? `${server.usage.cpu_percent.toFixed(0)}%/${server.cpu_limit_percent}%`
+                    : `—/${server.cpu_limit_percent}%`,
+                ],
+                [
+                  'Uptime',
+                  server.usage ? formatUptime(server.usage.uptime_seconds) : '—',
+                ],
+                ['Runtime', server.runtime_mode === 'docker' ? 'Docker' : 'Proses'],
+              ] as Array<[string, string]>
+            ).map(([label, value], index) => (
+              <div
+                key={label}
+                className={`min-w-0 px-2.5 py-2.5 sm:px-4 ${
+                  index % 3 !== 0 ? 'border-l border-white/[0.06]' : ''
+                } ${index >= 3 ? 'border-t border-white/[0.06] sm:border-t-0' : ''} ${
+                  index === 3 ? 'sm:border-l' : ''
+                }`}
+              >
+                <p className={LABEL_CLASS}>{label}</p>
+                <p className="mt-1 truncate font-mono text-[12px] text-[#ededed] sm:text-[13px]" title={value}>
+                  {value}
+                </p>
+              </div>
+            ))}
           </section>
 
-          <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
-            <p className={LABEL_CLASS}>Detail</p>
-            <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+          <details className="group mt-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-2.5 sm:px-4">
+            <summary className="cursor-pointer list-none text-[13px] font-medium text-[#a1a1aa] transition-colors hover:text-[#ededed] [&::-webkit-details-marker]:hidden">
+              Detail teknis
+            </summary>
+            <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 pb-1 sm:grid-cols-2">
               <div className="min-w-0">
                 <dt className={LABEL_CLASS}>Startup command</dt>
-                <dd className="mt-1.5 break-all font-mono text-sm text-[#ededed]">
+                <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
                   {server.startup_command}
                 </dd>
               </div>
               <div>
                 <dt className={LABEL_CLASS}>PID</dt>
-                <dd className="mt-1.5 font-mono text-sm text-[#ededed]">
+                <dd className="mt-1 font-mono text-[13px] text-[#ededed]">
                   {server.pid || '—'}
                 </dd>
               </div>
               <div className="min-w-0 sm:col-span-2">
                 <dt className={LABEL_CLASS}>Folder server</dt>
-                <dd className="mt-1.5 break-all font-mono text-sm text-[#ededed]">
+                <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
                   {server.workdir}
                 </dd>
               </div>
             </dl>
-          </section>
+          </details>
 
           <div
             ref={tabBarRef}
-            className="mt-6 flex max-w-full gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mt-5 flex max-w-full gap-1 overflow-x-auto border-b border-white/10 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="Console, files, backup, schedule, database, dan subuser"
           >
@@ -344,10 +309,10 @@ export default function ServerDetail({
                 role="tab"
                 aria-selected={effectiveTab === value}
                 onClick={() => setTab(value)}
-                className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors sm:px-4 ${
                   effectiveTab === value
-                    ? 'border-white bg-white text-black'
-                    : 'border-white/20 text-[#ededed] hover:border-white/40'
+                    ? 'border-white text-[#ededed]'
+                    : 'border-transparent text-[#a1a1aa] hover:border-white/20 hover:text-[#ededed]'
                 }`}
               >
                 {label}
@@ -375,6 +340,11 @@ export default function ServerDetail({
           {effectiveTab === 'schedule' && <ScheduleManager serverId={server.id} />}
           {effectiveTab === 'database' && <DatabaseManager serverId={server.id} />}
           {effectiveTab === 'subuser' && <SubuserManager serverId={server.id} />}
+          <CloneServerDialog
+            server={cloneOpen ? server : null}
+            onClose={() => setCloneOpen(false)}
+            onCloned={handleCloned}
+          />
         </>
       )}
     </Layout>
