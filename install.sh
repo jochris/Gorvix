@@ -10,8 +10,11 @@
 #   2. Kalau download gagal tapi Go + git ada, build dari source.
 #   3. Siapkan folder data/, generate password admin acak (tampil
 #      sekali, cuma pas install pertama).
-#   4. Jalanin sebagai systemd service kalau systemd beneran jalan
-#      (bukan proot/Termux); selain itu nohup + pidfile.
+#   4. Filter target di awal (TARGET=vps|linux|termux), lalu cabang
+#      jalaninnya mengikuti label itu:
+#        vps    Linux + systemd beneran jalan -> systemd service
+#        linux  Linux tanpa systemd           -> nohup + pidfile
+#        termux Android/Termux/proot          -> nohup + pidfile
 #
 # Aman dijalankan ulang (upgrade): data/ dan password yang sudah ada
 # tidak ditimpa, binary diganti lalu service di-restart.
@@ -28,6 +31,8 @@
 #   GORVIX_NO_SYSTEMD=1   paksa nohup walau systemd tersedia
 
 set -eu
+
+# === Umum: konfigurasi ============================================
 
 REPO=${GORVIX_REPO:-jochris/Gorvix}
 VERSION=${GORVIX_VERSION:-latest}
@@ -54,7 +59,9 @@ say() { printf '%s\n' "$*"; }
 warn() { printf 'peringatan: %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-# --- platform -------------------------------------------------------
+# === Deteksi target: vps | linux | termux ==========================
+# Satu-satunya tempat deteksi platform. Bagian lain tinggal membaca
+# TARGET, tidak deteksi ulang sendiri-sendiri.
 
 [ "$(uname -s)" = "Linux" ] || die "Gorvix cuma mendukung Linux (termasuk Android/Termux/proot)."
 
@@ -67,37 +74,43 @@ esac
 IS_ROOT=0
 [ "$(id -u)" = "0" ] && IS_ROOT=1
 
-# Termux / Android / proot: systemd tidak akan jalan di sini.
+# Sinyal Android/Termux/proot: systemd tidak akan jalan di sini.
 IS_TERMUX=0
 case ${PREFIX:-} in
   *com.termux*) IS_TERMUX=1 ;;
 esac
 [ -d /data/data/com.termux ] && IS_TERMUX=1
-
-IS_ANDROID=0
-[ "$IS_TERMUX" = "1" ] && IS_ANDROID=1
-[ -f /system/build.prop ] && IS_ANDROID=1
-
-IS_PROOT=0
-[ -n "${PROOT_L2S_DIR:-}" ] && IS_PROOT=1
+[ -f /system/build.prop ] && IS_TERMUX=1
+[ -n "${PROOT_L2S_DIR:-}" ] && IS_TERMUX=1
 if [ -r /proc/self/status ] && grep -qi 'proot' /proc/self/status 2>/dev/null; then
-  IS_PROOT=1
+  IS_TERMUX=1
 fi
 
 # systemd beneran jalan (bukan sekadar binary-nya ada di proot).
 HAS_SYSTEMD=0
 if [ "${GORVIX_NO_SYSTEMD:-}" != "1" ] \
-   && [ "$IS_PROOT" = "0" ] && [ "$IS_TERMUX" = "0" ] \
    && command -v systemctl >/dev/null 2>&1 \
    && [ -d /run/systemd/system ]; then
   HAS_SYSTEMD=1
 fi
 
-# --- folder install -------------------------------------------------
+if [ "$IS_TERMUX" = "1" ]; then
+  TARGET=termux
+  TARGET_LABEL="Android / Termux / proot"
+elif [ "$HAS_SYSTEMD" = "1" ]; then
+  TARGET=vps
+  TARGET_LABEL="VPS / Linux systemd"
+else
+  TARGET=linux
+  TARGET_LABEL="Linux tanpa systemd"
+fi
+say "Target terdeteksi: $TARGET ($TARGET_LABEL)"
+
+# === Umum: folder install & akun admin ============================
 
 if [ -n "${GORVIX_INSTALL_DIR:-}" ]; then
   INSTALL_DIR=$GORVIX_INSTALL_DIR
-elif [ "$IS_ROOT" = "1" ] && [ "$IS_ANDROID" = "0" ]; then
+elif [ "$IS_ROOT" = "1" ] && [ "$TARGET" != "termux" ]; then
   INSTALL_DIR=/opt/gorvix
 elif [ -n "${HOME:-}" ]; then
   INSTALL_DIR=$HOME/gorvix
@@ -148,7 +161,7 @@ if [ -z "$ADMIN_PASSWORD" ] && [ "$FIRST_INSTALL" = "1" ]; then
   GENERATED_PASSWORD=$ADMIN_PASSWORD
 fi
 
-# --- download / build -----------------------------------------------
+# === Umum: download / build =======================================
 
 fetch() {
   # fetch URL DEST
@@ -258,7 +271,7 @@ if ! download_release; then
 fi
 download_images || warn "egg images tidak terdownload; egg bawaan kosong sampai folder $INSTALL_DIR/images diisi (egg custom tetap bisa diimport)."
 
-# --- env file + run.sh ----------------------------------------------
+# === Umum: env file + run.sh ======================================
 
 # .gorvix-env dibaca systemd (EnvironmentFile) dan disimpan 600 karena
 # memuat password admin pertama. run.sh buat jalanin manual (nohup).
@@ -294,7 +307,7 @@ quote() {
 } > "$INSTALL_DIR/run.sh"
 chmod 700 "$INSTALL_DIR/run.sh"
 
-# --- jalanin ----------------------------------------------------------
+# === Umum: cek kesehatan ==========================================
 
 health_ok() {
   if command -v curl >/dev/null 2>&1; then
@@ -315,6 +328,8 @@ wait_healthy() {
   done
   return 1
 }
+
+# === VPS / Linux systemd ==========================================
 
 start_systemd() {
   if [ "$IS_ROOT" = "1" ]; then
@@ -343,6 +358,8 @@ start_systemd() {
   $systemctl_cmd restart gorvix </dev/null || return 1
   SYSTEMD_CMD=$systemctl_cmd
 }
+
+# === Linux tanpa systemd + Android/Termux/proot: nohup ============
 
 start_nohup() {
   pid_file=$INSTALL_DIR/gorvix.pid
@@ -377,11 +394,13 @@ start_nohup() {
   )
 }
 
+# === Menjalankan sesuai target =====================================
+
 MODE=""
 SYSTEMD_CMD=""
 if [ "${GORVIX_NO_START:-}" = "1" ]; then
   MODE=none
-elif [ "$HAS_SYSTEMD" = "1" ]; then
+elif [ "$TARGET" = "vps" ]; then
   if start_systemd; then
     MODE=systemd
   else
@@ -408,10 +427,10 @@ if [ "$MODE" != "none" ]; then
   fi
 fi
 
-# --- ringkasan --------------------------------------------------------
+# === Ringkasan =====================================================
 
 say ""
-say "Gorvix terinstall di $INSTALL_DIR"
+say "Gorvix terinstall di $INSTALL_DIR (target: $TARGET)"
 say "  URL   : http://localhost:$PORT"
 say "  Email : $ADMIN_EMAIL"
 if [ -n "$GENERATED_PASSWORD" ]; then
@@ -436,7 +455,7 @@ case $MODE in
     say "  Belum dijalankan (GORVIX_NO_START=1). Jalanin: $INSTALL_DIR/run.sh"
     ;;
 esac
-if [ "$IS_ANDROID" = "1" ] || [ "$IS_PROOT" = "1" ]; then
+if [ "$TARGET" = "termux" ]; then
   say ""
   say "Catatan Android/Termux/proot:"
   say "  - systemd tidak dipakai di sini; Gorvix jalan via nohup di dalam sesi ini."
