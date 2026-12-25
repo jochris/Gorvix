@@ -112,6 +112,7 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.GET("/servers/:id/files/download", s.downloadFile, s.requireAuth)
 	api.POST("/servers/:id/files/extract", s.extractFile, s.requireAuth)
 	api.POST("/servers/:id/files/compress", s.compressFile, s.requireAuth)
+	api.POST("/servers/:id/files/delete", s.deleteFiles, s.requireAuth)
 	api.POST("/servers/:id/console/command", s.consoleCommandHandler, s.requireAuth)
 	api.GET("/servers/:id/backups", s.listBackupsHandler, s.requireAuth)
 	api.POST("/servers/:id/backups", s.createBackupHandler, s.requireAuth)

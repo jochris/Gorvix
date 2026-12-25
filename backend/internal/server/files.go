@@ -231,7 +231,8 @@ func (s *Server) extractFile(c echo.Context) error {
 }
 
 type compressFileRequest struct {
-	Path string `json:"path"`
+	Path  string   `json:"path"`
+	Paths []string `json:"paths"`
 }
 
 func (s *Server) compressFile(c echo.Context) error {
@@ -243,9 +244,36 @@ func (s *Server) compressFile(c echo.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "request tidak valid"})
 	}
-	result, err := m.Compress(req.Path)
+	var result files.CompressResult
+	var err error
+	if len(req.Paths) > 0 {
+		result, err = m.CompressMany(req.Paths)
+	} else {
+		result, err = m.Compress(req.Path)
+	}
 	if err != nil {
 		return fileError(c, err)
 	}
 	return c.JSON(http.StatusCreated, map[string]any{"status": "ok", "result": result})
+}
+
+type deleteFilesRequest struct {
+	Paths []string `json:"paths"`
+}
+
+// deleteFiles removes a multi-select selection in one request.
+func (s *Server) deleteFiles(c echo.Context) error {
+	m := s.fileManager(c, permFilesWrite)
+	if m == nil {
+		return nil
+	}
+	var req deleteFilesRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "request tidak valid"})
+	}
+	deleted, err := m.RemoveMany(req.Paths)
+	if err != nil {
+		return fileError(c, err)
+	}
+	return c.JSON(http.StatusOK, map[string]any{"status": "ok", "deleted": deleted})
 }

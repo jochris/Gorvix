@@ -520,6 +520,27 @@ export async function compressFileEntry(
   return data.result
 }
 
+/** Compress banyak file/folder satu folder jadi satu archive.zip. */
+export async function compressFileEntries(
+  id: string,
+  paths: string[],
+): Promise<CompressResult> {
+  const data = await request<{ result: CompressResult }>(`${filesBase(id)}/compress`, {
+    method: 'POST',
+    body: JSON.stringify({ paths }),
+  })
+  return data.result
+}
+
+/** Hapus banyak file/folder sekaligus; backend validasi semua dulu. */
+export async function deleteFileEntries(id: string, paths: string[]): Promise<number> {
+  const data = await request<{ deleted: number }>(`${filesBase(id)}/delete`, {
+    method: 'POST',
+    body: JSON.stringify({ paths }),
+  })
+  return data.deleted ?? paths.length
+}
+
 export function fileDownloadUrl(id: string, path: string): string {
   return `${filesBase(id)}/download?path=${encodeURIComponent(path)}`
 }

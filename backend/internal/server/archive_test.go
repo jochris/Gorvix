@@ -270,3 +270,81 @@ func TestFileArchiveExtractCompress(t *testing.T) {
 		t.Fatalf("subuser files.write extract: code=%d body=%s", rec.Code, rec.Body)
 	}
 }
+
+func TestFileBulkCompressDelete(t *testing.T) {
+	h, _, owner, sub, _, srv, _ := stage7Setup(t)
+	base := "/api/servers/" + srv.ID + "/files"
+	workdir := srv.Workdir
+	for name, body := range map[string]string{
+		"a.txt": "a\n", "b.txt": "b\n", "app/index.js": "x\n", "lain/c.txt": "c\n",
+	} {
+		full := filepath.Join(workdir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Compress many: one archive.zip holding file + folder.
+	rec := do(t, h, http.MethodPost, base+"/compress", `{"paths":["a.txt","app"]}`, owner)
+	if rec.Code != http.StatusCreated || !strings.Contains(rec.Body.String(), `"path":"archive.zip"`) {
+		t.Fatalf("compress many: code=%d body=%s", rec.Code, rec.Body)
+	}
+	zr, err := zip.OpenReader(filepath.Join(workdir, "archive.zip"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, f := range zr.File {
+		names[f.Name] = true
+	}
+	zr.Close()
+	if !names["a.txt"] || !names["app/"] || !names["app/index.js"] {
+		t.Fatalf("archive.zip contents: %v", names)
+	}
+	// Again: auto-rename, never overwrite.
+	rec = do(t, h, http.MethodPost, base+"/compress", `{"paths":["a.txt","b.txt"]}`, owner)
+	if rec.Code != http.StatusCreated || !strings.Contains(rec.Body.String(), `"path":"archive (1).zip"`) {
+		t.Fatalf("compress many again: code=%d body=%s", rec.Code, rec.Body)
+	}
+	// Different folders and duplicates are refused.
+	if rec := do(t, h, http.MethodPost, base+"/compress", `{"paths":["a.txt","lain/c.txt"]}`, owner); rec.Code != http.StatusBadRequest {
+		t.Fatalf("compress many beda folder: code=%d body=%s", rec.Code, rec.Body)
+	}
+	if rec := do(t, h, http.MethodPost, base+"/compress", `{"paths":["a.txt","a.txt"]}`, owner); rec.Code != http.StatusBadRequest {
+		t.Fatalf("compress many duplikat: code=%d body=%s", rec.Code, rec.Body)
+	}
+
+	// Subuser files.read: bulk compress and delete are 403.
+	addSubuser(t, h, owner, srv.ID, `{"email":"sub@gorvix.local","permissions":["files.read"]}`)
+	if rec := do(t, h, http.MethodPost, base+"/compress", `{"paths":["a.txt","b.txt"]}`, sub); rec.Code != http.StatusForbidden {
+		t.Fatalf("subuser compress many: code=%d body=%s", rec.Code, rec.Body)
+	}
+	if rec := do(t, h, http.MethodPost, base+"/delete", `{"paths":["a.txt"]}`, sub); rec.Code != http.StatusForbidden {
+		t.Fatalf("subuser delete many: code=%d body=%s", rec.Code, rec.Body)
+	}
+
+	// Protected log in the selection: refused, nothing deleted.
+	if err := os.WriteFile(filepath.Join(workdir, ".gorvix.log"), []byte("log\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if rec := do(t, h, http.MethodPost, base+"/delete", `{"paths":["a.txt",".gorvix.log"]}`, owner); rec.Code != http.StatusForbidden {
+		t.Fatalf("delete many protected: code=%d body=%s", rec.Code, rec.Body)
+	}
+	if _, err := os.Stat(filepath.Join(workdir, "a.txt")); err != nil {
+		t.Fatalf("a.txt ikut terhapus padahal seleksi ditolak: %v", err)
+	}
+
+	// Delete many works.
+	rec = do(t, h, http.MethodPost, base+"/delete", `{"paths":["a.txt","b.txt","lain"]}`, owner)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"deleted":3`) {
+		t.Fatalf("delete many: code=%d body=%s", rec.Code, rec.Body)
+	}
+	for _, name := range []string{"a.txt", "b.txt", "lain"} {
+		if _, err := os.Lstat(filepath.Join(workdir, name)); !os.IsNotExist(err) {
+			t.Fatalf("%s masih ada setelah delete many", name)
+		}
+	}
+}
