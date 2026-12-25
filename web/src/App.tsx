@@ -1,7 +1,10 @@
 import { LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { fetchMe, logout, type User } from './lib/api'
+import type { Page } from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
+import ServerDetail from './pages/ServerDetail'
+import Servers from './pages/Servers'
 import Login from './pages/Login'
 
 type SessionState =
@@ -11,6 +14,8 @@ type SessionState =
 
 export default function App() {
   const [session, setSession] = useState<SessionState>({ status: 'checking' })
+  const [page, setPage] = useState<Page>('dashboard')
+  const [openServerId, setOpenServerId] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -51,5 +56,43 @@ export default function App() {
     return <Login onSuccess={(user) => setSession({ status: 'authenticated', user })} />
   }
 
-  return <Dashboard user={session.user} onLogout={handleLogout} />
+  function navigate(target: Page) {
+    setPage(target)
+    setOpenServerId(null)
+  }
+
+  if (openServerId) {
+    return (
+      <ServerDetail
+        user={session.user}
+        serverId={openServerId}
+        onNavigate={navigate}
+        onLogout={handleLogout}
+        onBack={() => {
+          setOpenServerId(null)
+          setPage('servers')
+        }}
+      />
+    )
+  }
+
+  if (page === 'servers') {
+    return (
+      <Servers
+        user={session.user}
+        onNavigate={navigate}
+        onLogout={handleLogout}
+        onOpenServer={setOpenServerId}
+      />
+    )
+  }
+
+  return (
+    <Dashboard
+      user={session.user}
+      onNavigate={navigate}
+      onLogout={handleLogout}
+      onOpenServer={setOpenServerId}
+    />
+  )
 }

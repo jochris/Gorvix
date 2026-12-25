@@ -1,4 +1,4 @@
-// Package console will stream server console output over WebSocket (tahap 2).
+// Package console will stream server console output over WebSocket (tahap 3).
 // Tahap 1 only defines the basic types.
 package console
 
@@ -9,8 +9,8 @@ import (
 	"github.com/coder/websocket"
 )
 
-// ErrNotImplemented is returned by console operations in tahap 1.
-var ErrNotImplemented = errors.New("console: not implemented (tahap 2)")
+// ErrNotImplemented is returned by console operations in tahap 2.
+var ErrNotImplemented = errors.New("console: not implemented (tahap 3)")
 
 // Line is a single line of console output.
 type Line struct {
@@ -26,7 +26,7 @@ type Session struct {
 	Conn     *websocket.Conn
 }
 
-// Hub fans console lines out to attached sessions (tahap 2).
+// Hub fans console lines out to attached sessions (tahap 3).
 type Hub struct{}
 
 // Attach registers a session for a server's console.

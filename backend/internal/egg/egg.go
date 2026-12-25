@@ -2,18 +2,38 @@
 //
 // An egg is a subfolder of the images directory that contains a Dockerfile;
 // the egg name is the folder name (e.g. images/nodejs/Dockerfile -> "nodejs").
+// An optional egg.json in the folder can override the built-in defaults
+// (description, image, startup command, env vars).
 package egg
 
 import (
+	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 )
+
+// ErrNotFound is returned when an egg does not exist.
+var ErrNotFound = errors.New("egg: not found")
 
 // Egg is a single runtime image definition.
 type Egg struct {
-	Name string `json:"name"`
-	Path string `json:"path"`
+	Name           string            `json:"name"`
+	Path           string            `json:"path"`
+	Image          string            `json:"image"`
+	Description    string            `json:"description"`
+	StartupCommand string            `json:"startup_command"`
+	Env            map[string]string `json:"env"`
+}
+
+var defaults = map[string]Egg{
+	"base":   {Description: "Base Ubuntu, buat apa aja", StartupCommand: "bash main.sh"},
+	"python": {Description: "Python 3.14", StartupCommand: "python3 main.py"},
+	"nodejs": {Description: "Node.js 26", StartupCommand: "node index.js"},
+	"java":   {Description: "Java 25 + Maven + Gradle", StartupCommand: "java -jar server.jar"},
+	"go":     {Description: "Go 1.26", StartupCommand: "go run ."},
 }
 
 // List returns the eggs found in dir, sorted by name.
@@ -26,19 +46,63 @@ func List(dir string) ([]Egg, error) {
 		}
 		return nil, err
 	}
-
 	eggs := []Egg{}
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
-		path := filepath.Join(dir, entry.Name())
-		info, err := os.Stat(filepath.Join(path, "Dockerfile"))
-		if err != nil || info.IsDir() {
+		e, err := load(dir, entry.Name())
+		if err != nil {
 			continue
 		}
-		eggs = append(eggs, Egg{Name: entry.Name(), Path: path})
+		eggs = append(eggs, e)
 	}
 	sort.Slice(eggs, func(i, j int) bool { return eggs[i].Name < eggs[j].Name })
 	return eggs, nil
+}
+
+// Get returns one egg by name, or ErrNotFound.
+func Get(dir, name string) (Egg, error) {
+	if name == "" || strings.ContainsAny(name, `/\`) || name == "." || name == ".." {
+		return Egg{}, ErrNotFound
+	}
+	return load(dir, name)
+}
+
+func load(dir, name string) (Egg, error) {
+	path := filepath.Join(dir, name)
+	info, err := os.Stat(filepath.Join(path, "Dockerfile"))
+	if err != nil || info.IsDir() {
+		return Egg{}, ErrNotFound
+	}
+	e := Egg{
+		Name:           name,
+		Path:           path,
+		Image:          "ghcr.io/gorvix/" + name + ":latest",
+		Description:    "Egg " + name,
+		StartupCommand: "bash main.sh",
+		Env:            map[string]string{},
+	}
+	if d, ok := defaults[name]; ok {
+		e.Description = d.Description
+		e.StartupCommand = d.StartupCommand
+	}
+	if raw, err := os.ReadFile(filepath.Join(path, "egg.json")); err == nil {
+		var override Egg
+		if json.Unmarshal(raw, &override) == nil {
+			if override.Image != "" {
+				e.Image = override.Image
+			}
+			if override.Description != "" {
+				e.Description = override.Description
+			}
+			if override.StartupCommand != "" {
+				e.StartupCommand = override.StartupCommand
+			}
+			for k, v := range override.Env {
+				e.Env[k] = v
+			}
+		}
+	}
+	return e, nil
 }

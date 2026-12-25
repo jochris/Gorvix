@@ -139,3 +139,95 @@ export async function fetchEggCount(): Promise<number | null> {
     return null
   }
 }
+
+export interface Egg {
+  name: string
+  path: string
+  image: string
+  description: string
+  startup_command: string
+  env: Record<string, string>
+}
+
+export type ServerStatus = 'running' | 'stopped' | 'error'
+
+export interface ServerUsage {
+  pid: number
+  memory_mb: number
+  cpu_percent: number
+  uptime_seconds: number
+}
+
+export interface GorvixServer {
+  id: string
+  name: string
+  egg: string
+  runtime_mode: 'process' | 'docker'
+  status: ServerStatus
+  startup_command: string
+  env: Record<string, string>
+  memory_limit_mb: number
+  cpu_limit_percent: number
+  port: number
+  workdir: string
+  pid: number
+  created_at: string
+  updated_at: string
+  usage?: ServerUsage
+}
+
+export interface RuntimeInfo {
+  docker_available: boolean
+  process_available: boolean
+}
+
+export interface CreateServerInput {
+  name: string
+  egg: string
+  runtime_mode: 'process' | 'docker'
+  startup_command?: string
+  memory_limit_mb?: number
+  cpu_limit_percent?: number
+  port?: number
+}
+
+export async function fetchEggs(): Promise<Egg[]> {
+  const data = await request<{ eggs: Egg[] }>('/api/eggs')
+  return data.eggs ?? []
+}
+
+export async function fetchRuntime(): Promise<RuntimeInfo> {
+  return request<RuntimeInfo>('/api/runtime')
+}
+
+export async function fetchServers(): Promise<GorvixServer[]> {
+  const data = await request<{ servers: GorvixServer[] }>('/api/servers')
+  return data.servers ?? []
+}
+
+export async function fetchServer(id: string): Promise<GorvixServer> {
+  const data = await request<{ server: GorvixServer }>(`/api/servers/${id}`)
+  return data.server
+}
+
+export async function createServer(input: CreateServerInput): Promise<GorvixServer> {
+  const data = await request<{ server: GorvixServer }>('/api/servers', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  return data.server
+}
+
+export async function deleteServer(id: string): Promise<void> {
+  await request<unknown>(`/api/servers/${id}`, { method: 'DELETE' })
+}
+
+export async function serverAction(
+  id: string,
+  action: 'start' | 'stop' | 'restart',
+): Promise<GorvixServer> {
+  const data = await request<{ server: GorvixServer }>(`/api/servers/${id}/${action}`, {
+    method: 'POST',
+  })
+  return data.server
+}

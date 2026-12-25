@@ -60,7 +60,7 @@ func Open(path string) (*DB, error) {
 // Close closes the database.
 func (db *DB) Close() error { return db.sql.Close() }
 
-// Migrate creates the users and sessions tables if they do not exist.
+// Migrate creates the users, sessions, and servers tables if needed.
 func (db *DB) Migrate() error {
 	stmts := []string{
 		`CREATE TABLE IF NOT EXISTS users (
@@ -75,6 +75,22 @@ func (db *DB) Migrate() error {
 			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 			expires_at TEXT NOT NULL,
 			created_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS servers (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			egg TEXT NOT NULL,
+			runtime_mode TEXT NOT NULL DEFAULT 'process',
+			status TEXT NOT NULL DEFAULT 'stopped',
+			startup_command TEXT NOT NULL,
+			env_json TEXT NOT NULL DEFAULT '{}',
+			memory_limit_mb INTEGER NOT NULL DEFAULT 512,
+			cpu_limit_percent INTEGER NOT NULL DEFAULT 100,
+			port INTEGER NOT NULL DEFAULT 0,
+			workdir TEXT NOT NULL,
+			pid INTEGER NOT NULL DEFAULT 0,
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
 		)`,
 	}
 	for _, stmt := range stmts {

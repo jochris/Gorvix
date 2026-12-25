@@ -1,4 +1,4 @@
-// Package files will provide per-server file management (tahap 2).
+// Package files will provide per-server file management (tahap 4).
 // Tahap 1 only defines the basic types.
 package files
 
@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// ErrNotImplemented is returned by file operations in tahap 1.
-var ErrNotImplemented = errors.New("files: not implemented (tahap 2)")
+// ErrNotImplemented is returned by file operations in tahap 2.
+var ErrNotImplemented = errors.New("files: not implemented (tahap 4)")
 
 // Entry is a file or directory inside a server's data directory.
 type Entry struct {

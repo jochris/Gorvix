@@ -36,6 +36,7 @@ func newTestServer(t *testing.T) http.Handler {
 		AdminEmail:    "admin@gorvix.local",
 		AdminPassword: "gorvix-admin",
 		ImagesDir:     imagesDir,
+		DataDir:       filepath.Join(dir, "data"),
 	}
 	db, err := database.Open(cfg.DBPath)
 	if err != nil {

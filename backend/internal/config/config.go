@@ -10,6 +10,7 @@ type Config struct {
 	AdminEmail    string
 	AdminPassword string
 	ImagesDir     string
+	DataDir       string
 }
 
 // FromEnv reads configuration from the environment, applying dev defaults.
@@ -20,6 +21,7 @@ type Config struct {
 //   - GORVIX_ADMIN_EMAIL    default "admin@gorvix.local"
 //   - GORVIX_ADMIN_PASSWORD default "gorvix-admin" (dev only, change in production)
 //   - GORVIX_IMAGES_DIR     default "../images" (gorvix/images/, sibling of backend/)
+//   - GORVIX_DATA_DIR       default "../data" (server working dirs live under data/servers/)
 func FromEnv() Config {
 	return Config{
 		Addr:          envOr("GORVIX_ADDR", ":8080"),
@@ -27,6 +29,7 @@ func FromEnv() Config {
 		AdminEmail:    envOr("GORVIX_ADMIN_EMAIL", "admin@gorvix.local"),
 		AdminPassword: envOr("GORVIX_ADMIN_PASSWORD", "gorvix-admin"),
 		ImagesDir:     envOr("GORVIX_IMAGES_DIR", "../images"),
+		DataDir:       envOr("GORVIX_DATA_DIR", "../data"),
 	}
 }
 

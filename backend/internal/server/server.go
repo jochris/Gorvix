@@ -10,26 +10,33 @@ import (
 	"github.com/jochris/gorvix/backend/internal/config"
 	"github.com/jochris/gorvix/backend/internal/database"
 	"github.com/jochris/gorvix/backend/internal/egg"
+	"github.com/jochris/gorvix/backend/internal/runtime"
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 )
 
 // Version is the backend version reported by GET /api/health.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 const userContextKey = "gorvix_user"
 
 // Server is the Gorvix HTTP API.
 type Server struct {
-	cfg  config.Config
-	db   *database.DB
-	echo *echo.Echo
+	cfg     config.Config
+	db      *database.DB
+	echo    *echo.Echo
+	runtime *runtime.Manager
 }
 
-// New builds a Server with all tahap 1 routes registered.
+// New builds a Server with all routes registered.
 func New(cfg config.Config, db *database.DB) *Server {
+	if cfg.DataDir == "" {
+		cfg.DataDir = "../data"
+	}
 	s := &Server{cfg: cfg, db: db, echo: echo.New()}
+	s.runtime = runtime.NewManager(s.onProcessExit)
+	s.reconcile()
 	s.echo.HideBanner = true
 	s.echo.Use(middleware.Recover())
 	s.echo.Use(middleware.Logger())
@@ -47,6 +54,15 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.POST("/auth/logout", s.logout)
 	api.GET("/auth/me", s.me, s.requireAuth)
 	api.GET("/eggs", s.listEggs, s.requireAuth)
+	api.GET("/eggs/:name", s.getEgg, s.requireAuth)
+	api.GET("/runtime", s.runtimeInfo, s.requireAuth)
+	api.GET("/servers", s.listServers, s.requireAuth)
+	api.POST("/servers", s.createServer, s.requireAuth)
+	api.GET("/servers/:id", s.getServer, s.requireAuth)
+	api.DELETE("/servers/:id", s.deleteServer, s.requireAuth)
+	api.POST("/servers/:id/start", s.serverAction("start"), s.requireAuth)
+	api.POST("/servers/:id/stop", s.serverAction("stop"), s.requireAuth)
+	api.POST("/servers/:id/restart", s.serverAction("restart"), s.requireAuth)
 	return s
 }
 
