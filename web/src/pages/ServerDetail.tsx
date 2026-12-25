@@ -1,5 +1,6 @@
 import { ArrowLeft, LoaderCircle, Play, RotateCcw, Square, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import Console from '../components/Console'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
 import { LABEL_CLASS, StatusDot, formatUptime, statusLabel } from '../components/ui'
@@ -217,11 +218,9 @@ export default function ServerDetail({
                 </dd>
               </div>
             </dl>
-            <p className="mt-5 text-[13px] text-[#71717a]">
-              Console realtime menyusul di tahap 3. Output server sementara tersimpan di file
-              .gorvix.log di folder server.
-            </p>
           </section>
+
+          <Console serverId={server.id} status={server.status} runtimeMode={server.runtime_mode} />
         </>
       )}
     </Layout>

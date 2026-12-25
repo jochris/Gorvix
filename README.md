@@ -6,8 +6,9 @@ Android lokal.
 
 Dua mode runtime: mode Docker untuk server normal, dan mode proses
 langsung tanpa Docker untuk perangkat kecil (Android, laptop, VPS kentang).
-Tahap 2 sudah jalan: bikin server dari egg, start/stop/restart, status,
-dan resource usage. Mode proses limit RAM-nya diawasi monitor (proses
+Tahap 3 sudah jalan: bikin server dari egg, start/stop/restart, status,
+resource usage, dan console realtime (log live + kirim command ke stdin
+server, backlog 200 baris terakhir pas console dibuka). Mode proses limit RAM-nya diawasi monitor (proses
 dimatikan kalau lewat limit), limit CPU di bawah 100% menurunkan prioritas
 proses via nice. Mode Docker dapat limit beneran dari --memory/--cpus,
 dan kalau Docker tidak ada di host, panel menandainya tidak tersedia.
@@ -61,7 +62,7 @@ Login pakai admin di atas, atau yang kamu set lewat env.
 
 1. Fondasi: struktur, auth admin, dashboard kosong. Selesai.
 2. Egg dan server: bikin server dari egg, start/stop/restart, resource usage. Selesai.
-3. Console: log realtime dan kirim command.
+3. Console: log realtime dan kirim command. Selesai.
 4. File manager.
 5. User dan permission, limit CPU/RAM/disk.
 6. Backup, schedule, API key, dokumentasi.

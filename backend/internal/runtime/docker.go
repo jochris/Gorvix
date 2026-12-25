@@ -1,9 +1,11 @@
 package runtime
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strconv"
@@ -53,7 +55,7 @@ func StartDocker(spec Spec) error {
 		return err
 	}
 	_, _ = dockerCmd("rm", "-f", containerName(spec.ID))
-	args := []string{"run", "-d", "--name", containerName(spec.ID),
+	args := []string{"run", "-d", "-i", "--name", containerName(spec.ID),
 		"-v", spec.Workdir + ":/home/container", "-w", "/home/container"}
 	if spec.MemoryLimitMB > 0 {
 		args = append(args, "--memory", strconv.Itoa(spec.MemoryLimitMB)+"m")
@@ -75,6 +77,7 @@ func StartDocker(spec Spec) error {
 
 // StopDocker stops and removes the server container.
 func StopDocker(id string) error {
+	closeDockerAttach(id)
 	if !DockerAvailable() {
 		return ErrDockerUnavailable
 	}
@@ -128,4 +131,122 @@ func parseDockerSize(s string) float64 {
 		}
 	}
 	return 0
+}
+
+// StreamDockerLogs follows `docker logs -f --tail <tail>` for a server,
+// calling fn per line until ctx is cancelled or the container stops.
+// The tail gives backlog and live lines in one stream, no duplicates.
+func StreamDockerLogs(ctx context.Context, id string, tail int, fn func(stream, text string)) error {
+	if !DockerAvailable() {
+		return ErrDockerUnavailable
+	}
+	cmd := exec.CommandContext(ctx, "docker", "logs", "-f",
+		"--tail", strconv.Itoa(tail), containerName(id))
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	var wg sync.WaitGroup
+	for _, src := range []struct {
+		r      io.Reader
+		stream string
+	}{{stdout, "stdout"}, {stderr, "stderr"}} {
+		wg.Add(1)
+		go func(r io.Reader, stream string) {
+			defer wg.Done()
+			reader := bufio.NewReaderSize(r, 32<<10)
+			for {
+				line, err := reader.ReadString('\n')
+				if line != "" {
+					fn(stream, strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r"))
+				}
+				if err != nil {
+					return
+				}
+			}
+		}(src.r, src.stream)
+	}
+	wg.Wait()
+	return cmd.Wait()
+}
+
+// dockerAttach is a persistent `docker attach` session used only to write
+// console commands to the container stdin; output is discarded because
+// console viewers already get it from StreamDockerLogs.
+type dockerAttach struct {
+	cmd   *exec.Cmd
+	stdin io.WriteCloser
+	mu    sync.Mutex
+}
+
+var (
+	dockerAttachMu sync.Mutex
+	dockerAttaches = map[string]*dockerAttach{}
+)
+
+func closeDockerAttach(id string) {
+	dockerAttachMu.Lock()
+	a := dockerAttaches[id]
+	delete(dockerAttaches, id)
+	dockerAttachMu.Unlock()
+	if a != nil {
+		a.stdin.Close()
+		if a.cmd.Process != nil {
+			_ = a.cmd.Process.Kill()
+		}
+	}
+}
+
+// DockerSendCommand writes one command line to the container stdin via a
+// lazily started `docker attach` session. Containers started without -i
+// (older Gorvix) cannot receive commands; restart the server first.
+func DockerSendCommand(id, text string) error {
+	if !DockerAvailable() {
+		return ErrDockerUnavailable
+	}
+	if !DockerRunning(id) {
+		return ErrNotRunning
+	}
+	dockerAttachMu.Lock()
+	a := dockerAttaches[id]
+	if a == nil {
+		cmd := exec.Command("docker", "attach", "--sig-proxy=false", containerName(id))
+		stdin, err := cmd.StdinPipe()
+		if err != nil {
+			dockerAttachMu.Unlock()
+			return ErrStdinUnavailable
+		}
+		cmd.Stdout = io.Discard
+		cmd.Stderr = io.Discard
+		if err := cmd.Start(); err != nil {
+			dockerAttachMu.Unlock()
+			return ErrStdinUnavailable
+		}
+		a = &dockerAttach{cmd: cmd, stdin: stdin}
+		dockerAttaches[id] = a
+		go func() {
+			_ = cmd.Wait()
+			dockerAttachMu.Lock()
+			if dockerAttaches[id] == a {
+				delete(dockerAttaches, id)
+			}
+			dockerAttachMu.Unlock()
+		}()
+	}
+	dockerAttachMu.Unlock()
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if _, err := io.WriteString(a.stdin, text+"\n"); err != nil {
+		closeDockerAttach(id)
+		return ErrStdinUnavailable
+	}
+	return nil
 }

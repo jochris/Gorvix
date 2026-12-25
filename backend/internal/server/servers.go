@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jochris/gorvix/backend/internal/console"
 	"github.com/jochris/gorvix/backend/internal/database"
 	"github.com/jochris/gorvix/backend/internal/egg"
 	"github.com/jochris/gorvix/backend/internal/runtime"
@@ -216,6 +217,9 @@ func (s *Server) startServer(srv database.Server) error {
 		if err := runtime.StartDocker(s.specFor(srv)); err != nil {
 			return err
 		}
+		s.console.Broadcast(srv.ID, console.Line{
+			Stream: "system", Text: "[gorvix] server dimulai (docker)",
+		})
 		return s.db.SetServerState(srv.ID, database.StatusRunning, 0)
 	}
 	pid, err := s.runtime.StartProcess(s.specFor(srv))
@@ -230,6 +234,9 @@ func (s *Server) stopServer(srv database.Server) error {
 		if err := runtime.StopDocker(srv.ID); err != nil && !errors.Is(err, runtime.ErrDockerUnavailable) {
 			return err
 		}
+		s.console.Broadcast(srv.ID, console.Line{
+			Stream: "system", Text: "[gorvix] server dihentikan (docker)",
+		})
 	} else {
 		_ = s.runtime.StopProcess(srv.ID)
 	}

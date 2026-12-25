@@ -8,6 +8,7 @@ import (
 
 	"github.com/jochris/gorvix/backend/internal/auth"
 	"github.com/jochris/gorvix/backend/internal/config"
+	"github.com/jochris/gorvix/backend/internal/console"
 	"github.com/jochris/gorvix/backend/internal/database"
 	"github.com/jochris/gorvix/backend/internal/egg"
 	"github.com/jochris/gorvix/backend/internal/runtime"
@@ -17,7 +18,7 @@ import (
 )
 
 // Version is the backend version reported by GET /api/health.
-const Version = "0.2.0"
+const Version = "0.3.0"
 
 const userContextKey = "gorvix_user"
 
@@ -27,6 +28,7 @@ type Server struct {
 	db      *database.DB
 	echo    *echo.Echo
 	runtime *runtime.Manager
+	console *console.Hub
 }
 
 // New builds a Server with all routes registered.
@@ -34,8 +36,10 @@ func New(cfg config.Config, db *database.DB) *Server {
 	if cfg.DataDir == "" {
 		cfg.DataDir = "../data"
 	}
-	s := &Server{cfg: cfg, db: db, echo: echo.New()}
-	s.runtime = runtime.NewManager(s.onProcessExit)
+	s := &Server{cfg: cfg, db: db, echo: echo.New(), console: console.NewHub()}
+	s.runtime = runtime.NewManager(s.onProcessExit, func(id, stream, text string) {
+		s.console.Broadcast(id, console.Line{Stream: stream, Text: text})
+	})
 	s.reconcile()
 	s.echo.HideBanner = true
 	s.echo.Use(middleware.Recover())
@@ -63,6 +67,7 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.POST("/servers/:id/start", s.serverAction("start"), s.requireAuth)
 	api.POST("/servers/:id/stop", s.serverAction("stop"), s.requireAuth)
 	api.POST("/servers/:id/restart", s.serverAction("restart"), s.requireAuth)
+	api.GET("/servers/:id/console", s.serverConsole, s.requireAuth)
 	return s
 }
 

@@ -22,7 +22,7 @@ go run ./cmd/gorvix
 | `GORVIX_IMAGES_DIR` | `../images` | Egg images dir, relative to `backend/` |
 | `GORVIX_DATA_DIR` | `../data` | Data dir; server workdirs under `data/servers/<id>` |
 
-## Endpoints (tahap 2)
+## Endpoints (tahap 3)
 
 - `GET /api/health` → `{status, version}`
 - `POST /api/auth/login` `{email, password}` → sets `gorvix_session` cookie (httpOnly, SameSite=Lax, 7 days), returns `{user}`
@@ -36,12 +36,15 @@ go run ./cmd/gorvix
 - `GET /api/servers/:id` → `{server}` with live `usage` when running
 - `DELETE /api/servers/:id` → stops, deletes row and workdir
 - `POST /api/servers/:id/start|stop|restart` → `{server}`; docker mode without Docker returns 503 `Docker tidak tersedia di host ini`
+- `GET /api/servers/:id/console` → WebSocket (session cookie auth, 401 before upgrade without it). Server sends `{"type":"status",...}`, then up to 200 backlog lines (`{"type":"line","stream":"log","backlog":true}` from `.gorvix.log`, or `docker logs --tail 200` in docker mode), then live lines (`stream`: `stdout`/`stderr`/`system`/`command`). Client sends `{"type":"command","text":"..."}`; the command is written to the server stdin and echoed to all viewers, or answered with `{"type":"error","message":...}` when the server is stopped or its stdin is unavailable (started before a backend restart). Many viewers per server are fine.
 
 Process mode runs the startup command via `sh -c` in the server workdir,
-output appended to `.gorvix.log`, env includes `PORT`/`SERVER_PORT`.
+output captured line by line into `.gorvix.log` and the live console,
+stdin pipe kept for console commands, env includes `PORT`/`SERVER_PORT`.
 RAM limit is enforced by a monitor that kills the process group when RSS
 stays over the limit; CPU limit below 100% applies `nice`. Docker mode
-runs `docker run` with `--memory`/`--cpus`, workdir mounted at
-`/home/container`.
+runs `docker run -i` with `--memory`/`--cpus`, workdir mounted at
+`/home/container`; console logs come from `docker logs -f` and commands
+go through a `docker attach` session.
 
 CORS allows the dev frontend at `http://localhost:5173` with credentials.
