@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   LoaderCircle,
   LogOut,
+  Menu,
   Server,
   Settings,
   Users,
@@ -54,7 +55,6 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
   }, [menuOpen])
 
   const isAdmin = user.role === 'admin'
-  const menuActive = menuOpen || page === 'users'
 
   function openFiles() {
     setMenuOpen(false)
@@ -79,12 +79,22 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
     { label: 'Settings', icon: Settings, active: page === 'settings', action: () => navigate('settings') },
   ]
 
-  const sheetItems = [
+  const drawerItems: Array<{
+    target: Page | null
+    label: string
+    icon: typeof LayoutDashboard
+    disabled: boolean
+    active: boolean
+    action: () => void
+  }> = [
+    { target: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, disabled: false, active: page === 'dashboard', action: () => navigate('dashboard') },
+    { target: 'servers', label: 'Server', icon: Server, disabled: false, active: page === 'servers' && !filesActive, action: () => navigate('servers') },
+    { target: null, label: 'File', icon: FolderOpen, disabled: false, active: filesActive, action: openFiles },
     ...(isAdmin
-      ? [{ target: 'users' as Page, label: 'Users', icon: Users, disabled: false }]
+      ? [{ target: 'users' as Page, label: 'Users', icon: Users, disabled: false, active: page === 'users', action: () => navigate('users') }]
       : []),
-    { target: null, label: 'Eggs', icon: Egg, disabled: true },
-    { target: 'settings' as Page, label: 'Settings', icon: Settings, disabled: false },
+    { target: null, label: 'Eggs', icon: Egg, disabled: true, active: false, action: () => undefined },
+    { target: 'settings', label: 'Settings', icon: Settings, disabled: false, active: page === 'settings', action: () => navigate('settings') },
   ]
 
   function navigate(target: Page) {
@@ -103,14 +113,14 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
             aria-label="Menu"
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
-            aria-current={menuActive && !menuOpen ? 'page' : undefined}
             onClick={() => setMenuOpen(true)}
-            className={`-ml-1.5 flex min-h-11 min-w-0 shrink items-center rounded-xl px-1.5 py-1.5 transition-colors lg:hidden ${
-              menuActive ? 'bg-white/10' : 'hover:bg-white/5 active:bg-white/10'
-            }`}
+            className="-ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#ededed] transition-colors hover:bg-white/5 active:bg-white/10 lg:hidden"
           >
-            <Brand />
+            <Menu size={22} strokeWidth={1.75} />
           </button>
+          <div className="min-w-0 shrink lg:hidden">
+            <Brand />
+          </div>
           <p className="hidden text-sm text-[#a1a1aa] lg:block">{title}</p>
 
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
@@ -173,10 +183,8 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
             onClick={() => setMenuOpen(false)}
             className="sheet-backdrop absolute inset-0 h-full w-full cursor-default bg-black/60 backdrop-blur-[2px]"
           />
-          <div className="sheet-panel absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-t border-white/10 bg-[#0a0a0a] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-14px_36px_rgba(0,0,0,0.45)]">
-            <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-white/20" />
-
-            <div className="mt-3 flex min-w-0 items-center gap-3">
+          <div className="drawer-panel absolute inset-y-0 left-0 flex h-full w-[min(85vw,320px)] flex-col overflow-y-auto border-r border-white/10 bg-[#0a0a0a] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] shadow-[14px_0_36px_rgba(0,0,0,0.45)]">
+            <div className="flex min-w-0 items-center gap-3">
               <span
                 aria-hidden="true"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[13px] font-medium uppercase text-[#ededed]"
@@ -185,9 +193,9 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-[13px] text-[#ededed]">{user.email}</p>
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
+                <span className="mt-1 inline-block rounded-full border border-white/10 px-1.5 py-px text-[10px] font-medium uppercase tracking-[0.14em] text-[#a1a1aa]">
                   {isAdmin ? 'Admin' : 'User'}
-                </p>
+                </span>
               </div>
               <button
                 type="button"
@@ -203,8 +211,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
               Menu
             </p>
             <nav aria-label="Semua halaman" className="mt-2 flex flex-col gap-0.5">
-              {sheetItems.map(({ target, label, icon: Icon, disabled }) => {
-                const active = target !== null && page === target
+              {drawerItems.map(({ label, icon: Icon, disabled, active, action }) => {
                 return (
                   <button
                     key={label}
@@ -212,8 +219,8 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
                     disabled={disabled}
                     title={disabled ? 'Segera hadir' : undefined}
                     aria-current={active ? 'page' : undefined}
-                    onClick={() => target && navigate(target)}
-                    className={`flex min-w-0 items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm transition-colors ${
+                    onClick={action}
+                    className={`flex min-w-0 items-center gap-3 rounded-full px-3.5 py-2.5 text-left text-sm transition-colors ${
                       active
                         ? 'bg-white/10 text-[#ededed]'
                         : disabled
@@ -233,13 +240,13 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
               })}
             </nav>
 
-            <div className="my-3 border-t border-white/10" />
+            <div className="mt-auto border-t border-white/10 pt-3" />
 
             <button
               type="button"
               onClick={handleLogout}
               disabled={loggingOut}
-              className="flex w-full min-w-0 items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full min-w-0 items-center gap-3 rounded-full px-3.5 py-2.5 text-left text-sm text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loggingOut ? (
                 <LoaderCircle size={18} strokeWidth={1.75} className="shrink-0 animate-spin" />
