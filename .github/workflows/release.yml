@@ -45,7 +45,7 @@ jobs:
           mkdir -p backend/internal/webui/dist
           cp -R web/dist/. backend/internal/webui/dist/
 
-      - name: Build binary linux amd64 + arm64
+      - name: Build binary linux amd64 + arm64 + armv7
         working-directory: backend
         env:
           CGO_ENABLED: "0"
@@ -53,11 +53,12 @@ jobs:
         run: |
           GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../gorvix-linux-amd64 ./cmd/gorvix
           GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../gorvix-linux-arm64 ./cmd/gorvix
+          GOARCH=arm GOARM=7 go build -trimpath -ldflags="-s -w" -o ../gorvix-linux-armv7 ./cmd/gorvix
 
       - name: Paket egg images + checksum
         run: |
           tar -czf gorvix-images.tar.gz -C images .
-          sha256sum gorvix-linux-amd64 gorvix-linux-arm64 gorvix-images.tar.gz > sha256sums.txt
+          sha256sum gorvix-linux-amd64 gorvix-linux-arm64 gorvix-linux-armv7 gorvix-images.tar.gz > sha256sums.txt
           cat sha256sums.txt
 
       - uses: softprops/action-gh-release@v2
@@ -66,6 +67,7 @@ jobs:
           files: |
             gorvix-linux-amd64
             gorvix-linux-arm64
+            gorvix-linux-armv7
             gorvix-images.tar.gz
             sha256sums.txt
             install.sh

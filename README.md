@@ -14,10 +14,10 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.9.0-2ea44f" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.10.0-2ea44f" />
   <img alt="Backend" src="https://img.shields.io/badge/backend-Go-00ADD8?logo=go&logoColor=white" />
   <img alt="Frontend" src="https://img.shields.io/badge/frontend-React-61DAFB?logo=react&logoColor=black" />
-  <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20amd64%20%7C%20arm64-FCC624?logo=linux&logoColor=black" />
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20amd64%20%7C%20arm64%20%7C%20armv7-FCC624?logo=linux&logoColor=black" />
 </p>
 
 Gorvix is a single application server panel, with no separate daemon.
