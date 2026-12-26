@@ -45,7 +45,7 @@ func (s *Server) serveWebUI(c echo.Context) error {
 	}
 	files := webui.FS()
 	name := strings.TrimPrefix(path.Clean("/"+urlPath), "/")
-	if name != "" && name != "." {
+	if name != "" && name != "." && name != "index.html" {
 		if f, err := files.Open(name); err == nil {
 			info, statErr := f.Stat()
 			if statErr == nil && info.Mode().IsRegular() {
@@ -65,7 +65,12 @@ func (s *Server) serveWebUI(c echo.Context) error {
 		return c.NoContent(http.StatusNotFound)
 	}
 	defer index.Close()
-	return serveEmbedded(c, "index.html", index)
+	body, err := io.ReadAll(index)
+	if err != nil {
+		setNoStoreHeaders(c.Response().Header())
+		return c.NoContent(http.StatusInternalServerError)
+	}
+	return serveIndex(c, body)
 }
 
 func serveEmbedded(c echo.Context, name string, f fs.File) error {
