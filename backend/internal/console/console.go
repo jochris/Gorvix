@@ -15,9 +15,38 @@ const backlogMaxBytes = 256 << 10
 type Line struct {
 	Type    string    `json:"type"`
 	Stream  string    `json:"stream"`
+	Kind    string    `json:"kind"`
 	Text    string    `json:"text"`
 	At      time.Time `json:"at,omitzero"`
 	Backlog bool      `json:"backlog,omitempty"`
+}
+
+func Classify(stream, text string) string {
+	switch stream {
+	case "command":
+		return "command"
+	case "stderr", "error":
+		return "stderr"
+	case "system":
+		return systemKind(text)
+	}
+	if strings.HasPrefix(text, "[gorvix]") {
+		return systemKind(text)
+	}
+	return "stdout"
+}
+
+func systemKind(text string) string {
+	switch {
+	case strings.HasPrefix(text, "[gorvix] start"),
+		strings.Contains(text, "server dimulai"):
+		return "system-start"
+	case strings.HasPrefix(text, "[gorvix] exit"),
+		strings.Contains(text, "server dihentikan"):
+		return "system-exit"
+	default:
+		return "system"
+	}
 }
 
 type Status struct {
@@ -67,6 +96,9 @@ func (h *Hub) Subscribe(serverID string) (chan Line, func()) {
 func (h *Hub) Broadcast(serverID string, line Line) {
 	if line.Type == "" {
 		line.Type = "line"
+	}
+	if line.Kind == "" {
+		line.Kind = Classify(line.Stream, line.Text)
 	}
 	if line.At.IsZero() {
 		line.At = time.Now()
@@ -124,10 +156,17 @@ func ReadBacklog(workdir string) ([]Line, error) {
 		if r == "" && len(raw) == 1 {
 			continue
 		}
+		text := strings.TrimSuffix(r, "\r")
+		kind := Classify("log", text)
+		stream := "stdout"
+		if kind != "stdout" {
+			stream = "system"
+		}
 		lines = append(lines, Line{
 			Type:    "line",
-			Stream:  "log",
-			Text:    strings.TrimSuffix(r, "\r"),
+			Stream:  stream,
+			Kind:    kind,
+			Text:    text,
 			Backlog: true,
 		})
 	}

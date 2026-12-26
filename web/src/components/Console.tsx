@@ -4,9 +4,12 @@ import type { ServerStatus } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { LABEL_CLASS } from './ui'
 
+type LineKind = 'stdout' | 'stderr' | 'system' | 'system-start' | 'system-exit' | 'command'
+
 interface ConsoleLine {
   id: number
   stream: string
+  kind: LineKind
   text: string
   at?: string
   backlog?: boolean
@@ -16,20 +19,134 @@ type ConnectionState = 'menyambung' | 'terhubung' | 'terputus'
 
 const MAX_LINES = 1000
 
-function lineClass(line: ConsoleLine): string {
-  switch (line.stream) {
-    case 'stderr':
-    case 'error':
-      return 'text-red-300'
-    case 'command':
-      return 'font-medium text-white'
-    case 'system':
-      return 'text-[#71717a]'
-    case 'log':
-      return 'text-[#a1a1aa]'
-    default:
-      return 'text-[#d4d4d8]'
+function classifyLine(stream: string, text: string, kind?: string): LineKind {
+  if (
+    kind === 'stdout' ||
+    kind === 'stderr' ||
+    kind === 'system' ||
+    kind === 'system-start' ||
+    kind === 'system-exit' ||
+    kind === 'command'
+  ) {
+    return kind
   }
+  if (stream === 'command') return 'command'
+  if (stream === 'stderr' || stream === 'error') return 'stderr'
+  if (stream === 'system' || text.startsWith('[gorvix]')) {
+    if (text.startsWith('[gorvix] start') || text.includes('server dimulai')) return 'system-start'
+    if (text.startsWith('[gorvix] exit') || text.includes('server dihentikan')) return 'system-exit'
+    return 'system'
+  }
+  return 'stdout'
+}
+
+function lineClass(line: ConsoleLine): string {
+  switch (line.kind) {
+    case 'stderr':
+      return 'text-red-400'
+    case 'command':
+      return 'font-medium text-emerald-400'
+    case 'system-start':
+      return 'font-semibold text-cyan-300'
+    case 'system-exit':
+      return 'font-semibold text-amber-400'
+    case 'system':
+      return 'text-sky-400'
+    default:
+      return 'text-zinc-100'
+  }
+}
+
+const ANSI_COLORS: Record<number, string> = {
+  30: '#52525b',
+  31: '#f87171',
+  32: '#4ade80',
+  33: '#facc15',
+  34: '#60a5fa',
+  35: '#e879f9',
+  36: '#22d3ee',
+  37: '#e4e4e7',
+  90: '#71717a',
+  91: '#fca5a5',
+  92: '#86efac',
+  93: '#fde047',
+  94: '#93c5fd',
+  95: '#f0abfc',
+  96: '#67e8f9',
+  97: '#fafafa',
+}
+
+interface AnsiSpan {
+  text: string
+  style: React.CSSProperties
+}
+
+function ansi256Color(code: number): string {
+  if (code < 16) return ANSI_COLORS[code < 8 ? 30 + code : 90 + code - 8] ?? '#e4e4e7'
+  if (code >= 232) {
+    const value = 8 + (code - 232) * 10
+    return `rgb(${value}, ${value}, ${value})`
+  }
+  const index = code - 16
+  const channel = (value: number) => (value === 0 ? 0 : 55 + value * 40)
+  return `rgb(${channel(Math.floor(index / 36))}, ${channel(Math.floor(index / 6) % 6)}, ${channel(index % 6)})`
+}
+
+function parseAnsi(text: string): AnsiSpan[] {
+  if (!text.includes('\u001b')) return [{ text, style: {} }]
+  const spans: AnsiSpan[] = []
+  const pattern = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)|\u001b[@-Z\\-_]/g
+  let style: React.CSSProperties = {}
+  let last = 0
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > last) spans.push({ text: text.slice(last, match.index), style: { ...style } })
+    last = match.index + match[0].length
+    if (!match[0].endsWith('m')) continue
+    const codes = match[0]
+      .slice(2, -1)
+      .split(';')
+      .map((part) => (part === '' ? 0 : Number(part)))
+    for (let i = 0; i < codes.length; i++) {
+      const code = codes[i]
+      if (code === 0) style = {}
+      else if (code === 1) style = { ...style, fontWeight: 700 }
+      else if (code === 2) style = { ...style, opacity: 0.65 }
+      else if (code === 22) style = { ...style, fontWeight: undefined, opacity: undefined }
+      else if (code === 39) style = { ...style, color: undefined }
+      else if (code === 49) style = { ...style, backgroundColor: undefined }
+      else if (ANSI_COLORS[code]) style = { ...style, color: ANSI_COLORS[code] }
+      else if (code >= 40 && code <= 47) style = { ...style, backgroundColor: ANSI_COLORS[code - 10] }
+      else if (code >= 100 && code <= 107) style = { ...style, backgroundColor: ANSI_COLORS[code - 10] }
+      else if ((code === 38 || code === 48) && codes[i + 1] === 5 && codes[i + 2] !== undefined) {
+        const color = ansi256Color(codes[i + 2])
+        style = code === 38 ? { ...style, color } : { ...style, backgroundColor: color }
+        i += 2
+      } else if (
+        (code === 38 || code === 48) &&
+        codes[i + 1] === 2 &&
+        codes[i + 4] !== undefined
+      ) {
+        const color = `rgb(${codes[i + 2]}, ${codes[i + 3]}, ${codes[i + 4]})`
+        style = code === 38 ? { ...style, color } : { ...style, backgroundColor: color }
+        i += 4
+      }
+    }
+  }
+  if (last < text.length) spans.push({ text: text.slice(last), style: { ...style } })
+  return spans.length > 0 ? spans : [{ text: '', style: {} }]
+}
+
+function LineText({ text }: { text: string }) {
+  return (
+    <>
+      {parseAnsi(text).map((span, index) => (
+        <span key={index} style={span.style}>
+          {span.text}
+        </span>
+      ))}
+    </>
+  )
 }
 
 function formatTime(at: string | undefined, locale: string): string | null {
@@ -90,6 +207,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
         let msg: {
           type?: string
           stream?: string
+          kind?: string
           text?: string
           at?: string
           backlog?: boolean
@@ -101,14 +219,16 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
           return
         }
         if (msg.type === 'line' && typeof msg.text === 'string') {
+          const stream = msg.stream ?? 'stdout'
           append({
-            stream: msg.stream ?? 'stdout',
+            stream,
+            kind: classifyLine(stream, msg.text, msg.kind),
             text: msg.text,
             at: msg.at,
             backlog: msg.backlog,
           })
         } else if (msg.type === 'error' && typeof msg.message === 'string') {
-          append({ stream: 'error', text: msg.message })
+          append({ stream: 'error', kind: 'stderr', text: msg.message })
         }
       }
       socket.onclose = () => {
@@ -209,7 +329,26 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
         </div>
       </div>
 
-      <div className="relative mt-4">
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#a1a1aa]">
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-zinc-100" />
+          Output
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-400" />
+          Error
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sky-400" />
+          {t('Sistem')}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400" />
+          Command
+        </span>
+      </div>
+
+      <div className="relative mt-3">
         <div
           ref={scrollRef}
           onScroll={onScroll}
@@ -225,10 +364,17 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
             lines.map((line) => {
               const time = formatTime(line.at, locale)
               return (
-                <div key={line.id} className="flex min-w-0 gap-2 sm:gap-3">
+                <div
+                  key={line.id}
+                  data-kind={line.kind}
+                  className={`flex min-w-0 gap-2 rounded px-1 -mx-1 sm:gap-3 ${
+                    line.kind === 'stderr' ? 'bg-red-500/[0.06]' : ''
+                  }`}
+                >
                   {time && <span className="hidden shrink-0 text-[#52525b] min-[420px]:block">{time}</span>}
                   <span className={`min-w-0 flex-1 whitespace-pre-wrap break-all ${lineClass(line)}`}>
-                    {line.stream === 'command' ? `> ${line.text}` : line.text}
+                    {line.kind === 'command' ? '> ' : ''}
+                    <LineText text={line.text} />
                   </span>
                 </div>
               )

@@ -401,6 +401,7 @@ const EN: Record<string, string> = {
   "Server terdaftar": "Registered servers",
   "Siap dipakai buat server": "Ready to use for servers",
   "Simpan": "Save",
+  "Sistem": "System",
   "Simpan email": "Save email",
   "Simpan jadwal": "Save schedule",
   "Simpan password": "Save password",

@@ -61,7 +61,8 @@ func (s *Server) serverConsole(c echo.Context) error {
 				func(stream, text string) {
 					select {
 					case dockerLines <- console.Line{
-						Type: "line", Stream: stream, Text: text, At: time.Now(),
+						Type: "line", Stream: stream, Kind: console.Classify(stream, text),
+						Text: text, At: time.Now(),
 					}:
 					case <-ctx.Done():
 					}
