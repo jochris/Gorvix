@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import type { GorvixServer } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { LABEL_CLASS, formatUptime } from './ui'
@@ -86,9 +87,40 @@ interface ServerUsagePanelProps {
   history: UsagePoint[]
 }
 
+function useLiveUptime(server: GorvixServer): number | null {
+  const running = server.status === 'running'
+  const base = running && server.usage ? server.usage.uptime_seconds : null
+  const anchor = useRef<{ value: number; at: number } | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (base === null) {
+      anchor.current = null
+      return
+    }
+    const at = Date.now()
+    const current = anchor.current
+    const projected = current ? current.value + (at - current.at) / 1000 : null
+    if (projected === null || Math.abs(projected - base) >= 1) {
+      anchor.current = { value: base, at }
+    }
+    setNow(at)
+  }, [base, server.pid])
+
+  useEffect(() => {
+    if (base === null) return
+    const timer = setInterval(() => setNow(Date.now()), 250)
+    return () => clearInterval(timer)
+  }, [base === null])
+
+  if (base === null || !anchor.current) return base
+  return Math.floor(anchor.current.value + (now - anchor.current.at) / 1000)
+}
+
 export default function ServerUsagePanel({ server, history }: ServerUsagePanelProps) {
   const { t } = useI18n()
   const running = server.status === 'running'
+  const liveUptime = useLiveUptime(server)
   const cpu = running && server.usage ? server.usage.cpu_percent : 0
   const memory = running && server.usage ? server.usage.memory_mb : 0
   const cpuValues = history.length > 0 ? history.map((point) => point.cpu) : [0]
@@ -101,7 +133,7 @@ export default function ServerUsagePanel({ server, history }: ServerUsagePanelPr
     [t('Port'), `:${server.port}`],
     [t('RAM'), `${memory.toFixed(0)}/${server.memory_limit_mb} MB`],
     [t('CPU'), `${cpu.toFixed(0)}%/${server.cpu_limit_percent}%`],
-    [t('Uptime'), running && server.usage ? formatUptime(server.usage.uptime_seconds, t) : '-'],
+    [t('Uptime'), liveUptime !== null ? formatUptime(liveUptime, t) : '-'],
     [t('Runtime'), server.runtime_mode === 'docker' ? t('Docker') : t('Proses')],
   ]
 

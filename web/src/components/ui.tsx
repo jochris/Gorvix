@@ -75,8 +75,16 @@ export function formatRelativeTime(
 }
 
 export function formatUptime(seconds: number, t: TranslateFn = identityT): string {
-  if (seconds < 60) return t('{detik} dtk', { detik: seconds })
-  if (seconds < 3600) return t('{menit} mnt', { menit: Math.floor(seconds / 60) })
-  if (seconds < 86400) return t('{jam} jam', { jam: Math.floor(seconds / 3600) })
-  return t('{hari} hari', { hari: Math.floor(seconds / 86400) })
+  const total = Math.max(0, Math.floor(seconds))
+  const days = Math.floor(total / 86400)
+  const hours = Math.floor((total % 86400) / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const secs = total % 60
+  const pad = (value: number) => String(value).padStart(2, '0')
+  const clock =
+    days > 0 || hours > 0
+      ? `${hours}:${pad(minutes)}:${pad(secs)}`
+      : `${minutes}:${pad(secs)}`
+  if (days > 0) return `${t('{hari} hari', { hari: days })} ${clock}`
+  return clock
 }
