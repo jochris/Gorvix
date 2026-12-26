@@ -155,7 +155,7 @@ func (s *Server) createBackup(srv database.Server, name string) (backupInfo, err
 	}
 
 	dir := s.backupDir(srv.ID)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return backupInfo{}, fmt.Errorf("gagal membuat folder backup: %w", err)
 	}
 	tmp, err := os.CreateTemp(dir, ".gorvix-backup-*")
@@ -203,7 +203,10 @@ func writeBackupArchive(w io.Writer, workdir string) error {
 		if rel == "." {
 			return nil
 		}
-		if rel == files.ProtectedName {
+		if rel == files.ProtectedName || rel == ".gorvix-tmp" {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
 			return nil
 		}
 		info, err := entry.Info()

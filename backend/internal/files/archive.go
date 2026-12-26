@@ -12,6 +12,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/jochris/gorvix/backend/internal/runuser"
 )
 
 const (
@@ -138,10 +140,19 @@ func (m *Manager) Extract(p, dest string) (ExtractResult, error) {
 		return ExtractResult{}, ErrNotFound
 	}
 	lower := strings.ToLower(rel)
+	var result ExtractResult
 	if strings.HasSuffix(lower, ".zip") {
-		return m.extractZip(abs, destRel, destAbs)
+		result, err = m.extractZip(abs, destRel, destAbs)
+	} else {
+		result, err = m.extractTarGz(abs, destRel, destAbs)
 	}
-	return m.extractTarGz(abs, destRel, destAbs)
+	if err != nil {
+		return result, err
+	}
+	if err := runuser.PrepareTree(destAbs); err != nil {
+		return result, err
+	}
+	return result, nil
 }
 
 func planEntries(raw []archiveEntry, destRel string) (entries []archiveEntry, skipped int, total int64, err error) {

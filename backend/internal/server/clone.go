@@ -120,7 +120,7 @@ func copyWorkdir(src, dst string) error {
 		if rel == "." {
 			return nil
 		}
-		if rel == ".gorvix.log" {
+		if rel == ".gorvix.log" || rel == ".gorvix-tmp" {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}

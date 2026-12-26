@@ -12,6 +12,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/jochris/gorvix/backend/internal/runuser"
 )
 
 var ErrDockerUnavailable = errors.New("Docker tidak tersedia di host ini")
@@ -127,8 +129,23 @@ func (m *Manager) StartProcess(spec Spec) (int, error) {
 	if err := os.MkdirAll(spec.Workdir, 0o755); err != nil {
 		return 0, fmt.Errorf("runtime: create workdir: %w", err)
 	}
+	if runuser.PanelIsRoot() {
+		if err := runuser.PrepareAncestors(spec.Workdir); err != nil {
+			return 0, fmt.Errorf("runtime: secure parent directories: %w", err)
+		}
+		if err := runuser.PrepareTree(spec.Workdir); err != nil {
+			return 0, fmt.Errorf("runtime: secure workdir: %w", err)
+		}
+		tmpDir := filepath.Join(spec.Workdir, ".gorvix-tmp")
+		if err := os.MkdirAll(tmpDir, 0o700); err != nil {
+			return 0, fmt.Errorf("runtime: create tmp dir: %w", err)
+		}
+		if err := runuser.PreparePath(tmpDir); err != nil {
+			return 0, fmt.Errorf("runtime: secure tmp dir: %w", err)
+		}
+	}
 	logFile, err := os.OpenFile(filepath.Join(spec.Workdir, ".gorvix.log"),
-		os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+		os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return 0, fmt.Errorf("runtime: open log: %w", err)
 	}
@@ -136,7 +153,11 @@ func (m *Manager) StartProcess(spec Spec) (int, error) {
 	m.emit(spec.ID, p, "system",
 		fmt.Sprintf("[gorvix] start %s: %s", time.Now().Format(time.RFC3339), spec.StartupCommand))
 
-	args := []string{"-c", spec.StartupCommand}
+	wrapper := "exec sh -c \"$0\" \"gorvix-server-" + spec.ID + "\""
+	if runuser.PanelIsRoot() {
+		wrapper = "umask 027; " + wrapper
+	}
+	args := []string{"-c", wrapper, spec.StartupCommand}
 	name := "sh"
 	if spec.CPULimitPercent > 0 && spec.CPULimitPercent < 100 {
 		if nice, err := exec.LookPath("nice"); err == nil {
@@ -148,6 +169,9 @@ func (m *Manager) StartProcess(spec Spec) (int, error) {
 	cmd.Dir = spec.Workdir
 	cmd.Env = buildEnv(spec)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if runuser.PanelIsRoot() {
+		cmd.SysProcAttr.Credential = runuser.Credential()
+	}
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -228,8 +252,35 @@ func (m *Manager) SendCommand(id, text string) error {
 }
 
 func buildEnv(spec Spec) []string {
-	env := os.Environ()
+	if !runuser.PanelIsRoot() {
+		env := os.Environ()
+		for k, v := range spec.Env {
+			env = append(env, k+"="+v)
+		}
+		if spec.Port > 0 {
+			env = append(env,
+				fmt.Sprintf("PORT=%d", spec.Port),
+				fmt.Sprintf("SERVER_PORT=%d", spec.Port),
+			)
+		}
+		env = append(env, "GORVIX_SERVER_ID="+spec.ID, "GORVIX_SERVER_NAME="+spec.Name)
+		return env
+	}
+	path := os.Getenv("PATH")
+	if path == "" {
+		path = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+	}
+	env := []string{"PATH=" + path}
+	for _, key := range []string{"LANG", "LC_ALL", "TZ"} {
+		if value := os.Getenv(key); value != "" {
+			env = append(env, key+"="+value)
+		}
+	}
 	for k, v := range spec.Env {
+		switch k {
+		case "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "PATH":
+			continue
+		}
 		env = append(env, k+"="+v)
 	}
 	if spec.Port > 0 {
@@ -238,7 +289,16 @@ func buildEnv(spec Spec) []string {
 			fmt.Sprintf("SERVER_PORT=%d", spec.Port),
 		)
 	}
-	env = append(env, "GORVIX_SERVER_ID="+spec.ID, "GORVIX_SERVER_NAME="+spec.Name)
+	identity := runuser.Nobody()
+	env = append(env,
+		"HOME="+spec.Workdir,
+		"USER="+identity.Username,
+		"LOGNAME="+identity.Username,
+		"SHELL=/bin/sh",
+		"TMPDIR="+filepath.Join(spec.Workdir, ".gorvix-tmp"),
+		"GORVIX_SERVER_ID="+spec.ID,
+		"GORVIX_SERVER_NAME="+spec.Name,
+	)
 	return env
 }
 

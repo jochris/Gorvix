@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/jochris/gorvix/backend/internal/runuser"
 )
 
 const (
@@ -66,7 +68,8 @@ func cleanRel(p string) (string, error) {
 }
 
 func isProtected(rel string) bool {
-	return rel == ProtectedName
+	return rel == ProtectedName || rel == ".gorvix-tmp" ||
+		strings.HasPrefix(rel, ".gorvix-tmp/")
 }
 
 func (m *Manager) rootAbs() (string, error) {
@@ -154,7 +157,7 @@ func (m *Manager) List(dir string) (string, []Entry, error) {
 	entries := make([]Entry, 0, len(items))
 	for _, item := range items {
 		name := item.Name()
-		if rel == "" && name == ProtectedName {
+		if rel == "" && (name == ProtectedName || name == ".gorvix-tmp") {
 			continue
 		}
 		entryPath := name
@@ -261,7 +264,10 @@ func (m *Manager) WriteText(p, content string) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmpName, abs)
+	if err := os.Rename(tmpName, abs); err != nil {
+		return err
+	}
+	return runuser.PreparePath(abs)
 }
 
 func (m *Manager) Create(p string, isDir bool) error {
@@ -283,7 +289,10 @@ func (m *Manager) Create(p string, isDir bool) error {
 		return ErrNotFound
 	}
 	if isDir {
-		return os.Mkdir(abs, 0o755)
+		if err := os.Mkdir(abs, 0o755); err != nil {
+			return err
+		}
+		return runuser.PreparePath(abs)
 	}
 	f, err := os.OpenFile(abs, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
@@ -292,7 +301,10 @@ func (m *Manager) Create(p string, isDir bool) error {
 		}
 		return err
 	}
-	return f.Close()
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return runuser.PreparePath(abs)
 }
 
 func (m *Manager) Rename(from, to string) error {
@@ -348,7 +360,7 @@ func (m *Manager) Upload(dir, name string, r io.Reader) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	if dirRel == "" && name == ProtectedName {
+	if dirRel == "" && (name == ProtectedName || name == ".gorvix-tmp") {
 		return 0, ErrProtected
 	}
 	if info, err := os.Stat(dirAbs); err != nil || !info.IsDir() {
@@ -383,6 +395,9 @@ func (m *Manager) Upload(dir, name string, r io.Reader) (int64, error) {
 		return 0, fmt.Errorf("%w: maksimal %d MB per file", ErrTooLarge, MaxUploadBytes>>20)
 	}
 	if err := os.Rename(tmpName, targetAbs); err != nil {
+		return 0, err
+	}
+	if err := runuser.PreparePath(targetAbs); err != nil {
 		return 0, err
 	}
 	return written, nil

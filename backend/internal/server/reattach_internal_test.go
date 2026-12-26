@@ -12,14 +12,20 @@ import (
 	"github.com/jochris/gorvix/backend/internal/config"
 	"github.com/jochris/gorvix/backend/internal/database"
 	"github.com/jochris/gorvix/backend/internal/runtime"
+	"github.com/jochris/gorvix/backend/internal/runuser"
 )
 
 func spawnPanelOrphan(t *testing.T, workdir, serverID string) *exec.Cmd {
 	t.Helper()
-	cmd := exec.Command("sh", "-c", "sleep 30")
+	cmd := exec.Command("sh", "-c", "sleep 30", "gorvix-server-"+serverID)
 	cmd.Dir = workdir
 	cmd.Env = append(os.Environ(), "GORVIX_SERVER_ID="+serverID)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if runuser.PanelIsRoot() {
+		_ = runuser.PrepareAncestors(workdir)
+		_ = runuser.PrepareTree(workdir)
+		cmd.SysProcAttr.Credential = runuser.Credential()
+	}
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/jochris/gorvix/backend/internal/runuser"
 )
 
 var ErrProcessMismatch = errors.New("proses lama tidak ditemukan atau tidak cocok")
@@ -60,6 +62,16 @@ func samePath(a, b string) bool {
 }
 
 func processMatches(spec Spec, pid int) bool {
+	if runuser.PanelIsRoot() {
+		uid, ok := runuser.ProcessUID(pid)
+		if !ok || uid != runuser.Nobody().UID {
+			return false
+		}
+	}
+	return processMatchesAnyUser(spec, pid)
+}
+
+func processMatchesAnyUser(spec Spec, pid int) bool {
 	if pid <= 1 || pid == os.Getpid() {
 		return false
 	}
@@ -73,26 +85,26 @@ func processMatches(spec Spec, pid int) bool {
 	if err := syscall.Kill(pid, 0); err != nil && !errors.Is(err, syscall.EPERM) {
 		return false
 	}
-	cwd, err := os.Readlink(filepath.Join("/proc", strconv.Itoa(pid), "cwd"))
-	if err != nil || !samePath(cwd, spec.Workdir) {
+	cwd, cwdErr := os.Readlink(filepath.Join("/proc", strconv.Itoa(pid), "cwd"))
+	if cwdErr == nil && !samePath(cwd, spec.Workdir) {
 		return false
 	}
-	environ, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "environ"))
-	if err == nil {
+	environ, envErr := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "environ"))
+	if envErr == nil {
 		want := "GORVIX_SERVER_ID=" + spec.ID
 		for _, entry := range strings.Split(string(environ), "\x00") {
 			if entry == want {
-				return true
+				return cwdErr == nil
 			}
 		}
 		return false
 	}
 	cmdline, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "cmdline"))
-	if err != nil || spec.StartupCommand == "" {
+	if err != nil {
 		return false
 	}
 	joined := strings.ReplaceAll(strings.Trim(string(cmdline), "\x00"), "\x00", " ")
-	return strings.Contains(joined, spec.StartupCommand)
+	return strings.Contains(joined, "gorvix-server-"+spec.ID)
 }
 
 func processStartedAt(pid int) time.Time {
@@ -147,6 +159,12 @@ func (m *Manager) Reattach(spec Spec, pid int) error {
 	m.mu.Unlock()
 	matched := false
 	for attempt := 0; attempt < 20; attempt++ {
+		if runuser.PanelIsRoot() && processMatchesAnyUser(spec, pid) {
+			if uid, ok := runuser.ProcessUID(pid); ok && uid == 0 {
+				terminateProcessGroup(pid)
+				return ErrProcessMismatch
+			}
+		}
 		if processMatches(spec, pid) {
 			matched = true
 			break
@@ -161,7 +179,7 @@ func (m *Manager) Reattach(spec Spec, pid int) error {
 	}
 	var logFile *os.File
 	if f, err := os.OpenFile(filepath.Join(spec.Workdir, ".gorvix.log"),
-		os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+		os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
 		logFile = f
 	}
 	p := &proc{
@@ -293,5 +311,23 @@ func (m *Manager) finishReattached(spec Spec, p *proc) {
 			err = errors.New("proses lama berakhir")
 		}
 		m.onExit(spec.ID, p.pid, err, intentional)
+	}
+}
+
+func terminateProcessGroup(pid int) {
+	_ = syscall.Kill(-pid, syscall.SIGTERM)
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if identity, alive := readIdentity(pid); !alive || identity.state == "Z" {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	_ = syscall.Kill(-pid, syscall.SIGKILL)
+	for i := 0; i < 50; i++ {
+		if identity, alive := readIdentity(pid); !alive || identity.state == "Z" {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }

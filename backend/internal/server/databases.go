@@ -112,10 +112,11 @@ func (s *Server) createServerDatabaseHandler(c echo.Context) error {
 		return c.JSON(http.StatusConflict,
 			map[string]string{"error": "file database dengan nama itu sudah ada"})
 	}
-	if err := os.MkdirAll(s.serverDatabaseDir(srv.ID), 0o755); err != nil {
+	if err := os.MkdirAll(s.serverDatabaseDir(srv.ID), 0o700); err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat folder database"})
 	}
 	if err := createSQLiteFile(path); err != nil {
+
 		_ = os.Remove(path)
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat file database"})
 	}

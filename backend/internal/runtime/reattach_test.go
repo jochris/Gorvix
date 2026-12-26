@@ -8,14 +8,21 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/jochris/gorvix/backend/internal/runuser"
 )
 
 func spawnOrphan(t *testing.T, workdir, serverID string) *exec.Cmd {
 	t.Helper()
-	cmd := exec.Command("sh", "-c", "sleep 30")
+	cmd := exec.Command("sh", "-c", "sleep 30", "gorvix-server-"+serverID)
 	cmd.Dir = workdir
 	cmd.Env = append(os.Environ(), "GORVIX_SERVER_ID="+serverID)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if runuser.PanelIsRoot() {
+		_ = runuser.PrepareAncestors(workdir)
+		_ = runuser.PrepareTree(workdir)
+		cmd.SysProcAttr.Credential = runuser.Credential()
+	}
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

@@ -9,6 +9,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/jochris/gorvix/backend/internal/runuser"
 )
 
 type compressSource struct {
@@ -178,6 +180,10 @@ func (m *Manager) compressSources(sources []compressSource, outBase string) (Com
 		return fail(err)
 	}
 	if err := out.Close(); err != nil {
+		os.Remove(outAbs)
+		return CompressResult{}, err
+	}
+	if err := runuser.PreparePath(outAbs); err != nil {
 		os.Remove(outAbs)
 		return CompressResult{}, err
 	}
