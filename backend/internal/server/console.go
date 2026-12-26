@@ -42,9 +42,11 @@ func (s *Server) serverConsole(c echo.Context) error {
 	live, unsubscribe := s.console.Subscribe(srv.ID)
 	defer unsubscribe()
 
+	srv = s.syncDockerStatus(srv)
 	canCommand := access.has(permConsoleCommand) &&
 		srv.Status == database.StatusRunning &&
-		(srv.RuntimeMode == "docker" || s.runtime.CanCommand(srv.ID))
+		((srv.RuntimeMode == "docker" && runtime.DockerRunning(srv.ID)) ||
+			(srv.RuntimeMode != "docker" && s.runtime.CanCommand(srv.ID)))
 	if err := wsjson.Write(ctx, conn, console.Status{
 		Type:        "status",
 		Status:      srv.Status,
@@ -179,10 +181,15 @@ func (s *Server) sendConsoleCommand(srv database.Server, text string) error {
 	if err != nil {
 		return errors.New("server tidak ditemukan")
 	}
+	current = s.syncDockerStatus(current)
 	if current.Status != database.StatusRunning {
 		return runtime.ErrNotRunning
 	}
 	if current.RuntimeMode == "docker" {
+		if !runtime.DockerRunning(current.ID) {
+			_ = s.db.SetServerState(current.ID, database.StatusStopped, 0)
+			return runtime.ErrNotRunning
+		}
 		return runtime.DockerSendCommand(current.ID, text)
 	}
 	return s.runtime.SendCommand(current.ID, text)

@@ -24,7 +24,20 @@ type serverView struct {
 	Permissions []string       `json:"permissions"`
 }
 
+func (s *Server) syncDockerStatus(srv database.Server) database.Server {
+	if srv.RuntimeMode != "docker" || srv.Status != database.StatusRunning {
+		return srv
+	}
+	if runtime.DockerAvailable() && !runtime.DockerRunning(srv.ID) {
+		_ = s.db.SetServerState(srv.ID, database.StatusStopped, 0)
+		srv.Status = database.StatusStopped
+		srv.PID = 0
+	}
+	return srv
+}
+
 func (s *Server) viewFor(user database.User, srv database.Server) serverView {
+	srv = s.syncDockerStatus(srv)
 	v := serverView{Server: srv, Permissions: []string{}}
 	if access, ok, err := s.accessFor(user, srv); err == nil && ok {
 		v.AccessRole = access.Role
@@ -389,7 +402,12 @@ func (s *Server) serverAction(action string) echo.HandlerFunc {
 
 		switch action {
 		case "start":
-			if srv.Status == database.StatusRunning || s.runtime.Running(srv.ID) {
+			srv = s.syncDockerStatus(srv)
+			if srv.RuntimeMode == "docker" && runtime.DockerRunning(srv.ID) {
+				_ = s.db.SetServerState(srv.ID, database.StatusRunning, 0)
+				return c.JSON(http.StatusConflict, map[string]string{"error": "server sudah berjalan"})
+			}
+			if srv.RuntimeMode != "docker" && (srv.Status == database.StatusRunning || s.runtime.Running(srv.ID)) {
 				if pid, ok := s.runtime.PID(srv.ID); ok {
 					_ = s.db.SetServerState(srv.ID, database.StatusRunning, pid)
 				}

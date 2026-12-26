@@ -20,6 +20,9 @@ var (
 )
 
 func DockerAvailable() bool {
+	if dockerAvailable {
+		return true
+	}
 	dockerOnce.Do(func() {
 		path, err := exec.LookPath("docker")
 		if err != nil {
@@ -34,7 +37,7 @@ func DockerAvailable() bool {
 
 func containerName(id string) string { return "gorvix-" + id }
 
-func dockerCmd(args ...string) (string, error) {
+var dockerCmd = func(args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "docker", args...).CombinedOutput()
@@ -44,13 +47,29 @@ func dockerCmd(args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+func isNoSuchContainer(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "No such container")
+}
+
+func DockerExists(id string) bool {
+	if !DockerAvailable() {
+		return false
+	}
+	_, err := dockerCmd("inspect", "-f", "{{.Id}}", containerName(id))
+	return err == nil
+}
+
 func StartDocker(spec Spec) error {
 	if !DockerAvailable() {
 		return ErrDockerUnavailable
 	}
+	if strings.TrimSpace(spec.Image) == "" {
+		return fmt.Errorf("image egg tidak ditemukan, server docker tidak bisa dimulai")
+	}
 	if err := os.MkdirAll(spec.Workdir, 0o755); err != nil {
 		return err
 	}
+	closeDockerAttach(spec.ID)
 	_, _ = dockerCmd("rm", "-f", containerName(spec.ID))
 	args := []string{"run", "-d", "-i", "--name", containerName(spec.ID),
 		"-v", spec.Workdir + ":/home/container", "-w", "/home/container"}
@@ -68,8 +87,32 @@ func StartDocker(spec Spec) error {
 		args = append(args, "-e", k+"="+v)
 	}
 	args = append(args, spec.Image, "sh", "-c", spec.StartupCommand)
-	_, err := dockerCmd(args...)
-	return err
+	if _, err := dockerCmd(args...); err != nil {
+		return err
+	}
+	time.Sleep(400 * time.Millisecond)
+	for i := 0; i < 10; i++ {
+		out, err := dockerCmd("inspect", "-f", "{{.State.Running}} {{.State.ExitCode}}", containerName(spec.ID))
+		if err != nil {
+			if isNoSuchContainer(err) {
+				return fmt.Errorf("container hilang setelah dibuat, coba start lagi")
+			}
+			return err
+		}
+		fields := strings.Fields(out)
+		if len(fields) == 2 && fields[0] == "true" {
+			return nil
+		}
+		if len(fields) == 2 && fields[0] == "false" {
+			logs, _ := dockerCmd("logs", "--tail", "20", containerName(spec.ID))
+			if logs != "" {
+				return fmt.Errorf("container langsung berhenti (exit %s): %s", fields[1], logs)
+			}
+			return fmt.Errorf("container langsung berhenti (exit %s)", fields[1])
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	return fmt.Errorf("container tidak kunjung berjalan, coba start lagi")
 }
 
 func StopDocker(id string) error {
@@ -79,6 +122,9 @@ func StopDocker(id string) error {
 	}
 	_, _ = dockerCmd("stop", "-t", "5", containerName(id))
 	_, err := dockerCmd("rm", "-f", containerName(id))
+	if isNoSuchContainer(err) {
+		return nil
+	}
 	return err
 }
 
@@ -131,8 +177,42 @@ func StreamDockerLogs(ctx context.Context, id string, tail int, fn func(stream, 
 	if !DockerAvailable() {
 		return ErrDockerUnavailable
 	}
-	cmd := exec.CommandContext(ctx, "docker", "logs", "-f",
-		"--tail", strconv.Itoa(tail), containerName(id))
+	since := ""
+	for {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if !DockerExists(id) {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(time.Second):
+			}
+			continue
+		}
+		started := time.Now()
+		err := streamDockerLogsOnce(ctx, id, tail, since, fn)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		since = strconv.FormatInt(started.Unix(), 10)
+		tail = 0
+		_ = err
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+func streamDockerLogsOnce(ctx context.Context, id string, tail int, since string, fn func(stream, text string)) error {
+	args := []string{"logs", "-f", "--tail", strconv.Itoa(tail)}
+	if since != "" {
+		args = append(args, "--since", since)
+	}
+	args = append(args, containerName(id))
+	cmd := exec.CommandContext(ctx, "docker", args...)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return err
@@ -155,8 +235,9 @@ func StreamDockerLogs(ctx context.Context, id string, tail int, fn func(stream, 
 			reader := bufio.NewReaderSize(r, 32<<10)
 			for {
 				line, err := reader.ReadString('\n')
-				if line != "" {
-					fn(stream, strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r"))
+				text := strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
+				if text != "" && !strings.Contains(text, "Error response from daemon: No such container") {
+					fn(stream, text)
 				}
 				if err != nil {
 					return
