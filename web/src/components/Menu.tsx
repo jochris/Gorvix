@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom'
 
 const VIEWPORT_MARGIN = 8
-const MENU_GAP = 4
+const MENU_GAP = 8
 
 export function Menu({
   open,
@@ -83,7 +83,7 @@ export function Menu({
       ref={menuRef}
       role="menu"
       onClick={(e) => e.stopPropagation()}
-      className="fixed z-[60] overflow-y-auto rounded-xl bg-[#161616] py-1 shadow-2xl shadow-black/60"
+      className="fixed z-[60] overflow-y-auto rounded-2xl border border-white/10 bg-[#262626] py-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.75)] ring-1 ring-black/40"
       style={{
         left: position?.left ?? 0,
         top: position?.top ?? 0,

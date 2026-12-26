@@ -63,7 +63,7 @@ export function Select({
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => setOpen((prev) => !prev)}
-        className={`${INPUT_CLASS} flex items-center justify-between gap-2 text-left ${className ?? 'mt-2'}`}
+        className={`${INPUT_CLASS} flex items-center justify-between gap-2 text-left ${open ? 'border-white/30 bg-white/[0.07]' : ''} ${className ?? 'mt-2'}`}
       >
         <span className="min-w-0 flex-1 truncate">{selected?.label ?? value}</span>
         <ChevronDown
@@ -78,7 +78,7 @@ export function Select({
         onClose={() => setOpen(false)}
         width={buttonRef.current?.offsetWidth ?? 240}
       >
-        <div role="listbox" aria-label={ariaLabel}>
+        <div role="listbox" aria-label={ariaLabel} className="space-y-0.5 px-1.5">
           {options.map((option) => (
             <button
               key={option.value}
@@ -91,12 +91,12 @@ export function Select({
                 setOpen(false)
                 buttonRef.current?.focus()
               }}
-              className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-sm transition-colors ${
+              className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm leading-snug transition-colors ${
                 option.disabled
-                  ? 'cursor-not-allowed text-[#52525b]'
+                  ? 'cursor-not-allowed text-[#71717a]'
                   : option.value === value
-                    ? 'bg-white/[0.08] text-white'
-                    : 'text-[#d4d4d8] hover:bg-white/[0.05]'
+                    ? 'bg-white/[0.16] font-medium text-white'
+                    : 'text-[#e4e4e7] hover:bg-white/[0.09] active:bg-white/[0.13]'
               }`}
             >
               <span className="min-w-0 flex-1">{option.label}</span>
