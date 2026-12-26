@@ -1,6 +1,5 @@
 import {
   Archive,
-  Check,
   Download,
   History,
   LoaderCircle,
@@ -20,7 +19,8 @@ import {
   type ServerStatus,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { INPUT_CLASS, LABEL_CLASS, formatBytes, formatDateTime } from './ui'
+import { INPUT_CLASS, LABEL_CLASS, formatBytes, formatDateTime, ListSkeleton } from './ui'
+import { toastError, toastSuccess } from './Toast'
 
 const TOOL_BUTTON =
   'flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40'
@@ -34,8 +34,6 @@ export default function Backups({ serverId, status }: BackupsProps) {
   const { t, locale } = useI18n()
   const [backups, setBackups] = useState<Backup[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [creating, setCreating] = useState(false)
   const [busyKey, setBusyKey] = useState<string | null>(null)
@@ -45,7 +43,7 @@ export default function Backups({ serverId, status }: BackupsProps) {
     try {
       setBackups(await fetchBackups(serverId))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal memuat backup.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal memuat backup.'))
     } finally {
       setLoading(false)
     }
@@ -58,16 +56,14 @@ export default function Backups({ serverId, status }: BackupsProps) {
   async function handleCreate(event: FormEvent) {
     event.preventDefault()
     if (creating) return
-    setError(null)
-    setSuccess(null)
     setCreating(true)
     try {
       const backup = await createBackup(serverId, name.trim() || undefined)
       setName('')
-      setSuccess(t('Backup "{nama}" berhasil dibuat.', { nama: backup.name }))
+      toastSuccess(t('Backup "{nama}" berhasil dibuat.', { nama: backup.name }))
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal membuat backup.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal membuat backup.'))
     } finally {
       setCreating(false)
     }
@@ -75,13 +71,11 @@ export default function Backups({ serverId, status }: BackupsProps) {
 
   async function run(key: string, action: () => Promise<void>, fallback: string) {
     if (busyKey) return
-    setError(null)
-    setSuccess(null)
     setBusyKey(key)
     try {
       await action()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : fallback)
+      toastError(err instanceof ApiError ? err.message : fallback)
     } finally {
       setBusyKey(null)
     }
@@ -107,7 +101,7 @@ export default function Backups({ serverId, status }: BackupsProps) {
       `restore:${backup.name}`,
       async () => {
         await restoreBackup(serverId, backup.name)
-        setSuccess(
+        toastSuccess(
           t('Backup "{nama}" berhasil di-restore. Server bisa di-start lagi.', {
             nama: backup.name,
           }),
@@ -132,7 +126,7 @@ export default function Backups({ serverId, status }: BackupsProps) {
       `delete:${backup.name}`,
       async () => {
         await deleteBackup(serverId, backup.name)
-        setSuccess(t('Backup "{nama}" dihapus.', { nama: backup.name }))
+        toastSuccess(t('Backup "{nama}" dihapus.', { nama: backup.name }))
         await load()
       },
       t('Gagal menghapus backup.'),
@@ -190,22 +184,11 @@ export default function Backups({ serverId, status }: BackupsProps) {
         </button>
       </form>
 
-      {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
-          {error}
-        </p>
-      )}
-      {success && (
-        <p className="mt-4 flex items-start gap-2 text-sm text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-emerald-400" />
-          <span className="min-w-0 break-words">{success}</span>
-        </p>
-      )}
+      
+      
 
       {loading && backups.length === 0 ? (
-        <div className="mt-8 flex justify-center pb-4">
-          <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
-        </div>
+        <ListSkeleton rows={3} />
       ) : backups.length === 0 ? (
         <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
           <Archive size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />

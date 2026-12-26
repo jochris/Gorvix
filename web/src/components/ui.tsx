@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { ServerStatus } from '../lib/api'
 
 export type TranslateFn = (
@@ -87,4 +89,48 @@ export function formatUptime(seconds: number, t: TranslateFn = identityT): strin
       : `${minutes}:${pad(secs)}`
   if (days > 0) return `${t('{hari} hari', { hari: days })} ${clock}`
   return clock
+}
+
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div aria-hidden="true" className={`animate-pulse rounded-lg bg-white/[0.07] ${className}`} />
+}
+
+export function ListSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <section aria-hidden="true" className="mt-6 overflow-hidden rounded-2xl bg-white/[0.04]">
+      <ul className="divide-y divide-white/[0.04]">
+        {Array.from({ length: rows }).map((_, index) => (
+          <li key={index} className="flex items-center gap-3 px-4 py-3.5">
+            <Skeleton className="h-2 w-2 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <Skeleton className="h-4 w-32 max-w-[60%]" />
+              <Skeleton className="mt-2 h-3 w-44 max-w-[80%]" />
+            </div>
+            <Skeleton className="h-8 w-20 shrink-0 rounded-full" />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+export function EmptyState({
+  icon: Icon,
+  title,
+  hint,
+  children,
+}: {
+  icon: LucideIcon
+  title: string
+  hint: string
+  children?: ReactNode
+}) {
+  return (
+    <section className="mt-6 flex flex-col items-center rounded-2xl bg-white/[0.03] px-4 py-10 text-center sm:px-6 sm:py-14">
+      <Icon size={20} strokeWidth={1.75} className="text-[#a1a1aa]" />
+      <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{title}</h2>
+      <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-[#a1a1aa]">{hint}</p>
+      {children}
+    </section>
+  )
 }

@@ -16,7 +16,7 @@ export default function Stat({ label, value, hint, icon: Icon }: StatProps) {
         </p>
         <Icon size={16} strokeWidth={1.75} className="text-[#71717a]" />
       </div>
-      <p className="mt-3 font-mono text-2xl sm:text-3xl font-medium tracking-tight text-[#ededed]">{value}</p>
+      <p className="mt-3 font-mono text-xl sm:text-3xl font-medium tracking-tight text-[#ededed]">{value}</p>
       <p className="mt-1.5 text-[13px] text-[#a1a1aa]">{hint}</p>
     </div>
   )

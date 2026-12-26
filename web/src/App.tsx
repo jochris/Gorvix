@@ -10,6 +10,7 @@ import Servers from './pages/Servers'
 import Settings from './pages/Settings'
 import Users from './pages/Users'
 import Login from './pages/Login'
+import Toasts from './components/Toast'
 
 type SessionState =
   | { status: 'checking' }
@@ -92,7 +93,12 @@ export default function App() {
   }
 
   if (session.status === 'guest') {
-    return <Login onSuccess={(user) => setSession({ status: 'authenticated', user })} />
+    return (
+      <>
+        <Login onSuccess={(user) => setSession({ status: 'authenticated', user })} />
+        <Toasts />
+      </>
+    )
   }
 
   function navigate(target: Page) {
@@ -102,6 +108,7 @@ export default function App() {
 
   if (openServerId) {
     return (
+      <>
       <ServerDetail
         key={`${openServerId}:${openServerTab}`}
         user={session.user}
@@ -115,30 +122,36 @@ export default function App() {
         }}
         onOpenServer={openServer}
       />
+      <Toasts />
+      </>
     )
   }
 
   if (page === 'servers') {
     return (
+      <>
       <Servers
         user={session.user}
         onNavigate={navigate}
         onLogout={handleLogout}
         onOpenServer={openServer}
       />
+      <Toasts />
+      </>
     )
   }
 
   if (page === 'users' && session.user.role === 'admin') {
-    return <Users user={session.user} onNavigate={navigate} onLogout={handleLogout} />
+    return (<><Users user={session.user} onNavigate={navigate} onLogout={handleLogout} /><Toasts /></>)
   }
 
   if (page === 'eggs') {
-    return <Eggs user={session.user} onNavigate={navigate} onLogout={handleLogout} />
+    return (<><Eggs user={session.user} onNavigate={navigate} onLogout={handleLogout} /><Toasts /></>)
   }
 
   if (page === 'settings') {
     return (
+      <>
       <Settings
         initialSection={settingsSection}
         user={session.user}
@@ -146,15 +159,20 @@ export default function App() {
         onLogout={handleLogout}
         onUserChange={(user) => setSession({ status: 'authenticated', user })}
       />
+      <Toasts />
+      </>
     )
   }
 
   return (
+    <>
     <Dashboard
       user={session.user}
       onNavigate={navigate}
       onLogout={handleLogout}
       onOpenServer={openServer}
     />
+    <Toasts />
+    </>
   )
 }

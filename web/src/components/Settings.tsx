@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ApiError, updateServer, type GorvixServer } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS } from './ui'
+import { toastError, toastSuccess } from './Toast'
 
 interface SettingsProps {
   server: GorvixServer
@@ -16,7 +17,6 @@ export default function Settings({ server, onSaved }: SettingsProps) {
   const [memory, setMemory] = useState(String(server.memory_limit_mb))
   const [cpu, setCpu] = useState(String(server.cpu_limit_percent))
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const loadedId = useRef(server.id)
 
@@ -27,7 +27,6 @@ export default function Settings({ server, onSaved }: SettingsProps) {
     setStartup(server.startup_command)
     setMemory(String(server.memory_limit_mb))
     setCpu(String(server.cpu_limit_percent))
-    setError(null)
     setSaved(false)
   }, [server])
 
@@ -36,23 +35,22 @@ export default function Settings({ server, onSaved }: SettingsProps) {
     const memoryMB = Number(memory)
     const cpuPercent = Number(cpu)
     if (!name.trim()) {
-      setError(t('Nama server wajib diisi.'))
+      toastError(t('Nama server wajib diisi.'))
       return
     }
     if (!startup.trim()) {
-      setError(t('Startup command wajib diisi.'))
+      toastError(t('Startup command wajib diisi.'))
       return
     }
     if (!Number.isInteger(memoryMB) || memoryMB <= 0) {
-      setError(t('RAM limit harus lebih dari 0.'))
+      toastError(t('RAM limit harus lebih dari 0.'))
       return
     }
     if (!Number.isInteger(cpuPercent) || cpuPercent <= 0) {
-      setError(t('CPU limit harus lebih dari 0.'))
+      toastError(t('CPU limit harus lebih dari 0.'))
       return
     }
     setSaving(true)
-    setError(null)
     setSaved(false)
     try {
       const updated = await updateServer(server.id, {
@@ -66,9 +64,10 @@ export default function Settings({ server, onSaved }: SettingsProps) {
       setMemory(String(updated.memory_limit_mb))
       setCpu(String(updated.cpu_limit_percent))
       setSaved(true)
+      toastSuccess(t('Pengaturan server berhasil disimpan.'))
       onSaved(updated)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal menyimpan pengaturan server.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal menyimpan pengaturan server.'))
     } finally {
       setSaving(false)
     }
@@ -125,11 +124,7 @@ export default function Settings({ server, onSaved }: SettingsProps) {
         </label>
       </div>
 
-      {error && (
-        <p className="mt-3 rounded-xl bg-[#f51313]/10 px-3 py-2.5 text-[13px] text-[#ededed]">
-          {error}
-        </p>
-      )}
+      
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button

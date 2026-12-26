@@ -1,6 +1,5 @@
 import {
   CalendarClock,
-  Check,
   LoaderCircle,
   Pencil,
   Plus,
@@ -20,7 +19,8 @@ import {
   type ScheduleInput,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { INPUT_CLASS, LABEL_CLASS, formatDateTime } from './ui'
+import { INPUT_CLASS, LABEL_CLASS, formatDateTime, ListSkeleton } from './ui'
+import { toastError, toastSuccess } from './Toast'
 
 type Translate = (source: string, vars?: Record<string, string | number>) => string
 
@@ -189,8 +189,6 @@ export default function Schedules({ serverId }: { serverId: string }) {
   const PRESET_OPTIONS = presetOptions(t)
   const [schedules, setSchedules] = useState<Schedule[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Schedule | null>(null)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
@@ -203,7 +201,7 @@ export default function Schedules({ serverId }: { serverId: string }) {
     try {
       setSchedules(await fetchSchedules(serverId))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal memuat jadwal.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal memuat jadwal.'))
     } finally {
       setLoading(false)
     }
@@ -282,15 +280,13 @@ export default function Schedules({ serverId }: { serverId: string }) {
     }
 
     setSaving(true)
-    setError(null)
-    setSuccess(null)
     try {
       if (editing) {
         await updateSchedule(serverId, editing.id, input)
-        setSuccess(t('Jadwal "{nama}" diperbarui.', { nama: name }))
+        toastSuccess(t('Jadwal "{nama}" diperbarui.', { nama: name }))
       } else {
         await createSchedule(serverId, input)
-        setSuccess(t('Jadwal "{nama}" dibuat.', { nama: name }))
+        toastSuccess(t('Jadwal "{nama}" dibuat.', { nama: name }))
       }
       closeForm()
       await load()
@@ -303,8 +299,6 @@ export default function Schedules({ serverId }: { serverId: string }) {
 
   async function toggleEnabled(schedule: Schedule) {
     if (busyId) return
-    setError(null)
-    setSuccess(null)
     setBusyId(`toggle:${schedule.id}`)
     try {
       const updated = await updateSchedule(serverId, schedule.id, {
@@ -321,8 +315,13 @@ export default function Schedules({ serverId }: { serverId: string }) {
             : item,
         ),
       )
+      toastSuccess(
+        schedule.enabled
+          ? t('Jadwal "{nama}" dimatikan.', { nama: schedule.name })
+          : t('Jadwal "{nama}" diaktifkan.', { nama: schedule.name }),
+      )
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal mengubah jadwal.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal mengubah jadwal.'))
     } finally {
       setBusyId(null)
     }
@@ -337,16 +336,14 @@ export default function Schedules({ serverId }: { serverId: string }) {
       return
     }
     if (busyId) return
-    setError(null)
-    setSuccess(null)
     setBusyId(`delete:${schedule.id}`)
     try {
       await deleteSchedule(serverId, schedule.id)
       if (editing?.id === schedule.id) closeForm()
-      setSuccess(t('Jadwal "{nama}" dihapus.', { nama: schedule.name }))
+      toastSuccess(t('Jadwal "{nama}" dihapus.', { nama: schedule.name }))
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal menghapus jadwal.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal menghapus jadwal.'))
     } finally {
       setBusyId(null)
     }
@@ -385,17 +382,8 @@ export default function Schedules({ serverId }: { serverId: string }) {
         </div>
       </div>
 
-      {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
-          {error}
-        </p>
-      )}
-      {success && (
-        <p className="mt-4 flex items-start gap-2 text-sm text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-emerald-400" />
-          <span className="min-w-0 break-words">{success}</span>
-        </p>
-      )}
+      
+      
 
       {formOpen && (
         <form
@@ -553,9 +541,7 @@ export default function Schedules({ serverId }: { serverId: string }) {
       )}
 
       {loading && schedules.length === 0 ? (
-        <div className="mt-8 flex justify-center pb-4">
-          <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
-        </div>
+        <ListSkeleton rows={3} />
       ) : schedules.length === 0 ? (
         <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
           <CalendarClock size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />

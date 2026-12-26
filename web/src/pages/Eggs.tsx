@@ -1,8 +1,8 @@
-import { Check, Download, Egg as EggIcon, LoaderCircle, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { Download, Egg as EggIcon, LoaderCircle, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
-import { INPUT_CLASS, LABEL_CLASS } from '../components/ui'
+import { INPUT_CLASS, EmptyState, LABEL_CLASS, ListSkeleton } from '../components/ui'
 import {
   ApiError,
   deleteEgg,
@@ -14,6 +14,7 @@ import {
 } from '../lib/api'
 import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
+import { toastError, toastSuccess } from '../components/Toast'
 
 interface EggsProps {
   user: User
@@ -40,8 +41,6 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
   const { t, lang } = useI18n()
   const isAdmin = user.role === 'admin'
   const [eggs, setEggs] = useState<Egg[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
   const [rawJson, setRawJson] = useState('')
   const [fileName, setFileName] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
@@ -52,7 +51,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
     try {
       setEggs(await fetchEggs())
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal memuat egg.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal memuat egg.'))
       setEggs([])
     }
   }, [t])
@@ -63,12 +62,11 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
 
   async function onPickFile(file: File | undefined) {
     if (!file) return
-    setError(null)
     try {
       setRawJson(await file.text())
       setFileName(file.name)
     } catch {
-      setError(
+      toastError(
         t('File tidak bisa dibaca. Coba pilih file .json lain, atau paste isinya langsung.'),
       )
     } finally {
@@ -84,26 +82,24 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
     try {
       JSON.parse(trimmed)
     } catch {
-      setError(
+      toastError(
         t('JSON-nya tidak valid. Cek lagi kurung dan koma di isinya, lalu coba import lagi.'),
       )
       return
     }
-    setError(null)
-    setSuccess(null)
     setImporting(true)
     try {
       const egg = await importEgg(trimmed)
       setRawJson('')
       setFileName(null)
-      setSuccess(
+      toastSuccess(
         egg
           ? t('Egg "{nama}" berhasil di-import.', { nama: egg.name })
           : t('Egg berhasil di-import.'),
       )
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Import egg gagal. Coba lagi.'))
+      toastError(err instanceof ApiError ? err.message : t('Import egg gagal. Coba lagi.'))
     } finally {
       setImporting(false)
     }
@@ -111,13 +107,11 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
 
   async function run(key: string, action: () => Promise<void>, fallback: string) {
     if (busyKey) return
-    setError(null)
-    setSuccess(null)
     setBusyKey(key)
     try {
       await action()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : fallback)
+      toastError(err instanceof ApiError ? err.message : fallback)
     } finally {
       setBusyKey(null)
     }
@@ -139,7 +133,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
       `delete:${egg.name}`,
       async () => {
         await deleteEgg(egg.name)
-        setSuccess(t('Egg "{nama}" dihapus.', { nama: egg.name }))
+        toastSuccess(t('Egg "{nama}" dihapus.', { nama: egg.name }))
         await load()
       },
       t('Gagal menghapus egg.'),
@@ -148,15 +142,16 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
 
   return (
     <Layout user={user} page="eggs" title={t('Eggs')} onNavigate={onNavigate} onLogout={onLogout}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className={LABEL_CLASS}>{t('Template server')}</p>
-          <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">{t('Eggs')}</h1>
-          <p className="mt-1.5 max-w-xl text-sm text-[#a1a1aa]">
-            {t('Egg itu template buat bikin server: image, startup command, dan env bawaannya.')}{' '}
-            {isAdmin
-              ? t('Sebagai admin kamu bisa import egg custom juga.')
-              : t('Egg custom ditambahin admin.')}
+          <h1 className="truncate text-2xl font-medium tracking-tight text-[#ededed]">{t('Eggs')}</h1>
+          <p className="mt-1 truncate text-sm text-[#a1a1aa]">
+            {eggs === null
+              ? t('Memuat egg…')
+              : t('{total} egg · {custom} custom', {
+                  total: eggs.length,
+                  custom: eggs.filter(isCustom).length,
+                })}
           </p>
         </div>
         <button
@@ -170,17 +165,8 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
         </button>
       </div>
 
-      {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
-          {error}
-        </p>
-      )}
-      {success && (
-        <p className="mt-4 flex items-start gap-2 text-sm text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-emerald-400" />
-          <span className="min-w-0 break-words">{success}</span>
-        </p>
-      )}
+      
+      
 
       {isAdmin && (
         <form
@@ -259,120 +245,90 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
       )}
 
       {eggs === null ? (
-        <div className="mt-10 flex justify-center">
-          <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
-        </div>
+        <ListSkeleton rows={3} />
       ) : eggs.length === 0 ? (
-        <section className="mt-6 flex flex-col items-center rounded-2xl bg-white/[0.03] px-4 py-10 text-center sm:px-6 sm:py-16">
-          <span className="flex h-11 w-11 items-center justify-center text-[#a1a1aa]">
-            <EggIcon size={18} strokeWidth={1.75} />
-          </span>
-          <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{t('Belum ada egg')}</h2>
-          <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-[#a1a1aa]">
-            {isAdmin
-              ? t('Import egg pertama kamu pakai form di atas.')
-              : t('Egg bakal muncul di sini setelah ditambahin admin.')}
-          </p>
-        </section>
+        <EmptyState
+          icon={EggIcon}
+          title={t('Belum ada egg')}
+          hint={
+            isAdmin
+              ? t('Import egg pertama kamu pakai form di atas. Paste JSON-nya atau pilih file .json, cek isinya, lalu klik Import egg.')
+              : t('Egg bakal muncul di sini setelah ditambahin admin. Minta admin import egg yang kamu butuhin.')
+          }
+        />
       ) : (
-        <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label={t('Daftar egg')}>
-          {eggs.map((egg) => {
-            const custom = isCustom(egg)
-            const envEntries = Object.entries(egg.env ?? {})
-            const exporting = busyKey === `export:${egg.name}`
-            const deleting = busyKey === `delete:${egg.name}`
-            return (
-              <article
-                key={egg.name}
-                className="flex min-w-0 flex-col rounded-2xl bg-white/[0.04] p-4 sm:p-5"
-              >
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <h2 className="min-w-0 flex-1 truncate text-[15px] font-medium text-[#ededed]">
-                    {egg.name}
-                  </h2>
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                      custom
-                        ? 'bg-amber-400/10 text-amber-400'
-                        : 'bg-white/[0.06] text-[#a1a1aa]'
-                    }`}
-                  >
-                    {custom ? t('Custom') : t('Bawaan')}
-                  </span>
-                </div>
-                {egg.description && (
-                  <p className="mt-1.5 break-words text-sm text-[#a1a1aa]">{translateBackendText(egg.description, lang)}</p>
-                )}
-                <dl className="mt-4 min-w-0 space-y-3">
-                  <div className="min-w-0">
-                    <dt className={LABEL_CLASS}>{t('Image')}</dt>
-                    <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
-                      {egg.image || '-'}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className={LABEL_CLASS}>{t('Startup command')}</dt>
-                    <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
-                      {egg.startup_command || '-'}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className={LABEL_CLASS}>{t('Env bawaan')}</dt>
-                    <dd className="mt-1.5">
-                      {envEntries.length === 0 ? (
-                        <span className="text-[13px] text-[#71717a]">{t('Tidak ada.')}</span>
-                      ) : (
-                        <span className="flex flex-wrap gap-1.5">
+        <section className="mt-6 overflow-hidden rounded-2xl bg-white/[0.04]" aria-label={t('Daftar egg')}>
+          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] items-center gap-3 border-b border-white/[0.06] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] md:grid">
+            <span>{t('Nama')}</span>
+            <span>{t('Image dan startup')}</span>
+            <span className="text-right">{t('Aksi')}</span>
+          </div>
+          <ul className="divide-y divide-white/[0.04]">
+            {eggs.map((egg) => {
+              const custom = isCustom(egg)
+              const envEntries = Object.entries(egg.env ?? {})
+              const exporting = busyKey === `export:${egg.name}`
+              const deleting = busyKey === `delete:${egg.name}`
+              return (
+                <li key={egg.name} className="px-3 py-3 transition-colors hover:bg-white/[0.03] sm:px-4">
+                  <div className="grid min-w-0 items-start gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] md:gap-3">
+                    <div className="min-w-0">
+                      <p className="flex min-w-0 items-center gap-2">
+                        <span className="min-w-0 truncate text-[15px] font-medium text-[#ededed]">{egg.name}</span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${custom ? 'bg-amber-400/10 text-amber-400' : 'bg-white/[0.06] text-[#a1a1aa]'}`}>
+                          {custom ? t('Custom') : t('Bawaan')}
+                        </span>
+                      </p>
+                      {egg.description && (
+                        <p className="mt-1 break-words text-[13px] leading-snug text-[#a1a1aa]">
+                          {translateBackendText(egg.description, lang)}
+                        </p>
+                      )}
+                      {envEntries.length > 0 && (
+                        <span className="mt-2 flex flex-wrap gap-1.5">
                           {envEntries.map(([key, value]) => (
-                            <span
-                              key={key}
-                              className="max-w-full break-all rounded-full bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]"
-                            >
+                            <span key={key} className="max-w-full break-all rounded-full bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]">
                               {key}={value}
                             </span>
                           ))}
                         </span>
                       )}
-                    </dd>
-                  </div>
-                </dl>
-                {isAdmin && (
-                  <div className="mt-4 flex flex-wrap gap-1.5 pt-1">
-                    <button
-                      type="button"
-                      className={TOOL_BUTTON}
-                      disabled={busyKey !== null}
-                      onClick={() => handleExport(egg)}
-                      aria-label={t('Export egg {nama}', { nama: egg.name })}
-                    >
-                      {exporting ? (
-                        <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
-                      ) : (
-                        <Download size={14} strokeWidth={1.75} />
-                      )}
-                      {t('Export')}
-                    </button>
-                    {custom && (
-                      <button
-                        type="button"
-                        className="flex items-center justify-center gap-1.5 rounded-full bg-[#f51313]/10 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-[#f51313]/20 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
-                        disabled={busyKey !== null}
-                        onClick={() => handleDelete(egg)}
-                        aria-label={t('Hapus egg {nama}', { nama: egg.name })}
-                      >
-                        {deleting ? (
-                          <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
-                        ) : (
-                          <Trash2 size={14} strokeWidth={1.75} />
+                    </div>
+                    <div className="min-w-0 font-mono text-[12px] leading-relaxed text-[#71717a]">
+                      <p className="break-all">{egg.image || '-'}</p>
+                      <p className="break-all text-[#a1a1aa]">{egg.startup_command || '-'}</p>
+                    </div>
+                    {isAdmin && (
+                      <div className="flex shrink-0 flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          className={TOOL_BUTTON}
+                          disabled={busyKey !== null}
+                          onClick={() => handleExport(egg)}
+                          aria-label={t('Export egg {nama}', { nama: egg.name })}
+                        >
+                          {exporting ? <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" /> : <Download size={14} strokeWidth={1.75} />}
+                          {t('Export')}
+                        </button>
+                        {custom && (
+                          <button
+                            type="button"
+                            className="flex items-center justify-center gap-1.5 rounded-full bg-[#f51313]/10 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-[#f51313]/20 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
+                            disabled={busyKey !== null}
+                            onClick={() => handleDelete(egg)}
+                            aria-label={t('Hapus egg {nama}', { nama: egg.name })}
+                          >
+                            {deleting ? <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" /> : <Trash2 size={14} strokeWidth={1.75} />}
+                            {t('Hapus')}
+                          </button>
                         )}
-                        {t('Hapus')}
-                      </button>
+                      </div>
                     )}
                   </div>
-                )}
-              </article>
-            )
-          })}
+                </li>
+              )
+            })}
+          </ul>
         </section>
       )}
     </Layout>

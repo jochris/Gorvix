@@ -8,14 +8,13 @@ import {
   type ApiKey,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { INPUT_CLASS, LABEL_CLASS, formatDateTime } from './ui'
+import { INPUT_CLASS, LABEL_CLASS, formatDateTime, ListSkeleton } from './ui'
+import { toastError, toastSuccess } from './Toast'
 
 export default function ApiKeys() {
   const { t, locale } = useI18n()
   const [keys, setKeys] = useState<ApiKey[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [creating, setCreating] = useState(false)
   const [freshKey, setFreshKey] = useState<{ name: string; key: string } | null>(null)
@@ -27,7 +26,7 @@ export default function ApiKeys() {
     try {
       setKeys(await fetchApiKeys())
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal memuat API key.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal memuat API key.'))
     } finally {
       setLoading(false)
     }
@@ -42,11 +41,9 @@ export default function ApiKeys() {
     if (creating) return
     const trimmed = name.trim()
     if (!trimmed) {
-      setError(t('Nama API key wajib diisi.'))
+      toastError(t('Nama API key wajib diisi.'))
       return
     }
-    setError(null)
-    setSuccess(null)
     setCreating(true)
     try {
       const { apiKey, key } = await createApiKey(trimmed)
@@ -55,7 +52,7 @@ export default function ApiKeys() {
       setFreshKey({ name: apiKey?.name ?? trimmed, key })
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal membuat API key.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal membuat API key.'))
     } finally {
       setCreating(false)
     }
@@ -67,7 +64,7 @@ export default function ApiKeys() {
       await navigator.clipboard.writeText(freshKey.key)
       setCopied(true)
     } catch {
-      setError(t('Gagal menyalin otomatis. Salin key-nya manual ya.'))
+      toastError(t('Gagal menyalin otomatis. Salin key-nya manual ya.'))
     }
   }
 
@@ -83,15 +80,13 @@ export default function ApiKeys() {
       return
     }
     if (revokingId) return
-    setError(null)
-    setSuccess(null)
     setRevokingId(String(apiKey.id))
     try {
       await deleteApiKey(apiKey.id)
-      setSuccess(t('API key "{nama}" dicabut.', { nama: apiKey.name }))
+      toastSuccess(t('API key "{nama}" dicabut.', { nama: apiKey.name }))
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal mencabut API key.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal mencabut API key.'))
     } finally {
       setRevokingId(null)
     }
@@ -174,22 +169,11 @@ export default function ApiKeys() {
         </div>
       )}
 
-      {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
-          {error}
-        </p>
-      )}
-      {success && (
-        <p className="mt-4 flex items-start gap-2 text-sm text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-emerald-400" />
-          <span className="min-w-0 break-words">{success}</span>
-        </p>
-      )}
+      
+      
 
       {loading && keys.length === 0 ? (
-        <div className="mt-8 flex justify-center pb-4">
-          <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
-        </div>
+        <ListSkeleton rows={3} />
       ) : keys.length === 0 ? (
         <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
           <KeyRound size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />

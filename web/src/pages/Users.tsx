@@ -1,8 +1,8 @@
-import { Check, LoaderCircle, Pencil, Plus, Trash2, Users as UsersIcon, X } from 'lucide-react'
+import { LoaderCircle, Pencil, Plus, Trash2, Users as UsersIcon, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
-import { INPUT_CLASS, LABEL_CLASS, type TranslateFn } from '../components/ui'
+import { INPUT_CLASS, LABEL_CLASS, EmptyState, type TranslateFn, ListSkeleton } from '../components/ui'
 import {
   ApiError,
   createUser,
@@ -15,6 +15,7 @@ import {
   type UserRole,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
+import { toastError, toastSuccess } from '../components/Toast'
 
 interface UsersProps {
   user: User
@@ -49,8 +50,6 @@ export function RoleBadge({ role }: { role: UserRole }) {
 export default function Users({ user, onNavigate, onLogout }: UsersProps) {
   const { t, locale } = useI18n()
   const [users, setUsers] = useState<AdminUser[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [panel, setPanel] = useState<{ id: number; kind: PanelKind } | null>(null)
 
@@ -58,7 +57,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
     try {
       setUsers(await fetchUsers())
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal memuat daftar user.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal memuat daftar user.'))
       setUsers([])
     }
   }
@@ -68,24 +67,26 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
   }, [])
 
   function togglePanel(id: number, kind: PanelKind) {
-    setNotice(null)
     setPanel((prev) => (prev?.id === id && prev.kind === kind ? null : { id, kind }))
   }
 
   return (
     <Layout user={user} page="users" title={t('Users')} onNavigate={onNavigate} onLogout={onLogout}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className={LABEL_CLASS}>{t('Admin')}</p>
-          <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">{t('Users')}</h1>
-          <p className="mt-1.5 text-sm text-[#a1a1aa]">
-            {t('Kelola akun dan limit server, RAM, sama CPU tiap user.')}
+          <h1 className="truncate text-2xl font-medium tracking-tight text-[#ededed]">{t('Users')}</h1>
+          <p className="mt-1 truncate text-sm text-[#a1a1aa]">
+            {users === null
+              ? t('Memuat user…')
+              : t('{total} user · {admin} admin', {
+                  total: users.length,
+                  admin: users.filter((entry) => entry.role === 'admin').length,
+                })}
           </p>
         </div>
         <button
           type="button"
           onClick={() => {
-            setNotice(null)
             setShowForm((v) => !v)
           }}
           className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
@@ -95,105 +96,83 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
         </button>
       </div>
 
-      {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className="mt-4 flex items-center gap-2 rounded-xl bg-white/[0.04] px-4 py-3 text-[13px] text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
-          <span className="min-w-0">{notice}</span>
-        </p>
-      )}
+      
+      
 
       {showForm && (
         <CreateUserForm
           onCreated={async (email) => {
             setShowForm(false)
-            setNotice(t('User {email} berhasil dibuat.', { email }))
+            toastSuccess(t('User {email} berhasil dibuat.', { email }))
             await load()
           }}
         />
       )}
 
       {users === null ? (
-        <div className="mt-10 flex justify-center">
-          <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
-        </div>
+        <ListSkeleton rows={3} />
       ) : users.length === 0 ? (
-        <section className="mt-6 flex flex-col items-center rounded-2xl bg-white/[0.03] px-4 py-10 text-center sm:px-6 sm:py-16">
-          <span className="flex h-11 w-11 items-center justify-center text-[#a1a1aa]">
-            <UsersIcon size={18} strokeWidth={1.75} />
-          </span>
-          <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{t('Belum ada user')}</h2>
-          <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-[#a1a1aa]">
-            {t('Klik Buat user buat nambah akun baru.')}
-          </p>
-        </section>
-      ) : (
-        <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label={t('Daftar user')}>
-          {users.map((entry) => (
-            <article
-              key={entry.id}
-              className="min-w-0 rounded-2xl bg-white/[0.04] p-4 sm:p-5"
+        <EmptyState
+          icon={UsersIcon}
+          title={t('Belum ada user')}
+          hint={t('Klik Buat user di kanan atas, isi email dan password awal, lalu atur limit server, RAM, sama CPU-nya.')}
+        >
+          {!showForm && (
+            <button
+              type="button"
+              onClick={() => setShowForm(true)}
+              className="mt-5 flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
             >
-              <div className="flex items-center gap-2.5">
-                <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-[#ededed]">
-                  {entry.email}
-                </span>
-                <RoleBadge role={entry.role} />
-              </div>
-              {entry.id === user.id && (
-                <p className="mt-1 text-[12px] text-[#71717a]">{t('Akun kamu sendiri')}</p>
-              )}
-
-              <dl className="mt-4 flex flex-col gap-1.5 text-[13px]">
-                <UsageRow
-                  label={t('Server')}
-                  used={fmt(entry.server_count, locale)}
-                  limit={limitText(entry.max_servers, t, locale)}
-                />
-                <UsageRow
-                  label={t('RAM')}
-                  used={`${fmt(entry.allocated_memory_mb, locale)} MB`}
-                  limit={limitText(entry.max_memory_mb, t, locale, ' MB')}
-                />
-                <UsageRow
-                  label={t('CPU')}
-                  used={`${fmt(entry.allocated_cpu_percent, locale)}%`}
-                  limit={limitText(entry.max_cpu_percent, t, locale, '%')}
-                />
-              </dl>
-
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                <ActionButton
-                  active={panel?.id === entry.id && panel.kind === 'edit'}
-                  onClick={() => togglePanel(entry.id, 'edit')}
-                >
-                  <Pencil size={13} strokeWidth={1.75} />
-                  {t('Edit')}
-                </ActionButton>
-                <ActionButton
-                  active={panel?.id === entry.id && panel.kind === 'reset'}
-                  onClick={() => togglePanel(entry.id, 'reset')}
-                >
-                  {t('Reset password')}
-                </ActionButton>
-                <button
-                  type="button"
-                  disabled={entry.id === user.id}
-                  title={
-                    entry.id === user.id ? t('Tidak bisa menghapus akun sendiri') : undefined
-                  }
-                  onClick={() => togglePanel(entry.id, 'delete')}
-                  className="flex items-center gap-1 rounded-full bg-[#f51313]/10 px-3 py-1.5 text-[13px] text-[#ededed] transition-colors hover:bg-[#f51313]/20 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#f51313]/10"
-                >
-                  <Trash2 size={13} strokeWidth={1.75} />
-                  {t('Hapus')}
-                </button>
-              </div>
-
+              <Plus size={16} strokeWidth={1.75} />
+              {t('Buat user')}
+            </button>
+          )}
+        </EmptyState>
+      ) : (
+        <section className="mt-6 overflow-hidden rounded-2xl bg-white/[0.04]" aria-label={t('Daftar user')}>
+          <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] items-center gap-3 border-b border-white/[0.06] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] md:grid">
+            <span>{t('Email')}</span>
+            <span>{t('Pemakaian dan limit')}</span>
+            <span className="text-right">{t('Aksi')}</span>
+          </div>
+          <ul className="divide-y divide-white/[0.04]">
+            {users.map((entry) => (
+              <li key={entry.id} className="px-3 py-3 transition-colors hover:bg-white/[0.03] sm:px-4">
+                <div className="grid min-w-0 items-start gap-2 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] md:gap-3">
+                  <div className="min-w-0">
+                    <p className="flex min-w-0 items-center gap-2">
+                      <span className="min-w-0 truncate text-[15px] font-medium text-[#ededed]">{entry.email}</span>
+                      <RoleBadge role={entry.role} />
+                    </p>
+                    {entry.id === user.id && (
+                      <p className="mt-1 text-[12px] text-[#71717a]">{t('Akun kamu sendiri')}</p>
+                    )}
+                  </div>
+                  <dl className="flex min-w-0 flex-col gap-1 text-[13px]">
+                    <UsageRow label={t('Server')} used={fmt(entry.server_count, locale)} limit={limitText(entry.max_servers, t, locale)} />
+                    <UsageRow label={t('RAM')} used={`${fmt(entry.allocated_memory_mb, locale)} MB`} limit={limitText(entry.max_memory_mb, t, locale, ' MB')} />
+                    <UsageRow label={t('CPU')} used={`${fmt(entry.allocated_cpu_percent, locale)}%`} limit={limitText(entry.max_cpu_percent, t, locale, '%')} />
+                  </dl>
+                  <div className="flex shrink-0 flex-wrap gap-1.5">
+                    <ActionButton active={panel?.id === entry.id && panel.kind === 'edit'} onClick={() => togglePanel(entry.id, 'edit')}>
+                      <Pencil size={13} strokeWidth={1.75} />
+                      {t('Edit')}
+                    </ActionButton>
+                    <ActionButton active={panel?.id === entry.id && panel.kind === 'reset'} onClick={() => togglePanel(entry.id, 'reset')}>
+                      {t('Reset password')}
+                    </ActionButton>
+                    <button
+                      type="button"
+                      disabled={entry.id === user.id}
+                      title={entry.id === user.id ? t('Tidak bisa menghapus akun sendiri') : undefined}
+                      onClick={() => togglePanel(entry.id, 'delete')}
+                      className="flex items-center gap-1 rounded-full bg-[#f51313]/10 px-3 py-1.5 text-[13px] text-[#ededed] transition-colors hover:bg-[#f51313]/20 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#f51313]/10"
+                    >
+                      <Trash2 size={13} strokeWidth={1.75} />
+                      {t('Hapus')}
+                    </button>
+                  </div>
+                </div>
               {panel?.id === entry.id && panel.kind === 'edit' && (
                 <EditUserForm
                   entry={entry}
@@ -203,7 +182,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                       (prev ?? []).map((u) => (u.id === updated.id ? { ...u, ...updated } : u)),
                     )
                     setPanel(null)
-                    setNotice(t('Limit {email} berhasil diperbarui.', { email: updated.email }))
+                    toastSuccess(t('Limit {email} berhasil diperbarui.', { email: updated.email }))
                   }}
                 />
               )}
@@ -213,7 +192,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                   onCancel={() => setPanel(null)}
                   onDone={() => {
                     setPanel(null)
-                    setNotice(t('Password {email} berhasil direset.', { email: entry.email }))
+                    toastSuccess(t('Password {email} berhasil direset.', { email: entry.email }))
                   }}
                 />
               )}
@@ -224,12 +203,13 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                   onDone={() => {
                     setUsers((prev) => (prev ?? []).filter((u) => u.id !== entry.id))
                     setPanel(null)
-                    setNotice(t('User {email} berhasil dihapus.', { email: entry.email }))
+                    toastSuccess(t('User {email} berhasil dihapus.', { email: entry.email }))
                   }}
                 />
               )}
-            </article>
-          ))}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </Layout>
@@ -363,13 +343,11 @@ function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<v
     maxMemory: '1024',
     maxCpu: '200',
   })
-  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting) return
-    setError(null)
     setSubmitting(true)
     try {
       const created = await createUser({
@@ -379,7 +357,7 @@ function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<v
       })
       await onCreated(created.email)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal membuat user.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal membuat user.'))
     } finally {
       setSubmitting(false)
     }
@@ -421,7 +399,7 @@ function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<v
       <p className="mt-3 text-[13px] text-[#71717a]">
         {t('Limit 0 artinya tanpa batas, biasanya buat admin.')}
       </p>
-      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
+      
       <button type="submit" disabled={submitting} className={`mt-5 ${PRIMARY_BUTTON}`}>
         {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
         {t('Buat user')}
@@ -446,18 +424,16 @@ function EditUserForm({
     maxMemory: String(entry.max_memory_mb),
     maxCpu: String(entry.max_cpu_percent),
   })
-  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting) return
-    setError(null)
     setSubmitting(true)
     try {
       onSaved(await updateUser(entry.id, toLimitInput(limits)))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal memperbarui user.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal memperbarui user.'))
     } finally {
       setSubmitting(false)
     }
@@ -470,7 +446,7 @@ function EditUserForm({
         <LimitFields values={limits} onChange={(patch) => setLimits((v) => ({ ...v, ...patch }))} />
       </div>
       <p className="mt-3 text-[13px] text-[#71717a]">{t('Limit 0 artinya tanpa batas.')}</p>
-      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
+      
       <div className="mt-4 flex flex-wrap gap-1.5">
         <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
           {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
@@ -499,19 +475,17 @@ function ResetPasswordForm({
 }) {
   const { t } = useI18n()
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting) return
-    setError(null)
     setSubmitting(true)
     try {
       await resetUserPassword(entry.id, password)
       onDone()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal mereset password.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal mereset password.'))
     } finally {
       setSubmitting(false)
     }
@@ -531,7 +505,7 @@ function ResetPasswordForm({
           className={`mt-2 ${INPUT_CLASS}`}
         />
       </label>
-      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
+      
       <div className="mt-4 flex flex-wrap gap-1.5">
         <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
           {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
@@ -559,18 +533,16 @@ function DeleteUserConfirm({
   onDone: () => void
 }) {
   const { t } = useI18n()
-  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleDelete() {
     if (submitting) return
-    setError(null)
     setSubmitting(true)
     try {
       await deleteUser(entry.id)
       onDone()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal menghapus user.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal menghapus user.'))
     } finally {
       setSubmitting(false)
     }
@@ -582,7 +554,7 @@ function DeleteUserConfirm({
         {t('Yakin hapus')} <span className="break-all text-[#ededed]">{entry.email}</span>
         {t('? Tindakan ini tidak bisa dibatalkan.')}
       </p>
-      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
+      
       <div className="mt-4 flex flex-wrap gap-1.5">
         <button
           type="button"

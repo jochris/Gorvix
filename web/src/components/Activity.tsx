@@ -1,9 +1,10 @@
-import { History, LoaderCircle, RefreshCw } from 'lucide-react'
+import { History, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, fetchActivity, type ActivityEntry } from '../lib/api'
 import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
-import { LABEL_CLASS, formatDateTime, formatRelativeTime, type TranslateFn } from './ui'
+import { LABEL_CLASS, formatDateTime, formatRelativeTime, type TranslateFn, ListSkeleton } from './ui'
+import { toastError } from './Toast'
 
 const ACTION_LABELS: Record<string, string> = {
   'auth.login': 'Masuk ke akun',
@@ -131,16 +132,14 @@ export default function Activity({ isAdmin }: { isAdmin: boolean }) {
   const { t, locale, lang } = useI18n()
   const [entries, setEntries] = useState<ActivityEntry[] | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [, setTick] = useState(0)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
       setEntries(await fetchActivity(100))
-      setError(null)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal memuat aktivitas.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal memuat aktivitas.'))
       setEntries((prev) => prev ?? [])
     } finally {
       setLoading(false)
@@ -182,16 +181,10 @@ export default function Activity({ isAdmin }: { isAdmin: boolean }) {
         </button>
       </div>
 
-      {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
-          {error}
-        </p>
-      )}
+      
 
       {entries === null ? (
-        <div className="mt-8 flex justify-center pb-4">
-          <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
-        </div>
+        <ListSkeleton rows={3} />
       ) : entries.length === 0 ? (
         <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
           <History size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />

@@ -1,10 +1,10 @@
-import { Check, LoaderCircle, Plus, Server, X } from 'lucide-react'
+import { LoaderCircle, Plus, Server, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { CloneDialog } from '../components/Clone'
 import { PowerGroup, ServerMenu, type PowerAction } from '../components/Actions'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
-import { INPUT_CLASS, LABEL_CLASS, StatusDot, statusLabel } from '../components/ui'
+import { INPUT_CLASS, LABEL_CLASS, StatusDot, statusLabel, EmptyState, ListSkeleton } from '../components/ui'
 import {
   ApiError,
   createServer,
@@ -22,6 +22,7 @@ import {
 } from '../lib/api'
 import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
+import { toastError, toastSuccess } from '../components/Toast'
 
 interface ServersProps {
   user: User
@@ -37,8 +38,6 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   const [owners, setOwners] = useState<AdminUser[]>([])
   const [eggs, setEggs] = useState<Egg[]>([])
   const [runtime, setRuntime] = useState<RuntimeInfo | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [busy, setBusy] = useState<{ id: string; action: PowerAction | 'delete' } | null>(null)
   const [cloneTarget, setCloneTarget] = useState<GorvixServer | null>(null)
@@ -112,7 +111,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
         setOwners(ownerList)
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : t('Gagal memuat server.'))
+          toastError(err instanceof ApiError ? err.message : t('Gagal memuat server.'))
           setServers([])
         }
       }
@@ -136,12 +135,18 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   async function power(server: GorvixServer, action: PowerAction) {
     if (busy) return
     setBusy({ id: server.id, action })
-    setError(null)
     try {
       const updated = await serverAction(server.id, action)
       setServers((prev) => prev?.map((item) => (item.id === updated.id ? updated : item)) ?? prev)
+      toastSuccess(
+        action === 'start'
+          ? t('Server "{nama}" dinyalakan.', { nama: server.name })
+          : action === 'stop'
+            ? t('Server "{nama}" dimatikan.', { nama: server.name })
+            : t('Server "{nama}" di-restart.', { nama: server.name }),
+      )
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Aksi gagal, coba lagi.'))
+      toastError(err instanceof ApiError ? err.message : t('Aksi gagal, coba lagi.'))
       if (
         err instanceof ApiError &&
         (err.status === 409 || /sudah berjalan|already running|tidak berjalan|not running/i.test(err.message))
@@ -157,25 +162,23 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
     if (busy) return
     if (!window.confirm(t('Hapus server "{nama}"? File server ikut terhapus.', { nama: server.name }))) return
     setBusy({ id: server.id, action: 'delete' })
-    setError(null)
     try {
       await deleteServer(server.id)
       setServers((prev) => prev?.filter((item) => item.id !== server.id) ?? prev)
-      setNotice(t('Server "{nama}" dihapus.', { nama: server.name }))
+      toastSuccess(t('Server "{nama}" dihapus.', { nama: server.name }))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal menghapus server.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal menghapus server.'))
     } finally {
       setBusy(null)
     }
   }
 
   async function handleCloned(cloned: GorvixServer | null) {
-    setError(null)
     if (cloned?.id) {
       onOpenServer(cloned.id)
       return
     }
-    setNotice(t('Server berhasil diduplikat.'))
+    toastSuccess(t('Server berhasil diduplikat.'))
     try {
       setServers(await fetchServers())
     } catch {
@@ -230,17 +233,8 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           )}
         </p>
       )}
-      {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className="mt-4 flex items-center gap-2 text-sm text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
-          <span className="min-w-0">{notice}</span>
-        </p>
-      )}
+      
+      
 
       {isAdmin && showForm && (
         <CreateForm
@@ -251,27 +245,35 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           onCreated={(server) => {
             setServers((prev) => [server, ...(prev ?? [])])
             setShowForm(false)
+            toastSuccess(t('Server "{nama}" berhasil dibuat.', { nama: server.name }))
             onOpenServer(server.id)
           }}
         />
       )}
 
       {servers === null ? (
-        <div className="mt-10 flex justify-center">
-          <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
-        </div>
+        <ListSkeleton rows={3} />
       ) : servers.length === 0 ? (
-        <section className="mt-6 flex flex-col items-center rounded-2xl bg-white/[0.03] px-4 py-10 sm:px-6 sm:py-16 text-center">
-          <span className="flex h-11 w-11 items-center justify-center text-[#a1a1aa]">
-            <Server size={18} strokeWidth={1.75} />
-          </span>
-          <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{t('Belum ada server')}</h2>
-          <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-[#a1a1aa]">
-            {isAdmin
-              ? t('Klik Buat server, pilih egg, dan server pertamamu langsung siap dijalanin.')
-              : t('Belum ada server buat akunmu. Minta admin buat bikinin server.')}
-          </p>
-        </section>
+        <EmptyState
+          icon={Server}
+          title={t('Belum ada server')}
+          hint={
+            isAdmin
+              ? t('Klik Buat Server di kanan atas, pilih egg dan owner, atur limit RAM sama CPU, lalu server siap di-start dari daftar ini.')
+              : t('Belum ada server buat akunmu. Minta admin buat bikinin server, nanti servernya langsung muncul di daftar ini.')
+          }
+        >
+          {isAdmin && !showForm && (
+            <button
+              type="button"
+              onClick={() => setShowForm(true)}
+              className="mt-5 flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
+            >
+              <Plus size={16} strokeWidth={1.75} />
+              {t('Buat Server')}
+            </button>
+          )}
+        </EmptyState>
       ) : (
         <section
           className="mt-6 overflow-hidden rounded-2xl bg-white/[0.04]"
@@ -415,7 +417,6 @@ function CreateForm({
   const [startup, setStartup] = useState('')
   const [memory, setMemory] = useState('512')
   const [cpu, setCpu] = useState('100')
-  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const selectedEgg = eggs.find((e) => e.name === eggName) ?? eggs[0]
@@ -423,7 +424,6 @@ function CreateForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting || !selectedEgg) return
-    setError(null)
     setSubmitting(true)
     try {
       const server = await createServer({
@@ -437,7 +437,7 @@ function CreateForm({
       })
       onCreated(server)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal membuat server.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal membuat server.'))
     } finally {
       setSubmitting(false)
     }
@@ -542,7 +542,7 @@ function CreateForm({
       <p className="mt-3 text-[13px] text-[#71717a]">
         {t('Port dialokasikan otomatis dan tersedia sebagai env PORT di server.')}
       </p>
-      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
+      
       <button
         type="submit"
         disabled={submitting || !selectedEgg}

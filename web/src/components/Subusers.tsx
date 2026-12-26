@@ -11,7 +11,8 @@ import {
   type SubusersResponse,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { INPUT_CLASS, LABEL_CLASS, formatDateTime, type TranslateFn } from './ui'
+import { INPUT_CLASS, LABEL_CLASS, formatDateTime, type TranslateFn, ListSkeleton } from './ui'
+import { toastError, toastSuccess } from './Toast'
 
 export const PERMISSION_OPTIONS: Array<{ value: ServerPermission; label: string }> = [
   { value: 'console.view', label: 'Lihat console' },
@@ -92,8 +93,6 @@ export default function Subusers({ serverId }: { serverId: string }) {
   const { t } = useI18n()
   const [data, setData] = useState<SubusersResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [invitePermissions, setInvitePermissions] = useState<ServerPermission[]>([
     'console.view',
@@ -106,7 +105,7 @@ export default function Subusers({ serverId }: { serverId: string }) {
     try {
       setData(await fetchSubusers(serverId))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal memuat subuser.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal memuat subuser.'))
     } finally {
       setLoading(false)
     }
@@ -122,20 +121,18 @@ export default function Subusers({ serverId }: { serverId: string }) {
     const trimmed = email.trim()
     if (!trimmed) return
     if (invitePermissions.length === 0) {
-      setError(t('Pilih minimal satu permission buat subuser ini.'))
+      toastError(t('Pilih minimal satu permission buat subuser ini.'))
       return
     }
-    setError(null)
-    setSuccess(null)
     setInviting(true)
     try {
       await addSubuser(serverId, trimmed, invitePermissions)
       setEmail('')
       setInvitePermissions(['console.view'])
-      setSuccess(t('{email} sekarang jadi subuser server ini.', { email: trimmed }))
+      toastSuccess(t('{email} sekarang jadi subuser server ini.', { email: trimmed }))
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal mengundang subuser.'))
+      toastError(err instanceof ApiError ? err.message : t('Gagal mengundang subuser.'))
     } finally {
       setInviting(false)
     }
@@ -143,13 +140,11 @@ export default function Subusers({ serverId }: { serverId: string }) {
 
   async function run(key: string, action: () => Promise<void>, fallback: string) {
     if (busyKey) return
-    setError(null)
-    setSuccess(null)
     setBusyKey(key)
     try {
       await action()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : fallback)
+      toastError(err instanceof ApiError ? err.message : fallback)
     } finally {
       setBusyKey(null)
     }
@@ -157,14 +152,14 @@ export default function Subusers({ serverId }: { serverId: string }) {
 
   function handleSave(subuser: Subuser, permissions: ServerPermission[], done: () => void) {
     if (permissions.length === 0) {
-      setError(t('Pilih minimal satu permission, atau hapus subusernya sekalian.'))
+      toastError(t('Pilih minimal satu permission, atau hapus subusernya sekalian.'))
       return
     }
     void run(
       `save:${subuser.user_id}`,
       async () => {
         await updateSubuser(serverId, subuser.user_id, permissions)
-        setSuccess(t('Permission {email} diperbarui.', { email: subuser.email }))
+        toastSuccess(t('Permission {email} diperbarui.', { email: subuser.email }))
         done()
         await load()
       },
@@ -183,7 +178,7 @@ export default function Subusers({ serverId }: { serverId: string }) {
       `delete:${subuser.user_id}`,
       async () => {
         await deleteSubuser(serverId, subuser.user_id)
-        setSuccess(t('Subuser {email} dihapus.', { email: subuser.email }))
+        toastSuccess(t('Subuser {email} dihapus.', { email: subuser.email }))
         await load()
       },
       t('Gagal menghapus subuser.'),
@@ -217,22 +212,11 @@ export default function Subusers({ serverId }: { serverId: string }) {
         </button>
       </div>
 
-      {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
-          {error}
-        </p>
-      )}
-      {success && (
-        <p className="mt-4 flex items-start gap-2 text-sm text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-emerald-400" />
-          <span className="min-w-0 break-words">{success}</span>
-        </p>
-      )}
+      
+      
 
       {loading && !data ? (
-        <div className="mt-8 flex justify-center pb-4">
-          <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
-        </div>
+        <ListSkeleton rows={3} />
       ) : !data ? null : !data.can_manage ? (
         <div className="mt-5">
           <p className={LABEL_CLASS}>{t('Permission kamu')}</p>
