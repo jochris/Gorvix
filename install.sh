@@ -25,7 +25,7 @@ say() { printf '%s\n' "$*"; }
 warn() { printf 'peringatan: %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-[ "$(uname -s)" = "Linux" ] || die "Gorvix cuma mendukung Linux (termasuk Android/Termux/proot)."
+[ "$(uname -s)" = "Linux" ] || die "Gorvix cuma mendukung server Linux."
 
 case $(uname -m) in
   x86_64|amd64) ARCH=amd64 ;;

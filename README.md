@@ -10,8 +10,7 @@
 
 <p align="center">
   A lightweight and flexible server management panel for bots, apps,
-  websites, and game servers. Runs on a VPS, a laptop, or even a
-  local Android device.
+  websites, and game servers. Runs on any Linux server, big or small.
 </p>
 
 <p align="center">
@@ -24,7 +23,7 @@
 Gorvix is a single application server panel, with no separate daemon.
 The frontend is embedded into the backend binary, so the panel runs
 from one file on one port. The concept is similar to server panels in
-general, but built simpler and able to run on small devices.
+general, but built simpler and able to run on small servers.
 
 ## Features
 
@@ -77,8 +76,7 @@ export them back to JSON, and delete custom eggs.
 
 ## Install
 
-One command on Linux amd64 or arm64, including small VPS, laptops,
-and Android through Termux or proot:
+One command on any Linux amd64 or arm64 server:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jochris/Gorvix/main/install.sh | sh
@@ -90,7 +88,8 @@ The installer will:
 2. Prepare the install folder, data, and built-in eggs.
 3. Create a random admin password shown once, keep it safe.
 4. Run the panel as a systemd service when available, or with
-   nohup on Android, Termux, and proot.
+   nohup where systemd is not available, such as containers or
+   Android through Termux or proot.
 
 The panel opens at `http://localhost:8080`. Run the same command to
 upgrade, existing data and passwords are not overwritten.
@@ -168,15 +167,15 @@ still require a session login. Endpoint details are in
 
 There are two runtime modes:
 
-- **Process**, runs directly without Docker. Suits Android, laptops,
-  and small VPS. The RAM limit is watched by a monitor and the process
+- **Process**, runs directly without Docker. Suits any Linux
+  server, including small ones. The RAM limit is watched by a monitor and the process
   is killed if it goes over the limit. A CPU limit below 100 percent
   lowers the process priority, it is not a hard cap.
 - **Docker**, every server runs in a container with real RAM and CPU
   limits. Requires Docker on the host, the panel marks this mode
   unavailable when Docker is missing.
 
-Process mode is proven running a real bot on an Android phone. Docker
+Process mode is proven running a real bot in production. Docker
 mode code exists but has not been tested live yet.
 
 ## License

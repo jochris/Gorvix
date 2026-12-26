@@ -10,7 +10,8 @@
 
 <p align="center">
   Panel manajemen server yang ringan dan fleksibel, buat bot, aplikasi,
-  website, sampai game server. Jalan di VPS, laptop, bahkan Android lokal.
+  website, sampai game server. Jalan di server Linux apa pun, besar
+  atau kecil.
 </p>
 
 <p align="center">
@@ -76,8 +77,7 @@ export lagi jadi JSON, dan menghapus egg custom.
 
 ## Install
 
-Satu perintah di Linux amd64 atau arm64, termasuk VPS kecil, laptop,
-dan Android lewat Termux atau proot:
+Satu perintah di server Linux amd64 atau arm64 apa pun:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jochris/Gorvix/main/install.sh | sh
@@ -89,7 +89,8 @@ Installer akan:
 2. Menyiapkan folder install, data, dan egg bawaan.
 3. Membuat password admin acak yang tampil sekali, simpan baik baik.
 4. Menjalankan panel sebagai systemd service bila tersedia, atau
-   nohup di Android, Termux, dan proot.
+   nohup bila systemd tidak tersedia, misalnya di container atau
+   Android lewat Termux atau proot.
 
 Panel bisa dibuka di `http://localhost:8080`. Jalankan perintah yang
 sama buat upgrade, data dan password lama tidak ditimpa.
@@ -166,15 +167,15 @@ harus login session. Detail endpoint ada di
 
 Ada dua mode runtime:
 
-- **Proses**, jalan langsung tanpa Docker. Cocok buat Android, laptop,
-  dan VPS kecil. Limit RAM diawasi monitor dan proses dimatikan kalau
+- **Proses**, jalan langsung tanpa Docker. Cocok buat server Linux
+  apa pun, termasuk yang kecil. Limit RAM diawasi monitor dan proses dimatikan kalau
   melewati limit. Limit CPU di bawah 100 persen menurunkan prioritas
   proses, bukan batas keras.
 - **Docker**, tiap server jalan di container dengan limit RAM dan CPU
   beneran. Butuh Docker di host, panel menandai mode ini tidak
   tersedia kalau Docker tidak ada.
 
-Mode proses sudah teruji jalanin bot beneran di HP Android. Mode
+Mode proses sudah teruji jalanin bot beneran di produksi. Mode
 Docker kodenya ada tapi belum teruji live.
 
 ## Lisensi
