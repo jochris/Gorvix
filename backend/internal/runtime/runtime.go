@@ -32,6 +32,7 @@ type Spec struct {
 	MemoryLimitMB   int
 	CPULimitPercent int
 	Port            int
+	ExistingPID     int
 }
 
 type Usage struct {
@@ -50,6 +51,8 @@ type proc struct {
 	pid         int
 	startedAt   time.Time
 	intentional bool
+	reattached  bool
+	done        chan struct{}
 	logFile     *os.File
 	logMu       sync.Mutex
 	stdin       io.WriteCloser
@@ -61,14 +64,15 @@ type proc struct {
 }
 
 type Manager struct {
-	mu     sync.Mutex
-	procs  map[string]*proc
-	onExit ExitFunc
-	onLine LineFunc
+	mu       sync.Mutex
+	procs    map[string]*proc
+	starting map[string]bool
+	onExit   ExitFunc
+	onLine   LineFunc
 }
 
 func NewManager(onExit ExitFunc, onLine LineFunc) *Manager {
-	return &Manager{procs: map[string]*proc{}, onExit: onExit, onLine: onLine}
+	return &Manager{procs: map[string]*proc{}, starting: map[string]bool{}, onExit: onExit, onLine: onLine}
 }
 
 func (m *Manager) Running(id string) bool {
@@ -79,9 +83,11 @@ func (m *Manager) Running(id string) bool {
 }
 
 func (m *Manager) emit(id string, p *proc, stream, text string) {
-	p.logMu.Lock()
-	fmt.Fprintln(p.logFile, text)
-	p.logMu.Unlock()
+	if p.logFile != nil {
+		p.logMu.Lock()
+		fmt.Fprintln(p.logFile, text)
+		p.logMu.Unlock()
+	}
 	if m.onLine != nil {
 		m.onLine(id, stream, text)
 	}
@@ -89,11 +95,34 @@ func (m *Manager) emit(id string, p *proc, stream, text string) {
 
 func (m *Manager) StartProcess(spec Spec) (int, error) {
 	m.mu.Lock()
-	if _, ok := m.procs[spec.ID]; ok {
+	if tracked, ok := m.procs[spec.ID]; ok {
+		m.mu.Unlock()
+		return tracked.pid, ErrAlreadyRunning
+	}
+	if m.starting[spec.ID] {
 		m.mu.Unlock()
 		return 0, ErrAlreadyRunning
 	}
 	m.mu.Unlock()
+	if spec.ExistingPID > 0 {
+		if err := m.Reattach(spec, spec.ExistingPID); err == nil {
+			return spec.ExistingPID, ErrAlreadyRunning
+		} else if errors.Is(err, ErrAlreadyRunning) {
+			return spec.ExistingPID, err
+		}
+	}
+	m.mu.Lock()
+	if _, ok := m.procs[spec.ID]; ok || m.starting[spec.ID] {
+		m.mu.Unlock()
+		return 0, ErrAlreadyRunning
+	}
+	m.starting[spec.ID] = true
+	m.mu.Unlock()
+	defer func() {
+		m.mu.Lock()
+		delete(m.starting, spec.ID)
+		m.mu.Unlock()
+	}()
 
 	if err := os.MkdirAll(spec.Workdir, 0o755); err != nil {
 		return 0, fmt.Errorf("runtime: create workdir: %w", err)
@@ -103,7 +132,7 @@ func (m *Manager) StartProcess(spec Spec) (int, error) {
 	if err != nil {
 		return 0, fmt.Errorf("runtime: open log: %w", err)
 	}
-	p := &proc{startedAt: time.Now(), logFile: logFile}
+	p := &proc{startedAt: time.Now(), logFile: logFile, done: make(chan struct{})}
 	m.emit(spec.ID, p, "system",
 		fmt.Sprintf("[gorvix] start %s: %s", time.Now().Format(time.RFC3339), spec.StartupCommand))
 
@@ -238,7 +267,10 @@ func (m *Manager) watch(spec Spec, p *proc) {
 			}
 			m.emit(spec.ID, p, "system",
 				fmt.Sprintf("[gorvix] exit %s: %v", time.Now().Format(time.RFC3339), err))
-			p.logFile.Close()
+			close(p.done)
+			if p.logFile != nil {
+				p.logFile.Close()
+			}
 			if m.onExit != nil {
 				m.onExit(spec.ID, p.pid, err, intentional)
 			}

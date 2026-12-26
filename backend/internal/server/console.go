@@ -44,7 +44,7 @@ func (s *Server) serverConsole(c echo.Context) error {
 
 	canCommand := access.has(permConsoleCommand) &&
 		srv.Status == database.StatusRunning &&
-		(srv.RuntimeMode == "docker" || s.runtime.Running(srv.ID))
+		(srv.RuntimeMode == "docker" || s.runtime.CanCommand(srv.ID))
 	if err := wsjson.Write(ctx, conn, console.Status{
 		Type:        "status",
 		Status:      srv.Status,

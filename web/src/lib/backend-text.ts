@@ -280,6 +280,15 @@ const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
     /^\[gorvix\] RAM ([\d.]+) MB melewati limit (\d+) MB, server dimatikan$/,
     (used, limit) => `[gorvix] RAM ${used} MB exceeded the ${limit} MB limit, server stopped`,
   ],
+  [
+    /^\[gorvix\] panel restart, proses lama pid (\d+) terhubung lagi, log lama tetap tampil, stdin tidak tersedia sampai server di-restart$/,
+    (pid) =>
+      `[gorvix] panel restarted, existing process pid ${pid} reattached, previous log still shown, stdin unavailable until the server is restarted`,
+  ],
+  [
+    /^\[gorvix\] exit (.+): proses lama berakhir$/,
+    (at) => `[gorvix] exit ${at}: existing process ended`,
+  ],
 ]
 
 const INDONESIAN_MARKERS =

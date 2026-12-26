@@ -334,7 +334,7 @@ func (s *Server) specFor(srv database.Server) runtime.Spec {
 		ID: srv.ID, Name: srv.Name, Image: image, Workdir: srv.Workdir,
 		StartupCommand: srv.StartupCommand, Env: srv.Env,
 		MemoryLimitMB: srv.MemoryLimitMB, CPULimitPercent: srv.CPULimitPercent,
-		Port: srv.Port,
+		Port: srv.Port, ExistingPID: srv.PID,
 	}
 }
 
@@ -349,6 +349,10 @@ func (s *Server) startServer(srv database.Server) error {
 		return s.db.SetServerState(srv.ID, database.StatusRunning, 0)
 	}
 	pid, err := s.runtime.StartProcess(s.specFor(srv))
+	if errors.Is(err, runtime.ErrAlreadyRunning) && pid > 0 {
+		_ = s.db.SetServerState(srv.ID, database.StatusRunning, pid)
+		return err
+	}
 	if err != nil {
 		return err
 	}
@@ -364,6 +368,9 @@ func (s *Server) stopServer(srv database.Server) error {
 			Stream: "system", Text: "[gorvix] server dihentikan (docker)",
 		})
 	} else {
+		if !s.runtime.Running(srv.ID) && srv.PID > 0 {
+			_ = s.runtime.Reattach(s.specFor(srv), srv.PID)
+		}
 		_ = s.runtime.StopProcess(srv.ID)
 	}
 	return s.db.SetServerState(srv.ID, database.StatusStopped, 0)
@@ -382,7 +389,10 @@ func (s *Server) serverAction(action string) echo.HandlerFunc {
 
 		switch action {
 		case "start":
-			if srv.Status == database.StatusRunning {
+			if srv.Status == database.StatusRunning || s.runtime.Running(srv.ID) {
+				if pid, ok := s.runtime.PID(srv.ID); ok {
+					_ = s.db.SetServerState(srv.ID, database.StatusRunning, pid)
+				}
 				return c.JSON(http.StatusConflict, map[string]string{"error": "server sudah berjalan"})
 			}
 			err = s.startServer(srv)
@@ -439,8 +449,18 @@ func (s *Server) reconcile() {
 		if srv.Status != database.StatusRunning {
 			continue
 		}
-		if srv.RuntimeMode == "docker" && runtime.DockerRunning(srv.ID) {
+		if srv.RuntimeMode == "docker" {
+			if runtime.DockerRunning(srv.ID) {
+				continue
+			}
+			_ = s.db.SetServerState(srv.ID, database.StatusStopped, 0)
 			continue
+		}
+		if srv.PID > 0 {
+			if err := s.runtime.Reattach(s.specFor(srv), srv.PID); err == nil ||
+				errors.Is(err, runtime.ErrAlreadyRunning) {
+				continue
+			}
 		}
 		_ = s.db.SetServerState(srv.ID, database.StatusStopped, 0)
 	}
