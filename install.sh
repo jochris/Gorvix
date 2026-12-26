@@ -10,8 +10,18 @@ case $VERSION in
 esac
 
 RAW_ADDR=${GORVIX_ADDR:-}
+RAW_PORT=${GORVIX_PORT:-}
 RAW_EMAIL=${GORVIX_ADMIN_EMAIL:-}
 RAW_PASSWORD=${GORVIX_ADMIN_PASSWORD:-}
+RAW_RUNTIME=${GORVIX_RUNTIME:-}
+RAW_INSTALL_DOCKER=${GORVIX_INSTALL_DOCKER:-}
+ASSUME_YES=0
+[ "${GORVIX_YES:-}" = "1" ] && ASSUME_YES=1
+for arg in "$@"; do
+  case $arg in
+    --yes|-y) ASSUME_YES=1 ;;
+  esac
+done
 
 TMP_DIR=""
 cleanup() {
@@ -24,6 +34,62 @@ trap cleanup EXIT INT TERM
 say() { printf '%s\n' "$*"; }
 warn() { printf 'peringatan: %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+cat <<'EOF'
+   ____                  _
+  / ___| ___  _ ____   _(_)_  __
+ | |  _ / _ \| '__\ \ / / \ \/ /
+ | |_| | (_) | |   \ V /| |>  <
+  \____|\___/|_|    \_/ |_/_/\_\
+
+  Lightweight, flexible server management panel
+EOF
+say ""
+
+INTERACTIVE=0
+if [ "$ASSUME_YES" = "1" ]; then
+  INTERACTIVE=0
+elif [ -t 0 ]; then
+  exec 3<&0
+  INTERACTIVE=1
+else
+  case $0 in
+    install.sh|*/install.sh)
+      exec 3<&0
+      INTERACTIVE=1
+      ;;
+    *)
+      if (exec 3</dev/tty) 2>/dev/null; then
+        exec 3</dev/tty
+        INTERACTIVE=1
+      fi
+      ;;
+  esac
+fi
+
+ANSWER=""
+ask() {
+  ANSWER=$2
+  [ "$INTERACTIVE" = "1" ] || return 0
+  printf '%s [%s]: ' "$1" "$2"
+  if IFS= read -r reply <&3; then
+    [ -n "$reply" ] && ANSWER=$reply
+  else
+    INTERACTIVE=0
+  fi
+}
+
+ask_yes_no() {
+  while :; do
+    ask "$1 (y/n)" "$2"
+    case $ANSWER in
+      y|Y|yes|YES|ya|YA|1) ANSWER=1; return 0 ;;
+      n|N|no|NO|tidak|TIDAK|0) ANSWER=0; return 0 ;;
+      *) [ "$INTERACTIVE" = "1" ] || { ANSWER=0; return 0; }
+         say "Jawab y atau n ya." ;;
+    esac
+  done
+}
 
 [ "$(uname -s)" = "Linux" ] || die "Gorvix cuma mendukung server Linux."
 
@@ -67,13 +133,208 @@ fi
 say "Target terdeteksi: $TARGET ($TARGET_LABEL)"
 
 if [ -n "${GORVIX_INSTALL_DIR:-}" ]; then
-  INSTALL_DIR=$GORVIX_INSTALL_DIR
+  DEFAULT_INSTALL_DIR=$GORVIX_INSTALL_DIR
 elif [ "$IS_ROOT" = "1" ] && [ "$TARGET" != "termux" ]; then
-  INSTALL_DIR=/opt/gorvix
+  DEFAULT_INSTALL_DIR=/opt/gorvix
 elif [ -n "${HOME:-}" ]; then
-  INSTALL_DIR=$HOME/gorvix
+  DEFAULT_INSTALL_DIR=$HOME/gorvix
 else
   die "HOME tidak diketahui; atur GORVIX_INSTALL_DIR."
+fi
+
+stored_peek() {
+  if [ -f "$DEFAULT_INSTALL_DIR/.gorvix-env" ]; then
+    sed -n "s/^$1=//p" "$DEFAULT_INSTALL_DIR/.gorvix-env" | head -n 1
+  fi
+}
+
+HAS_DOCKER=0
+command -v docker >/dev/null 2>&1 && HAS_DOCKER=1
+
+RUNTIME=${RAW_RUNTIME:-$(stored_peek GORVIX_RUNTIME)}
+if [ -z "$RUNTIME" ]; then
+  if [ "$HAS_DOCKER" = "1" ] && [ "$TARGET" != "termux" ]; then
+    RUNTIME=docker
+  else
+    RUNTIME=process
+  fi
+fi
+case $RUNTIME in
+  docker|process) ;;
+  *) die "GORVIX_RUNTIME harus docker atau process." ;;
+esac
+if [ "$TARGET" = "termux" ]; then
+  if [ "$RUNTIME" = "docker" ]; then
+    warn "Docker tidak bisa jalan di Android/Termux/proot, pakai mode proses."
+  fi
+  RUNTIME=process
+  say "Mode runtime: proses (Docker tidak tersedia di target ini)"
+elif [ -z "$RAW_RUNTIME" ]; then
+  while :; do
+    ask "Mode runtime server, docker atau process" "$RUNTIME"
+    case $ANSWER in
+      docker|process) RUNTIME=$ANSWER; break ;;
+      *) say "Pilih docker atau process ya." ;;
+    esac
+  done
+fi
+
+INSTALL_DOCKER=0
+if [ "$RUNTIME" = "docker" ]; then
+  if [ "$HAS_DOCKER" = "1" ]; then
+    say "Docker sudah terpasang, langsung dipakai."
+  elif [ "$IS_ROOT" = "1" ] && [ "$TARGET" != "termux" ]; then
+    case $RAW_INSTALL_DOCKER in
+      1) INSTALL_DOCKER=1 ;;
+      0) INSTALL_DOCKER=0 ;;
+      "")
+        ask_yes_no "Docker belum terpasang, pasang sekalian pakai script resmi get.docker.com" "y"
+        INSTALL_DOCKER=$ANSWER
+        ;;
+      *) die "GORVIX_INSTALL_DOCKER harus 1 atau 0." ;;
+    esac
+    if [ "$INSTALL_DOCKER" = "0" ]; then
+      warn "Docker tidak dipasang, fallback ke mode proses."
+      RUNTIME=process
+    fi
+  else
+    warn "Docker belum terpasang dan installer tidak jalan sebagai root, fallback ke mode proses."
+    RUNTIME=process
+  fi
+fi
+
+PORT=$RAW_PORT
+if [ -z "$PORT" ] && [ -n "$RAW_ADDR" ]; then
+  PORT=${RAW_ADDR##*:}
+fi
+if [ -z "$PORT" ]; then
+  stored_addr=$(stored_peek GORVIX_ADDR)
+  [ -n "$stored_addr" ] && PORT=${stored_addr##*:}
+fi
+PORT=${PORT:-8080}
+if [ -z "$RAW_PORT" ] && [ -z "$RAW_ADDR" ]; then
+  while :; do
+    ask "Port panel" "$PORT"
+    case $ANSWER in
+      ''|*[!0-9]*) say "Port harus angka ya." ;;
+      *)
+        if [ "$ANSWER" -ge 1 ] && [ "$ANSWER" -le 65535 ]; then
+          PORT=$ANSWER
+          break
+        fi
+        say "Port harus antara 1 dan 65535 ya."
+        ;;
+    esac
+  done
+fi
+case $PORT in
+  ''|*[!0-9]*) die "Port tidak valid: $PORT" ;;
+esac
+if [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
+  die "Port harus antara 1 dan 65535."
+fi
+
+ADMIN_EMAIL=${RAW_EMAIL:-$(stored_peek GORVIX_ADMIN_EMAIL)}
+ADMIN_EMAIL=${ADMIN_EMAIL:-admin@gorvix.local}
+if [ -z "$RAW_EMAIL" ]; then
+  while :; do
+    ask "Email admin" "$ADMIN_EMAIL"
+    case $ANSWER in
+      *@*.*) ADMIN_EMAIL=$ANSWER; break ;;
+      *) say "Emailnya kelihatan tidak valid, coba lagi ya." ;;
+    esac
+  done
+fi
+case $ADMIN_EMAIL in
+  *@*.*) ;;
+  *) die "Email admin tidak valid: $ADMIN_EMAIL" ;;
+esac
+
+INSTALL_DIR=$DEFAULT_INSTALL_DIR
+if [ -z "${GORVIX_INSTALL_DIR:-}" ]; then
+  ask "Folder install" "$INSTALL_DIR"
+  INSTALL_DIR=$ANSWER
+fi
+
+START_NOW=1
+case ${GORVIX_NO_START:-} in
+  1) START_NOW=0 ;;
+  0) START_NOW=1 ;;
+  "")
+    ask_yes_no "Langsung jalankan Gorvix setelah install" "y"
+    START_NOW=$ANSWER
+    ;;
+  *) die "GORVIX_NO_START harus 1 atau 0." ;;
+esac
+
+if [ -n "$RAW_ADDR" ]; then
+  ADDR=$RAW_ADDR
+else
+  ADDR=":$PORT"
+fi
+HOST=${ADDR%:*}
+case $HOST in
+  ''|0.0.0.0|'[::]') HOST=127.0.0.1 ;;
+esac
+
+say ""
+say "Ringkasan install:"
+say "  Target  : $TARGET ($TARGET_LABEL)"
+say "  Runtime : $RUNTIME"
+if [ "$INSTALL_DOCKER" = "1" ]; then
+  say "  Docker  : dipasang sekalian via get.docker.com"
+fi
+say "  Port    : $PORT"
+say "  Email   : $ADMIN_EMAIL"
+say "  Folder  : $INSTALL_DIR"
+if [ "$START_NOW" = "1" ]; then
+  say "  Jalan   : langsung setelah install"
+else
+  say "  Jalan   : tidak, jalanin manual nanti"
+fi
+
+if [ "$INTERACTIVE" = "1" ] && [ "$ASSUME_YES" = "0" ]; then
+  ask_yes_no "Lanjut install dengan pilihan ini" "y"
+  [ "$ANSWER" = "1" ] || die "Install dibatalkan."
+fi
+
+fetch() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL --retry 2 -o "$2" "$1" </dev/null
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -O "$2" "$1" </dev/null
+  else
+    return 1
+  fi
+}
+
+install_docker() {
+  say "Memasang Docker via get.docker.com ..."
+  docker_script=$(mktemp "${TMPDIR:-/tmp}/gorvix-docker.XXXXXX") || return 1
+  if ! fetch "https://get.docker.com" "$docker_script"; then
+    rm -f "$docker_script"
+    return 1
+  fi
+  if sh "$docker_script" </dev/null; then
+    rm -f "$docker_script"
+  else
+    rm -f "$docker_script"
+    return 1
+  fi
+  if [ "$HAS_SYSTEMD" = "1" ]; then
+    systemctl enable --now docker </dev/null >/dev/null 2>&1 || true
+  fi
+  command -v docker >/dev/null 2>&1
+}
+
+if [ "$INSTALL_DOCKER" = "1" ]; then
+  if install_docker; then
+    HAS_DOCKER=1
+    say "Docker terpasang dan siap dipakai."
+  else
+    warn "Pasang Docker gagal, fallback ke mode proses."
+    RUNTIME=process
+  fi
 fi
 
 mkdir -p "$INSTALL_DIR/data" || die "tidak bisa membuat $INSTALL_DIR"
@@ -91,19 +352,6 @@ stored() {
   fi
 }
 
-ADDR=${RAW_ADDR:-$(stored GORVIX_ADDR)}
-ADDR=${ADDR:-:8080}
-ADMIN_EMAIL=${RAW_EMAIL:-$(stored GORVIX_ADMIN_EMAIL)}
-ADMIN_EMAIL=${ADMIN_EMAIL:-admin@gorvix.local}
-PORT=${ADDR##*:}
-case $PORT in
-  ''|*[!0-9]*) PORT=8080 ;;
-esac
-HOST=${ADDR%:*}
-case $HOST in
-  ''|0.0.0.0|'[::]') HOST=127.0.0.1 ;;
-esac
-
 ADMIN_PASSWORD=$RAW_PASSWORD
 GENERATED_PASSWORD=""
 if [ -z "$ADMIN_PASSWORD" ]; then
@@ -114,16 +362,6 @@ if [ -z "$ADMIN_PASSWORD" ] && [ "$FIRST_INSTALL" = "1" ]; then
   [ -n "$ADMIN_PASSWORD" ] || die "gagal generate password; atur GORVIX_ADMIN_PASSWORD."
   GENERATED_PASSWORD=$ADMIN_PASSWORD
 fi
-
-fetch() {
-  if command -v curl >/dev/null 2>&1; then
-    curl -fsSL --retry 2 -o "$2" "$1" </dev/null
-  elif command -v wget >/dev/null 2>&1; then
-    wget -q -O "$2" "$1" </dev/null
-  else
-    return 1
-  fi
-}
 
 release_base() {
   if [ "$VERSION" = "latest" ]; then
@@ -223,6 +461,7 @@ download_images || warn "egg images tidak terdownload; egg bawaan kosong sampai 
   printf 'GORVIX_DB=%s\n' "$DB_FILE"
   printf 'GORVIX_DATA_DIR=%s\n' "$INSTALL_DIR/data"
   printf 'GORVIX_IMAGES_DIR=%s\n' "$INSTALL_DIR/images"
+  printf 'GORVIX_RUNTIME=%s\n' "$RUNTIME"
   printf 'GORVIX_ADMIN_EMAIL=%s\n' "$ADMIN_EMAIL"
   if [ -n "$ADMIN_PASSWORD" ]; then
     printf 'GORVIX_ADMIN_PASSWORD=%s\n' "$ADMIN_PASSWORD"
@@ -240,11 +479,12 @@ quote() {
   printf 'GORVIX_DB=%s\n' "$(quote "$DB_FILE")"
   printf 'GORVIX_DATA_DIR=%s\n' "$(quote "$INSTALL_DIR/data")"
   printf 'GORVIX_IMAGES_DIR=%s\n' "$(quote "$INSTALL_DIR/images")"
+  printf 'GORVIX_RUNTIME=%s\n' "$(quote "$RUNTIME")"
   printf 'GORVIX_ADMIN_EMAIL=%s\n' "$(quote "$ADMIN_EMAIL")"
   if [ -n "$ADMIN_PASSWORD" ]; then
     printf 'GORVIX_ADMIN_PASSWORD=%s\n' "$(quote "$ADMIN_PASSWORD")"
   fi
-  printf 'export GORVIX_ADDR GORVIX_DB GORVIX_DATA_DIR GORVIX_IMAGES_DIR GORVIX_ADMIN_EMAIL'
+  printf 'export GORVIX_ADDR GORVIX_DB GORVIX_DATA_DIR GORVIX_IMAGES_DIR GORVIX_RUNTIME GORVIX_ADMIN_EMAIL'
   [ -n "$ADMIN_PASSWORD" ] && printf ' GORVIX_ADMIN_PASSWORD'
   printf '\nexec ./gorvix\n'
 } > "$INSTALL_DIR/run.sh"
@@ -319,6 +559,7 @@ start_nohup() {
     GORVIX_DB=$DB_FILE \
     GORVIX_DATA_DIR=$INSTALL_DIR/data \
     GORVIX_IMAGES_DIR=$INSTALL_DIR/images \
+    GORVIX_RUNTIME=$RUNTIME \
     GORVIX_ADMIN_EMAIL=$ADMIN_EMAIL \
     GORVIX_ADMIN_PASSWORD=$ADMIN_PASSWORD \
       nohup ./gorvix >> "$INSTALL_DIR/gorvix.log" 2>&1 &
@@ -328,7 +569,7 @@ start_nohup() {
 
 MODE=""
 SYSTEMD_CMD=""
-if [ "${GORVIX_NO_START:-}" = "1" ]; then
+if [ "$START_NOW" = "0" ]; then
   MODE=none
 elif [ "$TARGET" = "vps" ]; then
   if start_systemd; then
@@ -359,8 +600,9 @@ fi
 
 say ""
 say "Gorvix terinstall di $INSTALL_DIR (target: $TARGET)"
-say "  URL   : http://localhost:$PORT"
-say "  Email : $ADMIN_EMAIL"
+say "  URL     : http://localhost:$PORT"
+say "  Email   : $ADMIN_EMAIL"
+say "  Runtime : $RUNTIME (dipilih juga saat buat server di panel)"
 if [ -n "$GENERATED_PASSWORD" ]; then
   say "  Password admin (cuma tampil sekali ini, simpan baik-baik): $GENERATED_PASSWORD"
 elif [ "$FIRST_INSTALL" = "1" ] && [ -n "$RAW_PASSWORD" ]; then
@@ -380,7 +622,7 @@ case $MODE in
     say "  Restart manual: kill \$(cat $INSTALL_DIR/gorvix.pid), lalu $INSTALL_DIR/run.sh"
     ;;
   none)
-    say "  Belum dijalankan (GORVIX_NO_START=1). Jalanin: $INSTALL_DIR/run.sh"
+    say "  Belum dijalankan. Jalanin: $INSTALL_DIR/run.sh"
     ;;
 esac
 if [ "$TARGET" = "termux" ]; then
