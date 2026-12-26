@@ -15,10 +15,10 @@
 </p>
 
 <p align="center">
-  <img alt="Versi" src="https://img.shields.io/badge/versi-0.9.0-white" />
-  <img alt="Backend" src="https://img.shields.io/badge/backend-Go-black" />
-  <img alt="Frontend" src="https://img.shields.io/badge/frontend-React-black" />
-  <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20amd64%20%7C%20arm64-black" />
+  <img alt="Versi" src="https://img.shields.io/badge/versi-0.9.0-2ea44f" />
+  <img alt="Backend" src="https://img.shields.io/badge/backend-Go-00ADD8?logo=go&logoColor=white" />
+  <img alt="Frontend" src="https://img.shields.io/badge/frontend-React-61DAFB?logo=react&logoColor=black" />
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20amd64%20%7C%20arm64-FCC624?logo=linux&logoColor=black" />
 </p>
 
 Gorvix adalah panel server satu aplikasi, tanpa daemon terpisah.
