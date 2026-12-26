@@ -1,3 +1,5 @@
+<img src="web/public/logo-g.svg" alt="Gorvix" width="72" />
+
 # Gorvix
 
 Panel manajemen server ringan dan fleksibel. Buat bot, aplikasi, website,

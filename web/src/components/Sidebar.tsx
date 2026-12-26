@@ -39,9 +39,7 @@ interface SidebarProps {
 export function Brand() {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/[0.03] font-mono text-[13px] font-medium text-[#ededed]">
-        G
-      </span>
+      <img src="/logo-g.svg" alt="" className="h-7 w-7 shrink-0" />
       <span className="text-[15px] font-medium tracking-tight text-[#ededed]">Gorvix</span>
     </div>
   )

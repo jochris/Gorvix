@@ -244,7 +244,8 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
             className="sheet-backdrop absolute inset-0 h-full w-full cursor-default bg-black/60 backdrop-blur-[2px]"
           />
           <div className="drawer-panel absolute inset-y-0 left-0 flex h-full w-[min(85vw,320px)] flex-col overflow-y-auto border-r border-white/10 bg-[#0a0a0a] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] shadow-[14px_0_36px_rgba(0,0,0,0.45)]">
-            <div className="flex min-w-0 items-center gap-3">
+            <Brand />
+            <div className="mt-4 flex min-w-0 items-center gap-3">
               <span
                 aria-hidden="true"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[13px] font-medium uppercase text-[#ededed]"
