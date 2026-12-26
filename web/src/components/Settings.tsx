@@ -2,7 +2,7 @@ import { Check, LoaderCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, updateServer, type GorvixServer } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { INPUT_CLASS, LABEL_CLASS } from './ui'
+import { CPU_PRESETS, INPUT_CLASS, LABEL_CLASS, LimitSelect, RAM_PRESETS, ramLabel } from './ui'
 
 interface SettingsProps {
   server: GorvixServer
@@ -101,28 +101,24 @@ export default function Settings({ server, onSaved }: SettingsProps) {
             className={`${INPUT_CLASS} mt-1.5 resize-y font-mono text-[13px] leading-5`}
           />
         </label>
-        <label className="block min-w-0">
-          <span className={LABEL_CLASS}>{t('RAM limit (MB)')}</span>
-          <input
-            value={memory}
-            onChange={(event) => setMemory(event.target.value)}
-            type="number"
-            min={1}
-            inputMode="numeric"
-            className={`${INPUT_CLASS} mt-1.5`}
-          />
-        </label>
-        <label className="block min-w-0">
-          <span className={LABEL_CLASS}>{t('CPU limit (%)')}</span>
-          <input
-            value={cpu}
-            onChange={(event) => setCpu(event.target.value)}
-            type="number"
-            min={1}
-            inputMode="numeric"
-            className={`${INPUT_CLASS} mt-1.5`}
-          />
-        </label>
+        <LimitSelect
+          label={t('Limit RAM')}
+          value={memory}
+          onChange={setMemory}
+          presets={RAM_PRESETS}
+          format={ramLabel}
+          t={t}
+          selectClassName="mt-1.5"
+        />
+        <LimitSelect
+          label={t('Limit CPU')}
+          value={cpu}
+          onChange={setCpu}
+          presets={CPU_PRESETS}
+          format={(value) => `${value}%`}
+          t={t}
+          selectClassName="mt-1.5"
+        />
       </div>
 
       {error && (

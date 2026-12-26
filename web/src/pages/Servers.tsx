@@ -4,7 +4,7 @@ import { CloneDialog } from '../components/Clone'
 import { PowerGroup, ServerMenu, type PowerAction } from '../components/Actions'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
-import { INPUT_CLASS, LABEL_CLASS, StatusDot, statusLabel, EmptyState, ListSkeleton } from '../components/ui'
+import { CPU_PRESETS, INPUT_CLASS, LABEL_CLASS, LimitSelect, RAM_PRESETS, StatusDot, ramLabel, statusLabel, EmptyState, ListSkeleton } from '../components/ui'
 import {
   ApiError,
   createServer,
@@ -525,26 +525,22 @@ function CreateForm({
             className={`mt-2 font-mono ${INPUT_CLASS}`}
           />
         </label>
-        <label className="block min-w-0">
-          <span className={LABEL_CLASS}>{t('Limit RAM (MB)')}</span>
-          <input
-            value={memory}
-            onChange={(e) => setMemory(e.target.value)}
-            type="number"
-            min={16}
-            className={`mt-2 font-mono ${INPUT_CLASS}`}
-          />
-        </label>
-        <label className="block min-w-0">
-          <span className={LABEL_CLASS}>{t('Limit CPU (%)')}</span>
-          <input
-            value={cpu}
-            onChange={(e) => setCpu(e.target.value)}
-            type="number"
-            min={1}
-            className={`mt-2 font-mono ${INPUT_CLASS}`}
-          />
-        </label>
+        <LimitSelect
+          label={t('Limit RAM')}
+          value={memory}
+          onChange={setMemory}
+          presets={RAM_PRESETS}
+          format={ramLabel}
+          t={t}
+        />
+        <LimitSelect
+          label={t('Limit CPU')}
+          value={cpu}
+          onChange={setCpu}
+          presets={CPU_PRESETS}
+          format={(value) => `${value}%`}
+          t={t}
+        />
       </div>
       <p className="mt-3 text-[13px] text-[#71717a]">
         {t('Port dialokasikan otomatis dan tersedia sebagai env PORT di server.')}

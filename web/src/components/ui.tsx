@@ -23,6 +23,55 @@ export const INPUT_CLASS =
 export const LABEL_CLASS =
   'text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]'
 
+export const RAM_PRESETS = [256, 512, 1024, 2048, 4096, 8192]
+
+export const CPU_PRESETS = [50, 100, 200, 300, 400]
+
+export function ramLabel(mb: number): string {
+  return mb >= 1024 && mb % 1024 === 0 ? `${mb / 1024} GB` : `${mb} MB`
+}
+
+export function LimitSelect({
+  label,
+  value,
+  onChange,
+  presets,
+  format,
+  t,
+  selectClassName,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  presets: number[]
+  format: (value: number) => string
+  t: TranslateFn
+  selectClassName?: string
+}) {
+  const current = Number(value)
+  const options =
+    Number.isFinite(current) && current > 0 && !presets.includes(current)
+      ? [current, ...presets]
+      : presets
+  return (
+    <label className="block min-w-0">
+      <span className={LABEL_CLASS}>{label}</span>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={`${INPUT_CLASS} ${selectClassName ?? 'mt-2'}`}
+      >
+        {options.map((option) => (
+          <option key={option} value={option} className="bg-[#0a0a0a]">
+            {format(option)}
+            {option === current && !presets.includes(option) ? ` (${t('saat ini')})` : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 export function StatusDot({ status }: { status: ServerStatus }) {
   const color =
     status === 'running'
