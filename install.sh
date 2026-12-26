@@ -15,6 +15,7 @@ RAW_EMAIL=${GORVIX_ADMIN_EMAIL:-}
 RAW_PASSWORD=${GORVIX_ADMIN_PASSWORD:-}
 RAW_RUNTIME=${GORVIX_RUNTIME:-}
 RAW_INSTALL_DOCKER=${GORVIX_INSTALL_DOCKER:-}
+RAW_LANG=${GORVIX_LANG:-}
 ASSUME_YES=0
 [ "${GORVIX_YES:-}" = "1" ] && ASSUME_YES=1
 for arg in "$@"; do
@@ -31,8 +32,10 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+LANG_CHOICE=id
+WARN_WORD=peringatan
 say() { printf '%s\n' "$*"; }
-warn() { printf 'peringatan: %s\n' "$*" >&2; }
+warn() { printf '%s: %s\n' "$WARN_WORD" "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 cat <<'EOF'
@@ -73,25 +76,247 @@ ask() {
   [ "$INTERACTIVE" = "1" ] || return 0
   printf '%s [%s]: ' "$1" "$2"
   if IFS= read -r reply <&3; then
-    [ -n "$reply" ] && ANSWER=$reply
+    if [ -n "$reply" ]; then
+      ANSWER=$reply
+    fi
   else
     INTERACTIVE=0
   fi
 }
 
-ask_yes_no() {
+if [ -n "$RAW_LANG" ]; then
+  case $RAW_LANG in
+    en|id) LANG_CHOICE=$RAW_LANG ;;
+    *) die "GORVIX_LANG must be en or id / GORVIX_LANG harus en atau id." ;;
+  esac
+elif [ "$INTERACTIVE" = "1" ]; then
   while :; do
-    ask "$1 (y/n)" "$2"
-    case $ANSWER in
-      y|Y|yes|YES|ya|YA|1) ANSWER=1; return 0 ;;
-      n|N|no|NO|tidak|TIDAK|0) ANSWER=0; return 0 ;;
-      *) [ "$INTERACTIVE" = "1" ] || { ANSWER=0; return 0; }
-         say "Jawab y atau n ya." ;;
-    esac
+    say "Choose language / Pilih bahasa:"
+    say "  1. English"
+    say "  2. Bahasa Indonesia (default)"
+    printf 'Number / Nomor [2]: '
+    if IFS= read -r reply <&3; then
+      case $reply in
+        ""|2) LANG_CHOICE=id; break ;;
+        1) LANG_CHOICE=en; break ;;
+        *) say "Type 1 or 2 / Ketik 1 atau 2."; say "" ;;
+      esac
+    else
+      INTERACTIVE=0
+      LANG_CHOICE=id
+      break
+    fi
+  done
+  say ""
+fi
+
+if [ "$LANG_CHOICE" = "en" ]; then
+  WARN_WORD=warning
+  T_LINUX_ONLY="Gorvix only supports Linux servers."
+  T_TARGET_LINUX="Linux without systemd"
+  T_TARGET_DETECTED="Detected target"
+  T_HOME_UNKNOWN="HOME is unknown; set GORVIX_INSTALL_DIR."
+  T_RUNTIME_INVALID="GORVIX_RUNTIME must be docker or process."
+  T_DOCKER_TERMUX="Docker cannot run on Android/Termux/proot, using process mode."
+  T_RUNTIME_TERMUX="Runtime mode: process (Docker is not available on this target)"
+  T_RUNTIME_Q="Server runtime mode:"
+  T_RUNTIME_DOCKER="Docker"
+  T_RUNTIME_PROCESS="Process"
+  T_CHOOSE_NUMBER="Type the number:"
+  T_NUMBER_INVALID="Type 1 or 2."
+  T_DOCKER_READY="Docker is already installed, using it right away."
+  T_INSTALL_DOCKER_Q="Docker is not installed yet, install it too with the official get.docker.com script?"
+  T_YES="Yes"
+  T_NO="No"
+  T_INSTALL_DOCKER_INVALID="GORVIX_INSTALL_DOCKER must be 1 or 0."
+  T_DOCKER_SKIPPED="Docker will not be installed, falling back to process mode."
+  T_DOCKER_NOT_ROOT="Docker is not installed and the installer is not running as root, falling back to process mode."
+  T_PORT_Q="Panel port"
+  T_PORT_NUMBER="The port must be a number."
+  T_PORT_RANGE="The port must be between 1 and 65535."
+  T_PORT_INVALID="Invalid port"
+  T_EMAIL_Q="Admin email"
+  T_EMAIL_RETRY="That email does not look valid, try again."
+  T_EMAIL_INVALID="Invalid admin email"
+  T_FOLDER_Q="Install folder"
+  T_START_Q="Start Gorvix right after installing?"
+  T_NO_START_INVALID="GORVIX_NO_START must be 1 or 0."
+  T_SUMMARY="Install summary:"
+  T_SUM_TARGET="Target"
+  T_SUM_RUNTIME="Runtime"
+  T_SUM_DOCKER="Docker"
+  T_SUM_DOCKER_INSTALL="installed too via get.docker.com"
+  T_SUM_PORT="Port"
+  T_SUM_EMAIL="Email"
+  T_SUM_FOLDER="Folder"
+  T_SUM_START="Start"
+  T_SUM_START_NOW="right after installing"
+  T_SUM_START_MANUAL="no, start it manually later"
+  T_CONFIRM_Q="Continue installing with these choices?"
+  T_CANCELLED="Install cancelled."
+  T_INSTALLING_DOCKER="Installing Docker via get.docker.com ..."
+  T_DOCKER_INSTALLED="Docker is installed and ready to use."
+  T_DOCKER_FAILED="Installing Docker failed, falling back to process mode."
+  T_CANNOT_CREATE="cannot create"
+  T_PASSWORD_FAILED="failed to generate a password; set GORVIX_ADMIN_PASSWORD."
+  T_CHECKSUM_MISMATCH="checksum does not match (the download is damaged or tampered with)"
+  T_DOWNLOAD="Download"
+  T_FROM="from"
+  T_CHECKSUM_MISSING="sha256sums.txt is not available in this release; continuing without checksum verification."
+  T_BUILD_SOURCE="Building from source"
+  T_FRONTEND_FAILED="frontend build failed; the binary uses a placeholder UI (the API still works)."
+  T_NPM_MISSING="npm is not available; the binary uses a placeholder UI (the API still works)."
+  T_ARCH_NO_BINARY="has no release binary; trying to build from source"
+  T_DOWNLOAD_FAILED="downloading the release binary failed; trying to build from source."
+  T_BUILD_FAILED="download failed and building from source is not possible (needs Go + git, or check the connection/release version)."
+  T_IMAGES_FAILED="egg images were not downloaded; built-in eggs stay empty until the images folder is filled (custom eggs can still be imported)"
+  T_SYSTEMD_FAILED="creating/running the systemd service failed; falling back to nohup."
+  T_RUNNING_AT="Gorvix is running at"
+  T_NOT_RESPONDING="Gorvix is not answering yet at"
+  T_CHECK="check"
+  T_CHECK_LOG="check the log"
+  T_INSTALLED="Gorvix is installed in"
+  T_TARGET_WORD="target"
+  T_RUNTIME_NOTE="also chosen when creating a server in the panel"
+  T_PASSWORD_ONCE="Admin password (shown only this once, keep it safe)"
+  T_PASSWORD_SET="Admin password: as set in GORVIX_ADMIN_PASSWORD."
+  T_PASSWORD_KEPT="Admin password: unchanged (existing data is reused)."
+  T_LINGER="To keep it running after logout"
+  T_PROCESS="Process"
+  T_PID_AT="pid in"
+  T_LOG_AT="log in"
+  T_RESTART_MANUAL="Manual restart"
+  T_THEN="then"
+  T_NOT_STARTED="Not started yet. Run it with"
+  T_TERMUX_NOTES="Android/Termux/proot notes:"
+  T_TERMUX_NOTE1="systemd is not used here; Gorvix runs via nohup in this session."
+  T_TERMUX_NOTE2="Keep the Termux/proot session alive; on Termux run termux-wake-lock"
+  T_TERMUX_NOTE3="so Android does not kill the process, and turn off battery optimization"
+  T_TERMUX_NOTE4="for Termux."
+  T_TERMUX_NOTE5="From another device on the same network"
+  T_TERMUX_NOTE6="(for example a Tailscale/LAN IP). Process mode (without Docker) fits here."
+  T_CHANGE_PASSWORD="After the first login, change the admin password from account settings."
+else
+  WARN_WORD=peringatan
+  T_LINUX_ONLY="Gorvix cuma mendukung server Linux."
+  T_TARGET_LINUX="Linux tanpa systemd"
+  T_TARGET_DETECTED="Target terdeteksi"
+  T_HOME_UNKNOWN="HOME tidak diketahui; atur GORVIX_INSTALL_DIR."
+  T_RUNTIME_INVALID="GORVIX_RUNTIME harus docker atau process."
+  T_DOCKER_TERMUX="Docker tidak bisa jalan di Android/Termux/proot, pakai mode proses."
+  T_RUNTIME_TERMUX="Mode runtime: proses (Docker tidak tersedia di target ini)"
+  T_RUNTIME_Q="Mode runtime server:"
+  T_RUNTIME_DOCKER="Docker"
+  T_RUNTIME_PROCESS="Proses"
+  T_CHOOSE_NUMBER="Ketik nomornya:"
+  T_NUMBER_INVALID="Ketik 1 atau 2."
+  T_DOCKER_READY="Docker sudah terpasang, langsung dipakai."
+  T_INSTALL_DOCKER_Q="Docker belum terpasang, pasang sekalian pakai script resmi get.docker.com?"
+  T_YES="Ya"
+  T_NO="Tidak"
+  T_INSTALL_DOCKER_INVALID="GORVIX_INSTALL_DOCKER harus 1 atau 0."
+  T_DOCKER_SKIPPED="Docker tidak dipasang, fallback ke mode proses."
+  T_DOCKER_NOT_ROOT="Docker belum terpasang dan installer tidak jalan sebagai root, fallback ke mode proses."
+  T_PORT_Q="Port panel"
+  T_PORT_NUMBER="Port harus angka ya."
+  T_PORT_RANGE="Port harus antara 1 dan 65535 ya."
+  T_PORT_INVALID="Port tidak valid"
+  T_EMAIL_Q="Email admin"
+  T_EMAIL_RETRY="Emailnya kelihatan tidak valid, coba lagi ya."
+  T_EMAIL_INVALID="Email admin tidak valid"
+  T_FOLDER_Q="Folder install"
+  T_START_Q="Langsung jalankan Gorvix setelah install?"
+  T_NO_START_INVALID="GORVIX_NO_START harus 1 atau 0."
+  T_SUMMARY="Ringkasan install:"
+  T_SUM_TARGET="Target"
+  T_SUM_RUNTIME="Runtime"
+  T_SUM_DOCKER="Docker"
+  T_SUM_DOCKER_INSTALL="dipasang sekalian via get.docker.com"
+  T_SUM_PORT="Port"
+  T_SUM_EMAIL="Email"
+  T_SUM_FOLDER="Folder"
+  T_SUM_START="Jalan"
+  T_SUM_START_NOW="langsung setelah install"
+  T_SUM_START_MANUAL="tidak, jalanin manual nanti"
+  T_CONFIRM_Q="Lanjut install dengan pilihan ini?"
+  T_CANCELLED="Install dibatalkan."
+  T_INSTALLING_DOCKER="Memasang Docker via get.docker.com ..."
+  T_DOCKER_INSTALLED="Docker terpasang dan siap dipakai."
+  T_DOCKER_FAILED="Pasang Docker gagal, fallback ke mode proses."
+  T_CANNOT_CREATE="tidak bisa membuat"
+  T_PASSWORD_FAILED="gagal generate password; atur GORVIX_ADMIN_PASSWORD."
+  T_CHECKSUM_MISMATCH="checksum tidak cocok (download rusak atau dimanipulasi)"
+  T_DOWNLOAD="Download"
+  T_FROM="dari"
+  T_CHECKSUM_MISSING="sha256sums.txt tidak tersedia di rilis ini; lanjut tanpa verifikasi checksum."
+  T_BUILD_SOURCE="Build dari source"
+  T_FRONTEND_FAILED="build frontend gagal; binary pakai placeholder UI (API tetap jalan)."
+  T_NPM_MISSING="npm tidak ada; binary pakai placeholder UI (API tetap jalan)."
+  T_ARCH_NO_BINARY="tidak ada binary rilisnya; coba build dari source"
+  T_DOWNLOAD_FAILED="download binary rilis gagal; coba build dari source."
+  T_BUILD_FAILED="download gagal dan build dari source tidak bisa (butuh Go + git, atau periksa koneksi/versi rilis)."
+  T_IMAGES_FAILED="egg images tidak terdownload; egg bawaan kosong sampai folder images diisi (egg custom tetap bisa diimport)"
+  T_SYSTEMD_FAILED="systemd service gagal dibuat/dijalankan; fallback nohup."
+  T_RUNNING_AT="Gorvix jalan di"
+  T_NOT_RESPONDING="Gorvix belum menjawab di"
+  T_CHECK="cek"
+  T_CHECK_LOG="cek log"
+  T_INSTALLED="Gorvix terinstall di"
+  T_TARGET_WORD="target"
+  T_RUNTIME_NOTE="dipilih juga saat buat server di panel"
+  T_PASSWORD_ONCE="Password admin (cuma tampil sekali ini, simpan baik-baik)"
+  T_PASSWORD_SET="Password admin: sesuai GORVIX_ADMIN_PASSWORD yang kamu atur."
+  T_PASSWORD_KEPT="Password admin: tidak diubah (data lama dipakai lagi)."
+  T_LINGER="Biar tetap jalan setelah logout"
+  T_PROCESS="Proses"
+  T_PID_AT="pid di"
+  T_LOG_AT="log di"
+  T_RESTART_MANUAL="Restart manual"
+  T_THEN="lalu"
+  T_NOT_STARTED="Belum dijalankan. Jalanin"
+  T_TERMUX_NOTES="Catatan Android/Termux/proot:"
+  T_TERMUX_NOTE1="systemd tidak dipakai di sini; Gorvix jalan via nohup di dalam sesi ini."
+  T_TERMUX_NOTE2="Jaga sesi Termux/proot tetap hidup; di Termux jalankan termux-wake-lock"
+  T_TERMUX_NOTE3="biar Android tidak membunuh prosesnya, dan matikan battery optimization"
+  T_TERMUX_NOTE4="buat Termux."
+  T_TERMUX_NOTE5="Dari perangkat lain di jaringan yang sama"
+  T_TERMUX_NOTE6="(mis. IP Tailscale/LAN). Mode proses (tanpa Docker) yang cocok di sini."
+  T_CHANGE_PASSWORD="Setelah login pertama, ganti password admin dari pengaturan akun."
+fi
+
+ask_choice() {
+  choice_default=$4
+  ANSWER=$choice_default
+  [ "$INTERACTIVE" = "1" ] || return 0
+  while :; do
+    say "$1"
+    say "  1. $2"
+    say "  2. $3"
+    printf '%s [%s]: ' "$T_CHOOSE_NUMBER" "$choice_default"
+    if IFS= read -r reply <&3; then
+      case $reply in
+        "") ANSWER=$choice_default; return 0 ;;
+        1|2) ANSWER=$reply; return 0 ;;
+        *) say "$T_NUMBER_INVALID"; say "" ;;
+      esac
+    else
+      INTERACTIVE=0
+      ANSWER=$choice_default
+      return 0
+    fi
   done
 }
 
-[ "$(uname -s)" = "Linux" ] || die "Gorvix cuma mendukung server Linux."
+ask_yes_no() {
+  ask_choice "$1" "$T_YES" "$T_NO" "$2"
+  if [ "$ANSWER" = "1" ]; then
+    ANSWER=1
+  else
+    ANSWER=0
+  fi
+}
+
+[ "$(uname -s)" = "Linux" ] || die "$T_LINUX_ONLY"
 
 case $(uname -m) in
   x86_64|amd64) ARCH=amd64 ;;
@@ -128,9 +353,9 @@ elif [ "$HAS_SYSTEMD" = "1" ]; then
   TARGET_LABEL="VPS / Linux systemd"
 else
   TARGET=linux
-  TARGET_LABEL="Linux tanpa systemd"
+  TARGET_LABEL=$T_TARGET_LINUX
 fi
-say "Target terdeteksi: $TARGET ($TARGET_LABEL)"
+say "$T_TARGET_DETECTED: $TARGET ($TARGET_LABEL)"
 
 if [ -n "${GORVIX_INSTALL_DIR:-}" ]; then
   DEFAULT_INSTALL_DIR=$GORVIX_INSTALL_DIR
@@ -139,7 +364,7 @@ elif [ "$IS_ROOT" = "1" ] && [ "$TARGET" != "termux" ]; then
 elif [ -n "${HOME:-}" ]; then
   DEFAULT_INSTALL_DIR=$HOME/gorvix
 else
-  die "HOME tidak diketahui; atur GORVIX_INSTALL_DIR."
+  die "$T_HOME_UNKNOWN"
 fi
 
 stored_peek() {
@@ -161,44 +386,48 @@ if [ -z "$RUNTIME" ]; then
 fi
 case $RUNTIME in
   docker|process) ;;
-  *) die "GORVIX_RUNTIME harus docker atau process." ;;
+  *) die "$T_RUNTIME_INVALID" ;;
 esac
 if [ "$TARGET" = "termux" ]; then
   if [ "$RUNTIME" = "docker" ]; then
-    warn "Docker tidak bisa jalan di Android/Termux/proot, pakai mode proses."
+    warn "$T_DOCKER_TERMUX"
   fi
   RUNTIME=process
-  say "Mode runtime: proses (Docker tidak tersedia di target ini)"
+  say "$T_RUNTIME_TERMUX"
 elif [ -z "$RAW_RUNTIME" ]; then
-  while :; do
-    ask "Mode runtime server, docker atau process" "$RUNTIME"
-    case $ANSWER in
-      docker|process) RUNTIME=$ANSWER; break ;;
-      *) say "Pilih docker atau process ya." ;;
-    esac
-  done
+  if [ "$RUNTIME" = "docker" ]; then
+    runtime_default=1
+  else
+    runtime_default=2
+  fi
+  ask_choice "$T_RUNTIME_Q" "$T_RUNTIME_DOCKER" "$T_RUNTIME_PROCESS" "$runtime_default"
+  if [ "$ANSWER" = "1" ]; then
+    RUNTIME=docker
+  else
+    RUNTIME=process
+  fi
 fi
 
 INSTALL_DOCKER=0
 if [ "$RUNTIME" = "docker" ]; then
   if [ "$HAS_DOCKER" = "1" ]; then
-    say "Docker sudah terpasang, langsung dipakai."
+    say "$T_DOCKER_READY"
   elif [ "$IS_ROOT" = "1" ] && [ "$TARGET" != "termux" ]; then
     case $RAW_INSTALL_DOCKER in
       1) INSTALL_DOCKER=1 ;;
       0) INSTALL_DOCKER=0 ;;
       "")
-        ask_yes_no "Docker belum terpasang, pasang sekalian pakai script resmi get.docker.com" "y"
+        ask_yes_no "$T_INSTALL_DOCKER_Q" "1"
         INSTALL_DOCKER=$ANSWER
         ;;
-      *) die "GORVIX_INSTALL_DOCKER harus 1 atau 0." ;;
+      *) die "$T_INSTALL_DOCKER_INVALID" ;;
     esac
     if [ "$INSTALL_DOCKER" = "0" ]; then
-      warn "Docker tidak dipasang, fallback ke mode proses."
+      warn "$T_DOCKER_SKIPPED"
       RUNTIME=process
     fi
   else
-    warn "Docker belum terpasang dan installer tidak jalan sebagai root, fallback ke mode proses."
+    warn "$T_DOCKER_NOT_ROOT"
     RUNTIME=process
   fi
 fi
@@ -214,45 +443,45 @@ fi
 PORT=${PORT:-8080}
 if [ -z "$RAW_PORT" ] && [ -z "$RAW_ADDR" ]; then
   while :; do
-    ask "Port panel" "$PORT"
+    ask "$T_PORT_Q" "$PORT"
     case $ANSWER in
-      ''|*[!0-9]*) say "Port harus angka ya." ;;
+      ''|*[!0-9]*) say "$T_PORT_NUMBER" ;;
       *)
         if [ "$ANSWER" -ge 1 ] && [ "$ANSWER" -le 65535 ]; then
           PORT=$ANSWER
           break
         fi
-        say "Port harus antara 1 dan 65535 ya."
+        say "$T_PORT_RANGE"
         ;;
     esac
   done
 fi
 case $PORT in
-  ''|*[!0-9]*) die "Port tidak valid: $PORT" ;;
+  ''|*[!0-9]*) die "$T_PORT_INVALID: $PORT" ;;
 esac
 if [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
-  die "Port harus antara 1 dan 65535."
+  die "$T_PORT_RANGE"
 fi
 
 ADMIN_EMAIL=${RAW_EMAIL:-$(stored_peek GORVIX_ADMIN_EMAIL)}
 ADMIN_EMAIL=${ADMIN_EMAIL:-admin@gorvix.local}
 if [ -z "$RAW_EMAIL" ]; then
   while :; do
-    ask "Email admin" "$ADMIN_EMAIL"
+    ask "$T_EMAIL_Q" "$ADMIN_EMAIL"
     case $ANSWER in
       *@*.*) ADMIN_EMAIL=$ANSWER; break ;;
-      *) say "Emailnya kelihatan tidak valid, coba lagi ya." ;;
+      *) say "$T_EMAIL_RETRY" ;;
     esac
   done
 fi
 case $ADMIN_EMAIL in
   *@*.*) ;;
-  *) die "Email admin tidak valid: $ADMIN_EMAIL" ;;
+  *) die "$T_EMAIL_INVALID: $ADMIN_EMAIL" ;;
 esac
 
 INSTALL_DIR=$DEFAULT_INSTALL_DIR
 if [ -z "${GORVIX_INSTALL_DIR:-}" ]; then
-  ask "Folder install" "$INSTALL_DIR"
+  ask "$T_FOLDER_Q" "$INSTALL_DIR"
   INSTALL_DIR=$ANSWER
 fi
 
@@ -261,10 +490,10 @@ case ${GORVIX_NO_START:-} in
   1) START_NOW=0 ;;
   0) START_NOW=1 ;;
   "")
-    ask_yes_no "Langsung jalankan Gorvix setelah install" "y"
+    ask_yes_no "$T_START_Q" "1"
     START_NOW=$ANSWER
     ;;
-  *) die "GORVIX_NO_START harus 1 atau 0." ;;
+  *) die "$T_NO_START_INVALID" ;;
 esac
 
 if [ -n "$RAW_ADDR" ]; then
@@ -278,24 +507,24 @@ case $HOST in
 esac
 
 say ""
-say "Ringkasan install:"
-say "  Target  : $TARGET ($TARGET_LABEL)"
-say "  Runtime : $RUNTIME"
+say "$T_SUMMARY"
+say "  $T_SUM_TARGET  : $TARGET ($TARGET_LABEL)"
+say "  $T_SUM_RUNTIME : $RUNTIME"
 if [ "$INSTALL_DOCKER" = "1" ]; then
-  say "  Docker  : dipasang sekalian via get.docker.com"
+  say "  $T_SUM_DOCKER  : $T_SUM_DOCKER_INSTALL"
 fi
-say "  Port    : $PORT"
-say "  Email   : $ADMIN_EMAIL"
-say "  Folder  : $INSTALL_DIR"
+say "  $T_SUM_PORT    : $PORT"
+say "  $T_SUM_EMAIL   : $ADMIN_EMAIL"
+say "  $T_SUM_FOLDER  : $INSTALL_DIR"
 if [ "$START_NOW" = "1" ]; then
-  say "  Jalan   : langsung setelah install"
+  say "  $T_SUM_START   : $T_SUM_START_NOW"
 else
-  say "  Jalan   : tidak, jalanin manual nanti"
+  say "  $T_SUM_START   : $T_SUM_START_MANUAL"
 fi
 
 if [ "$INTERACTIVE" = "1" ] && [ "$ASSUME_YES" = "0" ]; then
-  ask_yes_no "Lanjut install dengan pilihan ini" "y"
-  [ "$ANSWER" = "1" ] || die "Install dibatalkan."
+  ask_yes_no "$T_CONFIRM_Q" "1"
+  [ "$ANSWER" = "1" ] || die "$T_CANCELLED"
 fi
 
 fetch() {
@@ -309,7 +538,7 @@ fetch() {
 }
 
 install_docker() {
-  say "Memasang Docker via get.docker.com ..."
+  say "$T_INSTALLING_DOCKER"
   docker_script=$(mktemp "${TMPDIR:-/tmp}/gorvix-docker.XXXXXX") || return 1
   if ! fetch "https://get.docker.com" "$docker_script"; then
     rm -f "$docker_script"
@@ -330,14 +559,14 @@ install_docker() {
 if [ "$INSTALL_DOCKER" = "1" ]; then
   if install_docker; then
     HAS_DOCKER=1
-    say "Docker terpasang dan siap dipakai."
+    say "$T_DOCKER_INSTALLED"
   else
-    warn "Pasang Docker gagal, fallback ke mode proses."
+    warn "$T_DOCKER_FAILED"
     RUNTIME=process
   fi
 fi
 
-mkdir -p "$INSTALL_DIR/data" || die "tidak bisa membuat $INSTALL_DIR"
+mkdir -p "$INSTALL_DIR/data" || die "$T_CANNOT_CREATE $INSTALL_DIR"
 INSTALL_DIR=$(cd "$INSTALL_DIR" && pwd)
 BIN=$INSTALL_DIR/gorvix
 ENV_FILE=$INSTALL_DIR/.gorvix-env
@@ -359,7 +588,7 @@ if [ -z "$ADMIN_PASSWORD" ]; then
 fi
 if [ -z "$ADMIN_PASSWORD" ] && [ "$FIRST_INSTALL" = "1" ]; then
   ADMIN_PASSWORD=$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 20)
-  [ -n "$ADMIN_PASSWORD" ] || die "gagal generate password; atur GORVIX_ADMIN_PASSWORD."
+  [ -n "$ADMIN_PASSWORD" ] || die "$T_PASSWORD_FAILED"
   GENERATED_PASSWORD=$ADMIN_PASSWORD
 fi
 
@@ -376,21 +605,21 @@ verify_checksum() {
   expected=$(grep -E "[[:space:]]$2\$" "$3" 2>/dev/null | awk '{print $1}' | head -n 1)
   [ -n "$expected" ] || return 0
   actual=$(sha256sum "$1" | awk '{print $1}')
-  [ "$actual" = "$expected" ] || die "checksum $2 tidak cocok (download rusak atau dimanipulasi)."
+  [ "$actual" = "$expected" ] || die "checksum $2 $T_CHECKSUM_MISMATCH."
 }
 
 download_release() {
   [ -n "$ARCH" ] || return 1
   base=$(release_base)
   asset="gorvix-linux-$ARCH"
-  say "Download $asset ($VERSION) dari github.com/$REPO ..."
+  say "$T_DOWNLOAD $asset ($VERSION) $T_FROM github.com/$REPO ..."
   fetch "$base/$asset" "$INSTALL_DIR/.gorvix.new" || return 1
   [ -s "$INSTALL_DIR/.gorvix.new" ] || return 1
   if fetch "$base/sha256sums.txt" "$INSTALL_DIR/.sha256sums.txt"; then
     verify_checksum "$INSTALL_DIR/.gorvix.new" "$asset" "$INSTALL_DIR/.sha256sums.txt"
     rm -f "$INSTALL_DIR/.sha256sums.txt"
   else
-    warn "sha256sums.txt tidak tersedia di rilis ini; lanjut tanpa verifikasi checksum."
+    warn "$T_CHECKSUM_MISSING"
   fi
   chmod +x "$INSTALL_DIR/.gorvix.new"
   mv -f "$INSTALL_DIR/.gorvix.new" "$BIN"
@@ -414,7 +643,7 @@ download_images() {
 
 build_from_source() {
   command -v git >/dev/null 2>&1 && command -v go >/dev/null 2>&1 || return 1
-  say "Build dari source (github.com/$REPO) ..."
+  say "$T_BUILD_SOURCE (github.com/$REPO) ..."
   TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gorvix-install.XXXXXX")
   if [ "$VERSION" = "latest" ]; then
     git clone --depth 1 "https://github.com/$REPO.git" "$TMP_DIR/src" </dev/null || return 1
@@ -428,10 +657,10 @@ build_from_source() {
       mkdir -p "$TMP_DIR/src/backend/internal/webui/dist"
       cp -R "$TMP_DIR/src/web/dist/." "$TMP_DIR/src/backend/internal/webui/dist/"
     else
-      warn "build frontend gagal; binary pakai placeholder UI (API tetap jalan)."
+      warn "$T_FRONTEND_FAILED"
     fi
   else
-    warn "npm tidak ada; binary pakai placeholder UI (API tetap jalan)."
+    warn "$T_NPM_MISSING"
   fi
   (cd "$TMP_DIR/src/backend" && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" \
       -o "$INSTALL_DIR/.gorvix.new" ./cmd/gorvix </dev/null) || return 1
@@ -448,13 +677,13 @@ build_from_source() {
 if ! download_release; then
   rm -f "$INSTALL_DIR/.gorvix.new"
   if [ -z "$ARCH" ]; then
-    warn "arch $(uname -m) tidak ada binary rilisnya; coba build dari source."
+    warn "arch $(uname -m) $T_ARCH_NO_BINARY."
   else
-    warn "download binary rilis gagal; coba build dari source."
+    warn "$T_DOWNLOAD_FAILED"
   fi
-  build_from_source || die "download gagal dan build dari source tidak bisa (butuh Go + git, atau periksa koneksi/versi rilis)."
+  build_from_source || die "$T_BUILD_FAILED"
 fi
-download_images || warn "egg images tidak terdownload; egg bawaan kosong sampai folder $INSTALL_DIR/images diisi (egg custom tetap bisa diimport)."
+download_images || warn "$T_IMAGES_FAILED: $INSTALL_DIR/images."
 
 {
   printf 'GORVIX_ADDR=%s\n' "$ADDR"
@@ -575,7 +804,7 @@ elif [ "$TARGET" = "vps" ]; then
   if start_systemd; then
     MODE=systemd
   else
-    warn "systemd service gagal dibuat/dijalankan; fallback nohup."
+    warn "$T_SYSTEMD_FAILED"
     start_nohup
     MODE=nohup
   fi
@@ -586,54 +815,54 @@ fi
 
 if [ "$MODE" != "none" ]; then
   if wait_healthy; then
-    say "Gorvix jalan di http://localhost:$PORT"
+    say "$T_RUNNING_AT http://localhost:$PORT"
   else
-    warn "Gorvix belum menjawab di http://$HOST:$PORT/api/health."
+    warn "$T_NOT_RESPONDING http://$HOST:$PORT/api/health."
     if [ "$MODE" = "systemd" ]; then
-      warn "cek: $SYSTEMD_CMD status gorvix; journalctl -u gorvix -n 50"
+      warn "$T_CHECK: $SYSTEMD_CMD status gorvix; journalctl -u gorvix -n 50"
     else
-      warn "cek log: tail -n 50 $INSTALL_DIR/gorvix.log"
+      warn "$T_CHECK_LOG: tail -n 50 $INSTALL_DIR/gorvix.log"
     fi
     exit 1
   fi
 fi
 
 say ""
-say "Gorvix terinstall di $INSTALL_DIR (target: $TARGET)"
+say "$T_INSTALLED $INSTALL_DIR ($T_TARGET_WORD: $TARGET)"
 say "  URL     : http://localhost:$PORT"
 say "  Email   : $ADMIN_EMAIL"
-say "  Runtime : $RUNTIME (dipilih juga saat buat server di panel)"
+say "  Runtime : $RUNTIME ($T_RUNTIME_NOTE)"
 if [ -n "$GENERATED_PASSWORD" ]; then
-  say "  Password admin (cuma tampil sekali ini, simpan baik-baik): $GENERATED_PASSWORD"
+  say "  $T_PASSWORD_ONCE: $GENERATED_PASSWORD"
 elif [ "$FIRST_INSTALL" = "1" ] && [ -n "$RAW_PASSWORD" ]; then
-  say "  Password admin: sesuai GORVIX_ADMIN_PASSWORD yang kamu atur."
+  say "  $T_PASSWORD_SET"
 elif [ "$FIRST_INSTALL" = "0" ]; then
-  say "  Password admin: tidak diubah (data lama dipakai lagi)."
+  say "  $T_PASSWORD_KEPT"
 fi
 case $MODE in
   systemd)
     say "  Service: $SYSTEMD_CMD status|restart|stop gorvix"
     if [ "$IS_ROOT" = "0" ]; then
-      say "  Biar tetap jalan setelah logout: loginctl enable-linger ${USER:-$(id -un)}"
+      say "  $T_LINGER: loginctl enable-linger ${USER:-$(id -un)}"
     fi
     ;;
   nohup)
-    say "  Proses: nohup, pid di $INSTALL_DIR/gorvix.pid, log di $INSTALL_DIR/gorvix.log"
-    say "  Restart manual: kill \$(cat $INSTALL_DIR/gorvix.pid), lalu $INSTALL_DIR/run.sh"
+    say "  $T_PROCESS: nohup, $T_PID_AT $INSTALL_DIR/gorvix.pid, $T_LOG_AT $INSTALL_DIR/gorvix.log"
+    say "  $T_RESTART_MANUAL: kill \$(cat $INSTALL_DIR/gorvix.pid), $T_THEN $INSTALL_DIR/run.sh"
     ;;
   none)
-    say "  Belum dijalankan. Jalanin: $INSTALL_DIR/run.sh"
+    say "  $T_NOT_STARTED: $INSTALL_DIR/run.sh"
     ;;
 esac
 if [ "$TARGET" = "termux" ]; then
   say ""
-  say "Catatan Android/Termux/proot:"
-  say "  - systemd tidak dipakai di sini; Gorvix jalan via nohup di dalam sesi ini."
-  say "  - Jaga sesi Termux/proot tetap hidup; di Termux jalankan termux-wake-lock"
-  say "    biar Android tidak membunuh prosesnya, dan matikan battery optimization"
-  say "    buat Termux."
-  say "  - Dari perangkat lain di jaringan yang sama: http://<IP-perangkat-ini>:$PORT"
-  say "    (mis. IP Tailscale/LAN). Mode proses (tanpa Docker) yang cocok di sini."
+  say "$T_TERMUX_NOTES"
+  say "  - $T_TERMUX_NOTE1"
+  say "  - $T_TERMUX_NOTE2"
+  say "    $T_TERMUX_NOTE3"
+  say "    $T_TERMUX_NOTE4"
+  say "  - $T_TERMUX_NOTE5: http://<IP>:$PORT"
+  say "    $T_TERMUX_NOTE6"
 fi
 say ""
-say "Setelah login pertama, ganti password admin dari pengaturan akun."
+say "$T_CHANGE_PASSWORD"
