@@ -83,16 +83,9 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
       onOpenServerTab(tab)
       return
     }
-    const lastServerId = window.localStorage.getItem('gorvix:lastServerId')
-    if (lastServerId) {
-      window.dispatchEvent(
-        new CustomEvent('gorvix:open-server-tab', { detail: { id: lastServerId, tab } }),
-      )
-    } else {
-      window.sessionStorage.setItem('gorvix:filesHint', '1')
-      window.dispatchEvent(new Event('gorvix:files-hint'))
-      onNavigate('servers')
-    }
+    window.sessionStorage.setItem('gorvix:pendingServerTab', tab)
+    window.dispatchEvent(new CustomEvent('gorvix:pick-server', { detail: tab }))
+    onNavigate('servers')
   }
 
   function openFiles() {
@@ -115,13 +108,14 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
     { label: t('Settings'), icon: Settings, active: page === 'settings', action: () => navigate('settings') },
   ]
 
+  interface DrawerGroup { label: string; hint?: string; items: DrawerItem[] }
   interface DrawerItem {
     label: string
     icon: LucideIcon
     active: boolean
     action: () => void
   }
-  const drawerGroups: Array<{ label: string; items: DrawerItem[] }> = [
+  const drawerGroups: DrawerGroup[] = [
     {
       label: t('Utama'),
       items: [
@@ -132,6 +126,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
     },
     {
       label: t('Server'),
+      hint: activeServerTab ? undefined : t('Pilih server dulu'),
       items: [
         { label: t('Console'), icon: SquareTerminal, active: activeServerTab === 'console', action: () => openServerTab('console') },
         { label: t('Backup'), icon: Archive, active: activeServerTab === 'backup', action: () => openServerTab('backup') },
@@ -273,6 +268,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
                 <div key={group.label} className="mt-4 first:mt-3">
                   <p className="px-3.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
                     {group.label}
+                    {group.hint && <span className="ml-2 normal-case tracking-normal text-[#52525b]">{group.hint}</span>}
                   </p>
                   <div className="mt-1.5 flex flex-col gap-0.5">
                     {group.items.map(({ label, icon: Icon, active, action }) => (

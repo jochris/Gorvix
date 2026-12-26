@@ -98,10 +98,6 @@ export default function ServerDetail({
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [effectiveTab])
 
-  useEffect(() => {
-    window.localStorage.setItem('gorvix:lastServerId', serverId)
-  }, [serverId])
-
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current
     try {
@@ -163,9 +159,6 @@ export default function ServerDetail({
     setError(null)
     try {
       await deleteServer(serverId)
-      if (window.localStorage.getItem('gorvix:lastServerId') === serverId) {
-        window.localStorage.removeItem('gorvix:lastServerId')
-      }
       onBack()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('Gagal menghapus server.'))

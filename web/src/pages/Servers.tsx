@@ -43,8 +43,8 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   const [busy, setBusy] = useState<{ id: string; action: PowerAction | 'delete' } | null>(null)
   const [cloneTarget, setCloneTarget] = useState<GorvixServer | null>(null)
   const loadSeqRef = useRef(0)
-  const [filesHint, setFilesHint] = useState(
-    () => window.sessionStorage.getItem('gorvix:filesHint') === '1',
+  const [pendingTab, setPendingTab] = useState<string | null>(
+    () => window.sessionStorage.getItem('gorvix:pendingServerTab'),
   )
 
   const refreshServers = useCallback(async () => {
@@ -57,16 +57,43 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   }, [])
 
   useEffect(() => {
-    function onHint() {
-      setFilesHint(true)
+    function onPick(event: Event) {
+      setPendingTab((event as CustomEvent<string>).detail ?? null)
     }
-    window.addEventListener('gorvix:files-hint', onHint)
-    return () => window.removeEventListener('gorvix:files-hint', onHint)
+    window.addEventListener('gorvix:pick-server', onPick)
+    return () => window.removeEventListener('gorvix:pick-server', onPick)
   }, [])
 
-  useEffect(() => {
-    if (filesHint) window.sessionStorage.removeItem('gorvix:filesHint')
-  }, [filesHint])
+  function clearPending() {
+    window.sessionStorage.removeItem('gorvix:pendingServerTab')
+    setPendingTab(null)
+  }
+
+  function openPicked(server: GorvixServer) {
+    if (pendingTab) {
+      const tab = pendingTab
+      clearPending()
+      window.dispatchEvent(
+        new CustomEvent('gorvix:open-server-tab', { detail: { id: server.id, tab } }),
+      )
+      return
+    }
+    onOpenServer(server.id)
+  }
+
+  const pendingLabel = pendingTab
+    ? t(
+        {
+          console: 'Console',
+          files: 'File',
+          backup: 'Backup',
+          schedule: 'Schedule',
+          database: 'Database',
+          subuser: 'Subuser',
+          settings: 'Settings',
+        }[pendingTab] ?? 'Console',
+      )
+    : null
 
   useEffect(() => {
     let cancelled = false
@@ -133,9 +160,6 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
     setError(null)
     try {
       await deleteServer(server.id)
-      if (window.localStorage.getItem('gorvix:lastServerId') === server.id) {
-        window.localStorage.removeItem('gorvix:lastServerId')
-      }
       setServers((prev) => prev?.filter((item) => item.id !== server.id) ?? prev)
       setNotice(t('Server "{nama}" dihapus.', { nama: server.name }))
     } catch (err) {
@@ -160,15 +184,15 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
 
   return (
     <Layout user={user} page="servers" title={t('Servers')} onNavigate={onNavigate} onLogout={onLogout}>
-      {filesHint && (
+      {pendingTab && (
         <div className="mb-4 flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3">
           <p className="min-w-0 flex-1 text-sm text-[#a1a1aa]">
-            {t('Pilih server dulu buat buka file managernya.')}
+            {t('Pilih server dulu buat buka {menu}-nya.', { menu: pendingLabel ?? '' })}
           </p>
           <button
             type="button"
             aria-label={t('Tutup petunjuk')}
-            onClick={() => setFilesHint(false)}
+            onClick={clearPending}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
           >
             <X size={15} strokeWidth={1.75} />
@@ -264,7 +288,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
             {servers.map((server) => (
               <li key={server.id}>
                 <article
-                  onClick={() => onOpenServer(server.id)}
+                  onClick={() => openPicked(server)}
                   className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 transition-colors hover:bg-white/[0.03] active:bg-white/[0.05] sm:px-4 md:grid-cols-[minmax(0,1fr)_7rem_5rem_9rem_auto] md:gap-3"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -275,7 +299,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation()
-                            onOpenServer(server.id)
+                            openPicked(server)
                           }}
                           aria-label={t('Buka server {nama}', { nama: server.name })}
                           className="min-w-0 truncate text-left text-[15px] font-medium text-[#ededed]"
@@ -348,7 +372,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
                     <ServerMenu
                       server={server}
                       busy={busy?.id === server.id}
-                      onOpen={() => onOpenServer(server.id)}
+                      onOpen={() => openPicked(server)}
                       canClone={isAdmin}
                       onClone={() => setCloneTarget(server)}
                       onDelete={() => void remove(server)}

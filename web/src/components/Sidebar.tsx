@@ -55,7 +55,7 @@ interface NavItem {
 export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, filesActive = false, activeServerTab, onOpenServerTab, onOpenSettingsSection }: SidebarProps) {
   const { t } = useI18n()
   const isAdmin = user.role === 'admin'
-  const groups: Array<{ label: string; items: NavItem[] }> = [
+  const groups: Array<{ label: string; hint?: string; items: NavItem[] }> = [
     {
       label: t('Utama'),
       items: [
@@ -66,6 +66,7 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, 
     },
     {
       label: t('Server'),
+      hint: activeServerTab ? undefined : t('Pilih server dulu'),
       items: [
         { label: t('Console'), icon: SquareTerminal, active: activeServerTab === 'console', action: () => onOpenServerTab?.('console') },
         { label: t('Backup'), icon: Archive, active: activeServerTab === 'backup', action: () => onOpenServerTab?.('backup') },
@@ -102,6 +103,7 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, 
           <div key={group.label} className="mt-5 first:mt-2">
             <p className="px-2.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
               {group.label}
+              {group.hint && <span className="ml-2 normal-case tracking-normal text-[#52525b]">{group.hint}</span>}
             </p>
             <div className="mt-1.5 flex flex-col gap-0.5">
               {group.items.map(({ label, icon: Icon, active, action }) => (
