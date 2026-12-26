@@ -43,6 +43,9 @@ func TestRootPanelDropsServerToNobody(t *testing.T) {
 	if !runuser.PanelIsRoot() {
 		t.Skip("panel bukan root")
 	}
+	if _, ok := prootBinary(); ok {
+		t.Skip("proot tersedia, isolasi diuji di TestProotJailHidesOwnerProjects")
+	}
 	base := t.TempDir()
 	secretDir := filepath.Join(base, "project-rahasia")
 	if err := os.MkdirAll(secretDir, 0o755); err != nil {
@@ -164,7 +167,11 @@ func TestRootOrphanIsReplacedByNobodyProcess(t *testing.T) {
 	if pid == oldPID {
 		t.Fatal("root orphan pid reused as tracked process")
 	}
-	if uid, ok := runuser.ProcessUID(pid); !ok || uid != runuser.Nobody().UID {
+	if _, useProot := prootBinary(); useProot {
+		if !isProotProcess(spec, pid) {
+			t.Fatal("new process is not inside proot jail")
+		}
+	} else if uid, ok := runuser.ProcessUID(pid); !ok || uid != runuser.Nobody().UID {
 		t.Fatalf("new uid=%d ok=%v", uid, ok)
 	}
 	waited := make(chan error, 1)

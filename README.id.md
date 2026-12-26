@@ -175,6 +175,12 @@ Ada dua mode runtime:
   beneran. Butuh Docker di host, panel menandai mode ini tidak
   tersedia kalau Docker tidak ada.
 
+Kalau panel jalan sebagai root, mode proses menurunkan server ke
+user `nobody`. Kalau `proot` tersedia, server jalan di dalam rootfs
+proot terbatas, hanya workdir-nya sendiri sebagai `/home/server`
+plus direktori sistem yang perlu, jadi path host seperti `/root`
+tidak terlihat dari dalam server.
+
 Mode proses sudah teruji jalanin bot beneran di produksi. Mode
 Docker kodenya ada tapi belum teruji live.
 

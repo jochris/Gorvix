@@ -175,6 +175,12 @@ There are two runtime modes:
   limits. Requires Docker on the host, the panel marks this mode
   unavailable when Docker is missing.
 
+When the panel runs as root, process mode drops servers to the
+`nobody` user. When `proot` is available, servers run inside a
+restricted proot rootfs instead, with only their own workdir as
+`/home/server` plus the system directories they need, so host paths
+such as `/root` are not visible inside a server.
+
 Process mode is proven running a real bot in production. Docker
 mode code exists but has not been tested live yet.
 

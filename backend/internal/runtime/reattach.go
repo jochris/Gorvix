@@ -64,7 +64,10 @@ func samePath(a, b string) bool {
 func processMatches(spec Spec, pid int) bool {
 	if runuser.PanelIsRoot() {
 		uid, ok := runuser.ProcessUID(pid)
-		if !ok || uid != runuser.Nobody().UID {
+		if !ok {
+			return false
+		}
+		if uid != runuser.Nobody().UID && !isProotProcess(spec, pid) {
 			return false
 		}
 	}
@@ -159,7 +162,7 @@ func (m *Manager) Reattach(spec Spec, pid int) error {
 	m.mu.Unlock()
 	matched := false
 	for attempt := 0; attempt < 20; attempt++ {
-		if runuser.PanelIsRoot() && processMatchesAnyUser(spec, pid) {
+		if runuser.PanelIsRoot() && processMatchesAnyUser(spec, pid) && !isProotProcess(spec, pid) {
 			if uid, ok := runuser.ProcessUID(pid); ok && uid == 0 {
 				terminateProcessGroup(pid)
 				return ErrProcessMismatch

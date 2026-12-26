@@ -129,7 +129,19 @@ func (m *Manager) StartProcess(spec Spec) (int, error) {
 	if err := os.MkdirAll(spec.Workdir, 0o755); err != nil {
 		return 0, fmt.Errorf("runtime: create workdir: %w", err)
 	}
-	if runuser.PanelIsRoot() {
+	prootPath, useProot := prootBinary()
+	var jail string
+	if useProot {
+		tmpDir := filepath.Join(spec.Workdir, ".gorvix-tmp")
+		if err := os.MkdirAll(tmpDir, 0o700); err != nil {
+			return 0, fmt.Errorf("runtime: create tmp dir: %w", err)
+		}
+		var err error
+		jail, err = prepareJail(spec)
+		if err != nil {
+			return 0, err
+		}
+	} else if runuser.PanelIsRoot() {
 		if err := runuser.PrepareAncestors(spec.Workdir); err != nil {
 			return 0, fmt.Errorf("runtime: secure parent directories: %w", err)
 		}
@@ -159,17 +171,21 @@ func (m *Manager) StartProcess(spec Spec) (int, error) {
 	}
 	args := []string{"-c", wrapper, spec.StartupCommand}
 	name := "sh"
+	if useProot {
+		args = append(append(prootArgs(spec, jail), "/bin/sh"), args...)
+		name = prootPath
+	}
 	if spec.CPULimitPercent > 0 && spec.CPULimitPercent < 100 {
 		if nice, err := exec.LookPath("nice"); err == nil {
+			args = append([]string{"-n", "10", name}, args...)
 			name = nice
-			args = append([]string{"-n", "10", "sh"}, args...)
 		}
 	}
 	cmd := exec.Command(name, args...)
 	cmd.Dir = spec.Workdir
-	cmd.Env = buildEnv(spec)
+	cmd.Env = buildEnv(spec, useProot)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	if runuser.PanelIsRoot() {
+	if runuser.PanelIsRoot() && !useProot {
 		cmd.SysProcAttr.Credential = runuser.Credential()
 	}
 
@@ -251,7 +267,7 @@ func (m *Manager) SendCommand(id, text string) error {
 	return nil
 }
 
-func buildEnv(spec Spec) []string {
+func buildEnv(spec Spec, useProot bool) []string {
 	if !runuser.PanelIsRoot() {
 		env := os.Environ()
 		for k, v := range spec.Env {
@@ -267,6 +283,18 @@ func buildEnv(spec Spec) []string {
 		return env
 	}
 	path := os.Getenv("PATH")
+	if useProot {
+		kept := []string{}
+		for _, dir := range strings.Split(path, ":") {
+			for _, prefix := range []string{"/usr/", "/bin", "/sbin"} {
+				if dir == prefix || strings.HasPrefix(dir, prefix+"/") {
+					kept = append(kept, dir)
+					break
+				}
+			}
+		}
+		path = strings.Join(kept, ":")
+	}
 	if path == "" {
 		path = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 	}
@@ -290,12 +318,18 @@ func buildEnv(spec Spec) []string {
 		)
 	}
 	identity := runuser.Nobody()
+	home := spec.Workdir
+	tmpDir := filepath.Join(spec.Workdir, ".gorvix-tmp")
+	if useProot {
+		home = "/home/server"
+		tmpDir = "/tmp"
+	}
 	env = append(env,
-		"HOME="+spec.Workdir,
+		"HOME="+home,
 		"USER="+identity.Username,
 		"LOGNAME="+identity.Username,
 		"SHELL=/bin/sh",
-		"TMPDIR="+filepath.Join(spec.Workdir, ".gorvix-tmp"),
+		"TMPDIR="+tmpDir,
 		"GORVIX_SERVER_ID="+spec.ID,
 		"GORVIX_SERVER_NAME="+spec.Name,
 	)
