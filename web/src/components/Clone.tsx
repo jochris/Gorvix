@@ -4,7 +4,7 @@ import { ApiError, cloneServer, type GorvixServer } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS } from './ui'
 
-interface CloneServerButtonProps {
+interface CloneProps {
   server: GorvixServer
   onCloned: (cloned: GorvixServer | null) => void
   disabled?: boolean
@@ -14,7 +14,7 @@ interface CloneServerButtonProps {
 const DEFAULT_CLASS =
   'flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40'
 
-export function CloneServerDialog({
+export function CloneDialog({
   server,
   onClose,
   onCloned,
@@ -143,12 +143,12 @@ export function CloneServerDialog({
   )
 }
 
-export default function CloneServerButton({
+export default function Clone({
   server,
   onCloned,
   disabled,
   className,
-}: CloneServerButtonProps) {
+}: CloneProps) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   return (
@@ -163,7 +163,7 @@ export default function CloneServerButton({
         <Copy size={14} strokeWidth={1.75} />
         {t('Duplikat')}
       </button>
-      <CloneServerDialog
+      <CloneDialog
         server={open ? server : null}
         onClose={() => setOpen(false)}
         onCloned={onCloned}

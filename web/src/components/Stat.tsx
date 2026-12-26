@@ -1,13 +1,13 @@
 import type { LucideIcon } from 'lucide-react'
 
-interface StatCardProps {
+interface StatProps {
   label: string
   value: string
   hint: string
   icon: LucideIcon
 }
 
-export default function StatCard({ label, value, hint, icon: Icon }: StatCardProps) {
+export default function Stat({ label, value, hint, icon: Icon }: StatProps) {
   return (
     <div className="min-w-0 rounded-2xl bg-white/[0.04] p-4 sm:p-5 transition-colors hover:bg-white/[0.06]">
       <div className="flex items-center justify-between">

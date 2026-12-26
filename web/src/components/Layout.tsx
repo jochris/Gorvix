@@ -21,7 +21,7 @@ import {
 import { useEffect, useState, type ReactNode } from 'react'
 import type { User } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import LanguageSwitcher from './LanguageSwitcher'
+import Language from './Language'
 import Sidebar, { Brand, type Page } from './Sidebar'
 
 export type ServerMenuTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser' | 'settings'
@@ -201,7 +201,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
             >
               {user.email.charAt(0)}
             </span>
-            <LanguageSwitcher />
+            <Language />
           </div>
         </header>
 

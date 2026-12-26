@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { highlightCode, languageForPath, languageLabel } from '../lib/highlight'
 import { useI18n } from '../lib/i18n'
 
-export default function CodeEditor({
+export default function Editor({
   path,
   content,
   readOnly,

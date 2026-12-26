@@ -1,7 +1,7 @@
 import { ArrowDownToLine, Eraser } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ServerStatus } from '../lib/api'
-import { translateBackendText } from '../lib/backend-text'
+import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
 import { LABEL_CLASS } from './ui'
 

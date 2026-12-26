@@ -1,16 +1,16 @@
 import { ArrowLeft, Check, LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import BackupManager from '../components/BackupManager'
-import { CloneServerDialog } from '../components/CloneServerButton'
-import { PowerGroup, ServerMenu, type PowerAction } from '../components/ServerActions'
+import Backups from '../components/Backups'
+import { CloneDialog } from '../components/Clone'
+import { PowerGroup, ServerMenu, type PowerAction } from '../components/Actions'
 import Console from '../components/Console'
-import DatabaseManager from '../components/DatabaseManager'
-import FileManager from '../components/FileManager'
+import Databases from '../components/Databases'
+import Files from '../components/Files'
 import Layout from '../components/Layout'
-import ScheduleManager from '../components/ScheduleManager'
-import ServerSettings from '../components/ServerSettings'
-import ServerUsagePanel, { type UsagePoint } from '../components/ServerUsagePanel'
-import SubuserManager from '../components/SubuserManager'
+import Schedules from '../components/Schedules'
+import Settings from '../components/Settings'
+import Usage, { type UsagePoint } from '../components/Usage'
+import Subusers from '../components/Subusers'
 import type { Page } from '../components/Sidebar'
 import { LABEL_CLASS, StatusDot, statusLabel } from '../components/ui'
 import {
@@ -309,25 +309,25 @@ export default function ServerDetail({
                 runtimeMode={server.runtime_mode}
                 canCommand={serverHasPermission(server, 'console.command')}
               />
-              <ServerUsagePanel server={server} history={usageHistory} />
+              <Usage server={server} history={usageHistory} />
             </>
           )}
           {effectiveTab === 'files' && (
-            <FileManager
+            <Files
               serverId={server.id}
               canWrite={serverHasPermission(server, 'files.write')}
             />
           )}
           {effectiveTab === 'backup' && (
-            <BackupManager serverId={server.id} status={server.status} />
+            <Backups serverId={server.id} status={server.status} />
           )}
-          {effectiveTab === 'schedule' && <ScheduleManager serverId={server.id} />}
-          {effectiveTab === 'database' && <DatabaseManager serverId={server.id} />}
-          {effectiveTab === 'subuser' && <SubuserManager serverId={server.id} />}
+          {effectiveTab === 'schedule' && <Schedules serverId={server.id} />}
+          {effectiveTab === 'database' && <Databases serverId={server.id} />}
+          {effectiveTab === 'subuser' && <Subusers serverId={server.id} />}
           {effectiveTab === 'settings' && (
-            <ServerSettings server={server} onSaved={setServer} />
+            <Settings server={server} onSaved={setServer} />
           )}
-          <CloneServerDialog
+          <CloneDialog
             server={user.role === 'admin' && cloneOpen ? server : null}
             onClose={() => setCloneOpen(false)}
             onCloned={handleCloned}

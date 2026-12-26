@@ -1,4 +1,4 @@
-import { translateBackendText } from './backend-text'
+import { translateBackendText } from './translate'
 
 export type UserRole = 'admin' | 'user'
 

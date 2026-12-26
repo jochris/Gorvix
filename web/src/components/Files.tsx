@@ -43,8 +43,8 @@ import {
   type FileEntry,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import CodeEditor from './CodeEditor'
-import { FloatingMenu } from './FloatingMenu'
+import Editor from './Editor'
+import { Menu } from './Menu'
 import { INPUT_CLASS } from './ui'
 
 function formatSize(bytes: number): string {
@@ -120,7 +120,7 @@ interface EditorState {
   saved: string
 }
 
-export default function FileManager({
+export default function Files({
   serverId,
   canWrite = true,
 }: {
@@ -679,7 +679,7 @@ export default function FileManager({
               </button>
             )}
           </div>
-          <CodeEditor
+          <Editor
             path={editor.path}
             content={editor.content}
             readOnly={!canWrite}
@@ -842,7 +842,7 @@ export default function FileManager({
                             <MoreVertical size={16} strokeWidth={1.75} />
                           )}
                         </button>
-                        <FloatingMenu
+                        <Menu
                           open={openMenu === entry.path}
                           anchor={menuAnchor}
                           onClose={() => setOpenMenu(null)}
@@ -923,7 +923,7 @@ export default function FileManager({
                                   </button>
                                 </>
                               )}
-                        </FloatingMenu>
+                        </Menu>
                       </span>
                     </li>
                   )

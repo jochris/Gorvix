@@ -2,7 +2,7 @@ import { Egg, Play, Plus, Server } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
-import StatCard from '../components/StatCard'
+import Stat from '../components/Stat'
 import { LABEL_CLASS, StatusDot, statusLabel } from '../components/ui'
 import { fetchEggCount, fetchServers, type GorvixServer, type User } from '../lib/api'
 import { useI18n } from '../lib/i18n'
@@ -53,19 +53,19 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
       <p className="mt-1.5 text-sm text-[#a1a1aa]">{t('Semua server kamu, ringkas di satu tempat.')}</p>
 
       <section aria-label={t('Ringkasan server')} className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard
+        <Stat
           label={t('Total server')}
           value={servers === null ? '-' : String(total)}
           hint={total === 0 ? t('Belum ada server dibuat') : t('Server terdaftar')}
           icon={Server}
         />
-        <StatCard
+        <Stat
           label={t('Berjalan')}
           value={servers === null ? '-' : String(running)}
           hint={running === 0 ? t('Tidak ada yang aktif') : t('Sedang aktif sekarang')}
           icon={Play}
         />
-        <StatCard
+        <Stat
           label={t('Egg tersedia')}
           value={eggCount === null ? '-' : String(eggCount)}
           hint={eggCount === null ? t('Belum bisa dimuat') : t('Siap dipakai buat server')}

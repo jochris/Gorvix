@@ -1,7 +1,7 @@
 import { Check, LoaderCircle, Plus, Server, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { CloneServerDialog } from '../components/CloneServerButton'
-import { PowerGroup, ServerMenu, type PowerAction } from '../components/ServerActions'
+import { CloneDialog } from '../components/Clone'
+import { PowerGroup, ServerMenu, type PowerAction } from '../components/Actions'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
 import { INPUT_CLASS, LABEL_CLASS, StatusDot, statusLabel } from '../components/ui'
@@ -20,7 +20,7 @@ import {
   type RuntimeInfo,
   type User,
 } from '../lib/api'
-import { translateBackendText } from '../lib/backend-text'
+import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
 
 interface ServersProps {
@@ -384,7 +384,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           </ul>
         </section>
       )}
-      <CloneServerDialog
+      <CloneDialog
         server={isAdmin ? cloneTarget : null}
         onClose={() => setCloneTarget(null)}
         onCloned={(cloned) => void handleCloned(cloned)}

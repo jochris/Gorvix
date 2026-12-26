@@ -4,12 +4,12 @@ import { ApiError, updateServer, type GorvixServer } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS } from './ui'
 
-interface ServerSettingsProps {
+interface SettingsProps {
   server: GorvixServer
   onSaved: (server: GorvixServer) => void
 }
 
-export default function ServerSettings({ server, onSaved }: ServerSettingsProps) {
+export default function Settings({ server, onSaved }: SettingsProps) {
   const { t } = useI18n()
   const [name, setName] = useState(server.name)
   const [startup, setStartup] = useState(server.startup_command)

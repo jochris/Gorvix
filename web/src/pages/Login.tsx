@@ -1,6 +1,6 @@
 import { Eye, EyeOff, LoaderCircle } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import LanguageSwitcher from '../components/LanguageSwitcher'
+import Language from '../components/Language'
 import { Brand } from '../components/Sidebar'
 import { ApiError, fetchMe, login, type User } from '../lib/api'
 import { useI18n } from '../lib/i18n'
@@ -44,7 +44,7 @@ export default function Login({ onSuccess }: LoginProps) {
   return (
     <main className="relative flex min-h-screen items-center justify-center px-4 py-8 sm:py-10">
       <div className="absolute right-4 top-4">
-        <LanguageSwitcher />
+        <Language />
       </div>
       <div className="w-full max-w-[380px]">
         <div className="flex justify-center">

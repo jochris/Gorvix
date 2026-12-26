@@ -1,7 +1,7 @@
 import { History, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, fetchActivity, type ActivityEntry } from '../lib/api'
-import { translateBackendText } from '../lib/backend-text'
+import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
 import { LABEL_CLASS, formatDateTime, formatRelativeTime, type TranslateFn } from './ui'
 
@@ -127,7 +127,7 @@ export function activityLabel(action: string, t?: TranslateFn): string {
   return action
 }
 
-export default function ActivityLog({ isAdmin }: { isAdmin: boolean }) {
+export default function Activity({ isAdmin }: { isAdmin: boolean }) {
   const { t, locale, lang } = useI18n()
   const [entries, setEntries] = useState<ActivityEntry[] | null>(null)
   const [loading, setLoading] = useState(true)

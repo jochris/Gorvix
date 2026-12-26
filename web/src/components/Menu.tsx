@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 const VIEWPORT_MARGIN = 8
 const MENU_GAP = 4
 
-export function FloatingMenu({
+export function Menu({
   open,
   anchor,
   onClose,

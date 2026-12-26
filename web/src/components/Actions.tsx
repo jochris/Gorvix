@@ -15,7 +15,7 @@ import {
   type GorvixServer,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { FloatingMenu } from './FloatingMenu'
+import { Menu } from './Menu'
 
 export type PowerAction = 'start' | 'restart' | 'stop'
 
@@ -127,7 +127,7 @@ export function ServerMenu({
       >
         <MoreVertical size={17} strokeWidth={1.75} />
       </button>
-      <FloatingMenu open={open} anchor={anchorRef.current} onClose={() => setOpen(false)}>
+      <Menu open={open} anchor={anchorRef.current} onClose={() => setOpen(false)}>
             {onOpen && (
               <button
                 type="button"
@@ -177,7 +177,7 @@ export function ServerMenu({
                 </button>
               </>
             )}
-      </FloatingMenu>
+      </Menu>
     </span>
   )
 }

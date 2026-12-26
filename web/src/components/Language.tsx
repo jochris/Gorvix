@@ -1,7 +1,7 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useI18n, type Lang } from '../lib/i18n'
-import { FloatingMenu } from './FloatingMenu'
+import { Menu } from './Menu'
 
 function FlagID() {
   return (
@@ -29,7 +29,7 @@ const OPTIONS: Array<{ lang: Lang; name: string; Flag: () => React.JSX.Element }
   { lang: 'en', name: 'English', Flag: FlagEN },
 ]
 
-export default function LanguageSwitcher() {
+export default function Language() {
   const { lang, setLang, t } = useI18n()
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -49,7 +49,7 @@ export default function LanguageSwitcher() {
         <CurrentFlag />
         <ChevronDown size={14} strokeWidth={1.75} className={open ? 'rotate-180 transition-transform' : 'transition-transform'} />
       </button>
-      <FloatingMenu open={open} anchor={buttonRef.current} onClose={() => setOpen(false)} width={176}>
+      <Menu open={open} anchor={buttonRef.current} onClose={() => setOpen(false)} width={176}>
         {OPTIONS.map(({ lang: optionLang, name, Flag }) => (
           <button
             key={optionLang}
@@ -69,7 +69,7 @@ export default function LanguageSwitcher() {
             {lang === optionLang && <Check size={15} strokeWidth={1.75} className="shrink-0" />}
           </button>
         ))}
-      </FloatingMenu>
+      </Menu>
     </>
   )
 }

@@ -88,7 +88,7 @@ function PermissionChips({ permissions }: { permissions: string[] }) {
 const TOOL_BUTTON =
   'flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40'
 
-export default function SubuserManager({ serverId }: { serverId: string }) {
+export default function Subusers({ serverId }: { serverId: string }) {
   const { t } = useI18n()
   const [data, setData] = useState<SubusersResponse | null>(null)
   const [loading, setLoading] = useState(true)

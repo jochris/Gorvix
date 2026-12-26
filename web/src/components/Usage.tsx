@@ -82,7 +82,7 @@ function UsageChart({ label, values, current, limit, maxLabel, color, fill }: Ch
   )
 }
 
-interface ServerUsagePanelProps {
+interface UsageProps {
   server: GorvixServer
   history: UsagePoint[]
 }
@@ -117,7 +117,7 @@ function useLiveUptime(server: GorvixServer): number | null {
   return Math.floor(anchor.current.value + (now - anchor.current.at) / 1000)
 }
 
-export default function ServerUsagePanel({ server, history }: ServerUsagePanelProps) {
+export default function Usage({ server, history }: UsageProps) {
   const { t } = useI18n()
   const running = server.status === 'running'
   const liveUptime = useLiveUptime(server)

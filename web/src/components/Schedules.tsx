@@ -181,7 +181,7 @@ const TOOL_BUTTON =
 const ICON_BUTTON =
   'rounded-lg p-2 text-[#71717a] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40'
 
-export default function ScheduleManager({ serverId }: { serverId: string }) {
+export default function Schedules({ serverId }: { serverId: string }) {
   const { t, locale, lang } = useI18n()
   const ACTION_LABELS = actionLabels(t)
   const ACTION_OPTIONS = Object.entries(ACTION_LABELS) as [ScheduleAction, string][]

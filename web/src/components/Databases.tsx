@@ -1,38 +1,24 @@
-import {
-  Archive,
-  Check,
-  Download,
-  History,
-  LoaderCircle,
-  Plus,
-  RefreshCw,
-  Trash2,
-} from 'lucide-react'
+import { Check, Database, Download, LoaderCircle, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   ApiError,
-  createBackup,
-  deleteBackup,
-  downloadBackup,
-  fetchBackups,
-  restoreBackup,
-  type Backup,
-  type ServerStatus,
+  createDatabase,
+  deleteDatabase,
+  downloadDatabase,
+  fetchDatabases,
+  type ServerDatabase,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS, formatBytes, formatDateTime } from './ui'
 
+const MAX_DATABASES = 5
+
 const TOOL_BUTTON =
   'flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40'
 
-interface BackupManagerProps {
-  serverId: string
-  status: ServerStatus
-}
-
-export default function BackupManager({ serverId, status }: BackupManagerProps) {
+export default function Databases({ serverId }: { serverId: string }) {
   const { t, locale } = useI18n()
-  const [backups, setBackups] = useState<Backup[]>([])
+  const [databases, setDatabases] = useState<ServerDatabase[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -43,9 +29,9 @@ export default function BackupManager({ serverId, status }: BackupManagerProps) 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      setBackups(await fetchBackups(serverId))
+      setDatabases(await fetchDatabases(serverId))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal memuat backup.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal memuat database.'))
     } finally {
       setLoading(false)
     }
@@ -55,19 +41,23 @@ export default function BackupManager({ serverId, status }: BackupManagerProps) 
     void load()
   }, [load])
 
+  const full = databases.length >= MAX_DATABASES
+
   async function handleCreate(event: FormEvent) {
     event.preventDefault()
-    if (creating) return
+    if (creating || full) return
+    const trimmed = name.trim()
+    if (!trimmed) return
     setError(null)
     setSuccess(null)
     setCreating(true)
     try {
-      const backup = await createBackup(serverId, name.trim() || undefined)
+      const database = await createDatabase(serverId, trimmed)
       setName('')
-      setSuccess(t('Backup "{nama}" berhasil dibuat.', { nama: backup.name }))
+      setSuccess(t('Database "{nama}" berhasil dibuat.', { nama: database?.name ?? trimmed }))
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal membuat backup.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal membuat database.'))
     } finally {
       setCreating(false)
     }
@@ -87,67 +77,46 @@ export default function BackupManager({ serverId, status }: BackupManagerProps) 
     }
   }
 
-  function handleDownload(backup: Backup) {
+  function handleDownload(database: ServerDatabase) {
     void run(
-      `download:${backup.name}`,
-      () => downloadBackup(serverId, backup.name),
-      t('Download backup gagal.'),
+      `download:${database.id}`,
+      () => downloadDatabase(serverId, database),
+      t('Download database gagal.'),
     )
   }
 
-  function handleRestore(backup: Backup) {
+  function handleDelete(database: ServerDatabase) {
     const confirmed = window.confirm(
       t(
-        'Restore backup "{nama}"?\n\nIsi server sekarang bakal ditimpa sama isi backup ini dan tidak bisa dibatalkan. Server harus dalam keadaan berhenti selama restore.',
-        { nama: backup.name },
+        'Hapus database "{nama}"?\n\nFile {file} ikut terhapus dan tidak bisa dikembalikan.',
+        { nama: database.name, file: database.filename },
       ),
     )
     if (!confirmed) return
     void run(
-      `restore:${backup.name}`,
+      `delete:${database.id}`,
       async () => {
-        await restoreBackup(serverId, backup.name)
-        setSuccess(
-          t('Backup "{nama}" berhasil di-restore. Server bisa di-start lagi.', {
-            nama: backup.name,
-          }),
-        )
+        await deleteDatabase(serverId, database.id)
+        setSuccess(t('Database "{nama}" dihapus.', { nama: database.name }))
         await load()
       },
-      t('Restore backup gagal.'),
+      t('Gagal menghapus database.'),
     )
   }
-
-  function handleDelete(backup: Backup) {
-    if (
-      !window.confirm(
-        t('Hapus backup "{nama}"? Backup yang sudah dihapus tidak bisa dikembalikan.', {
-          nama: backup.name,
-        }),
-      )
-    ) {
-      return
-    }
-    void run(
-      `delete:${backup.name}`,
-      async () => {
-        await deleteBackup(serverId, backup.name)
-        setSuccess(t('Backup "{nama}" dihapus.', { nama: backup.name }))
-        await load()
-      },
-      t('Gagal menghapus backup.'),
-    )
-  }
-
-  const running = status === 'running'
 
   return (
     <section className="mt-3 rounded-2xl bg-white/[0.04] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={LABEL_CLASS}>{t('Backup')}</p>
+          <p className={LABEL_CLASS}>{t('Database')}</p>
           <p className="mt-2 max-w-xl text-sm text-[#a1a1aa]">
-            {t('Simpan salinan isi server buat jaga-jaga. Restore cuma bisa pas server berhenti, dan isi server sekarang bakal ditimpa.')}
+            {t('Database SQLite lokal, disimpan sebagai file')}{' '}
+            <span className="font-mono text-[13px] text-[#ededed]">.db</span> {t('di folder')}{' '}
+            <span className="font-mono text-[13px] text-[#ededed]">data/databases</span>{' '}
+            {t(
+              'di server ini. Bukan MySQL/PostgreSQL eksternal, jadi aplikasi kamu buka filenya langsung. Maksimal {maks} database per server.',
+              { maks: MAX_DATABASES },
+            )}
           </p>
         </div>
         <button
@@ -155,30 +124,33 @@ export default function BackupManager({ serverId, status }: BackupManagerProps) 
           className={TOOL_BUTTON}
           onClick={() => void load()}
           disabled={loading}
-          aria-label={t('Muat ulang daftar backup')}
+          aria-label={t('Muat ulang daftar database')}
         >
           <RefreshCw size={14} strokeWidth={1.75} className={loading ? 'animate-spin' : ''} />
           {t('Muat ulang')}
         </button>
       </div>
 
-      <form
-        onSubmit={handleCreate}
-        className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end"
-      >
+      <form onSubmit={handleCreate} className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="block min-w-0 flex-1">
-          <span className={LABEL_CLASS}>{t('Nama backup (opsional)')}</span>
+          <span className={LABEL_CLASS}>
+            {t('Nama database ({jumlah}/{maks})', {
+              jumlah: databases.length,
+              maks: MAX_DATABASES,
+            })}
+          </span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={t('Kosongkan biar dibuat otomatis')}
-            maxLength={120}
+            placeholder={t('Contoh: data-bot')}
+            maxLength={64}
+            disabled={full}
             className={`mt-2 ${INPUT_CLASS}`}
           />
         </label>
         <button
           type="submit"
-          disabled={creating}
+          disabled={creating || full || !name.trim()}
           className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white sm:w-auto"
         >
           {creating ? (
@@ -186,9 +158,17 @@ export default function BackupManager({ serverId, status }: BackupManagerProps) 
           ) : (
             <Plus size={15} strokeWidth={1.75} />
           )}
-          {creating ? t('Membuat backup…') : t('Buat backup')}
+          {creating ? t('Membuat…') : t('Buat database')}
         </button>
       </form>
+      {full && (
+        <p className="mt-3 text-[13px] text-[#71717a]">
+          {t(
+            'Sudah {maks} database, batas maksimal per server. Hapus salah satu dulu kalau mau buat lagi.',
+            { maks: MAX_DATABASES },
+          )}
+        </p>
+      )}
 
       {error && (
         <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
@@ -202,33 +182,38 @@ export default function BackupManager({ serverId, status }: BackupManagerProps) 
         </p>
       )}
 
-      {loading && backups.length === 0 ? (
+      {loading && databases.length === 0 ? (
         <div className="mt-8 flex justify-center pb-4">
           <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
         </div>
-      ) : backups.length === 0 ? (
+      ) : databases.length === 0 ? (
         <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
-          <Archive size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
-          <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada backup.')}</p>
+          <Database size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
+          <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada database.')}</p>
           <p className="mt-1 text-[13px] text-[#71717a]">
-            {t('Buat backup pertama kamu pakai tombol di atas.')}
+            {t('Buat database pertama kamu pakai form di atas.')}
           </p>
         </div>
       ) : (
         <ul className="mt-4 divide-y divide-white/[0.04]">
-          {backups.map((backup) => {
-            const downloading = busyKey === `download:${backup.name}`
-            const restoring = busyKey === `restore:${backup.name}`
-            const deleting = busyKey === `delete:${backup.name}`
+          {databases.map((database) => {
+            const downloading = busyKey === `download:${database.id}`
+            const deleting = busyKey === `delete:${database.id}`
             return (
-              <li key={backup.name} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 py-3">
-                <Archive size={16} strokeWidth={1.75} className="shrink-0 text-[#a1a1aa]" />
+              <li
+                key={database.id}
+                className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 py-3"
+              >
+                <Database size={16} strokeWidth={1.75} className="shrink-0 text-[#a1a1aa]" />
                 <div className="min-w-0 flex-1 basis-40">
-                  <p className="break-all text-sm font-medium text-[#ededed]">{backup.name}</p>
+                  <p className="break-all text-sm font-medium text-[#ededed]">{database.name}</p>
+                  <p className="mt-0.5 break-all font-mono text-[12px] text-[#71717a]">
+                    {database.path || database.filename}
+                  </p>
                   <p className="mt-0.5 text-[12px] text-[#71717a]">
-                    <span className="font-mono">{formatBytes(backup.size)}</span>
+                    <span className="font-mono">{formatBytes(database.size)}</span>
                     {' · '}
-                    {formatDateTime(backup.created_at, locale)}
+                    {formatDateTime(database.created_at, locale)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -236,8 +221,8 @@ export default function BackupManager({ serverId, status }: BackupManagerProps) 
                     type="button"
                     className={TOOL_BUTTON}
                     disabled={busyKey !== null}
-                    onClick={() => handleDownload(backup)}
-                    aria-label={t('Download backup {nama}', { nama: backup.name })}
+                    onClick={() => handleDownload(database)}
+                    aria-label={t('Download database {nama}', { nama: database.name })}
                   >
                     {downloading ? (
                       <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
@@ -248,25 +233,10 @@ export default function BackupManager({ serverId, status }: BackupManagerProps) 
                   </button>
                   <button
                     type="button"
-                    className={TOOL_BUTTON}
-                    disabled={busyKey !== null || running}
-                    onClick={() => handleRestore(backup)}
-                    aria-label={t('Restore backup {nama}', { nama: backup.name })}
-                    title={running ? t('Stop server dulu buat restore') : t('Restore backup ini')}
-                  >
-                    {restoring ? (
-                      <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
-                    ) : (
-                      <History size={14} strokeWidth={1.75} />
-                    )}
-                    {t('Restore')}
-                  </button>
-                  <button
-                    type="button"
                     className="flex items-center justify-center gap-1.5 rounded-full bg-[#f51313]/10 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-[#f51313]/20 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
                     disabled={busyKey !== null}
-                    onClick={() => handleDelete(backup)}
-                    aria-label={t('Hapus backup {nama}', { nama: backup.name })}
+                    onClick={() => handleDelete(database)}
+                    aria-label={t('Hapus database {nama}', { nama: database.name })}
                   >
                     {deleting ? (
                       <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
@@ -280,12 +250,6 @@ export default function BackupManager({ serverId, status }: BackupManagerProps) 
             )
           })}
         </ul>
-      )}
-
-      {running && backups.length > 0 && (
-        <p className="mt-3 text-[13px] text-[#71717a]">
-          {t('Server lagi jalan, jadi restore dimatikan. Stop server dulu kalau mau restore.')}
-        </p>
       )}
     </section>
   )

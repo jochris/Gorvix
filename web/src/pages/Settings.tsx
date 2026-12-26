@@ -1,6 +1,6 @@
 import { Check, LoaderCircle } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import ActivityLog from '../components/ActivityLog'
+import Activity from '../components/Activity'
 import ApiKeys from '../components/ApiKeys'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
@@ -84,7 +84,7 @@ export default function Settings({ initialSection, user, onNavigate, onLogout, o
 
       <ApiKeys />
 
-      <ActivityLog isAdmin={user.role === 'admin'} />
+      <Activity isAdmin={user.role === 'admin'} />
     </Layout>
   )
 }
