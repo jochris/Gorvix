@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="README.en.md">English</a> | <a href="README.md">Bahasa Indonesia</a>
+  <a href="README.md">English</a> | <a href="README.id.md">Bahasa Indonesia</a>
 </p>
 
 <p align="center">
@@ -9,97 +9,98 @@
 <h1 align="center">Gorvix</h1>
 
 <p align="center">
-  Panel manajemen server yang ringan dan fleksibel, buat bot, aplikasi,
-  website, sampai game server. Jalan di VPS, laptop, bahkan Android lokal.
+  A lightweight and flexible server management panel for bots, apps,
+  websites, and game servers. Runs on a VPS, a laptop, or even a
+  local Android device.
 </p>
 
 <p align="center">
-  <img alt="Versi" src="https://img.shields.io/badge/versi-0.8.3-white" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.8.3-white" />
   <img alt="Backend" src="https://img.shields.io/badge/backend-Go-black" />
   <img alt="Frontend" src="https://img.shields.io/badge/frontend-React-black" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20amd64%20%7C%20arm64-black" />
 </p>
 
-Gorvix adalah panel server satu aplikasi, tanpa daemon terpisah.
-Frontend sudah ter-embed ke binary backend, jadi panel jalan dari satu
-file di satu port. Konsepnya mirip panel server pada umumnya, tapi
-dibuat lebih sederhana dan bisa jalan di perangkat kecil.
+Gorvix is a single application server panel, with no separate daemon.
+The frontend is embedded into the backend binary, so the panel runs
+from one file on one port. The concept is similar to server panels in
+general, but built simpler and able to run on small devices.
 
-## Fitur
+## Features
 
-### Server
+### Servers
 
-- Buat server dari egg, start, stop, dan restart dari panel
-- Console realtime, log live, dan kirim command ke server
-- Grafik pemakaian CPU dan RAM, uptime berjalan per detik
-- Edit nama, startup command, limit RAM, dan limit CPU
-- Clone server lengkap dengan isi foldernya
-- Bahasa Indonesia dan English
+- Create servers from eggs, then start, stop, and restart them from the panel
+- Real-time console, live logs, and sending commands to the server
+- CPU and RAM usage charts, uptime ticking every second
+- Edit the name, startup command, RAM limit, and CPU limit
+- Clone a server together with its folder contents
+- Indonesian and English languages
 
-### File
+### Files
 
-- File manager gaya panel server: upload, download, edit, rename, hapus
-- Extract zip dan tar.gz, compress file atau folder jadi zip
-- Pilih banyak file sekaligus buat pindah, compress, atau hapus
-- Pindah file pakai path relatif seperti `../`
+- Server panel style file manager: upload, download, edit, rename, delete
+- Extract zip and tar.gz, compress files or folders into a zip
+- Select many files at once to move, compress, or delete
+- Move files using a relative path such as `../`
 
-### Pengguna
+### Users
 
-- Role admin dan user, tiap server ada pemiliknya
-- Kuota per user: jumlah server, total RAM, dan total CPU
-- Subuser per server dengan permission per fitur
-- Activity log buat melihat siapa melakukan apa
+- Admin and user roles, every server has an owner
+- Per user quotas: server count, total RAM, and total CPU
+- Per server subusers with per feature permissions
+- Activity log to see who did what
 
-### Otomasi
+### Automation
 
-- Backup tar.gz per server, download dan restore
-- Schedule cron buat restart, start, stop, backup, atau command
-- API key buat akses API dari script dan CI
-- Database SQLite lokal per server
+- Per server tar.gz backups, with download and restore
+- Cron schedules for restart, start, stop, backup, or commands
+- API keys for API access from scripts and CI
+- A local SQLite database per server
 
-## Egg bawaan
+## Built-in eggs
 
-| Egg | Kegunaan | Startup bawaan |
+| Egg | Use | Default startup |
 | --- | --- | --- |
-| `base` | Ubuntu dasar, buat apa aja | `bash main.sh` |
-| `nodejs` | Aplikasi dan bot Node.js | `node index.js` |
-| `whatsapp-bot` | Bot WhatsApp dan Telegram, siap ffmpeg | `npm start` |
-| `bun` | Runtime JS dan TS cepat | `bun run index.ts` |
-| `python` | Aplikasi dan bot Python | `python3 main.py` |
-| `go` | Aplikasi Go | `go run .` |
-| `java` | Aplikasi Java | `java -jar server.jar` |
-| `static-web` | Website statis | `python3 -m http.server` |
-| `minecraft` | Server Minecraft Java | `java -jar server.jar nogui` |
+| `base` | Plain Ubuntu, for anything | `bash main.sh` |
+| `nodejs` | Node.js apps and bots | `node index.js` |
+| `whatsapp-bot` | WhatsApp and Telegram bots, ffmpeg ready | `npm start` |
+| `bun` | Fast JS and TS runtime | `bun run index.ts` |
+| `python` | Python apps and bots | `python3 main.py` |
+| `go` | Go apps | `go run .` |
+| `java` | Java apps | `java -jar server.jar` |
+| `static-web` | Static websites | `python3 -m http.server` |
+| `minecraft` | Minecraft Java server | `java -jar server.jar nogui` |
 
-Admin juga bisa import egg custom format Gorvix atau Pterodactyl,
-export lagi jadi JSON, dan menghapus egg custom.
+Admins can also import custom eggs in Gorvix or Pterodactyl format,
+export them back to JSON, and delete custom eggs.
 
 ## Install
 
-Satu perintah di Linux amd64 atau arm64, termasuk VPS kecil, laptop,
-dan Android lewat Termux atau proot:
+One command on Linux amd64 or arm64, including small VPS, laptops,
+and Android through Termux or proot:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jochris/Gorvix/main/install.sh | sh
 ```
 
-Installer akan:
+The installer will:
 
-1. Download binary rilis terbaru dari GitHub dan verifikasi checksum.
-2. Menyiapkan folder install, data, dan egg bawaan.
-3. Membuat password admin acak yang tampil sekali, simpan baik baik.
-4. Menjalankan panel sebagai systemd service bila tersedia, atau
-   nohup di Android, Termux, dan proot.
+1. Download the latest release binary from GitHub and verify its checksum.
+2. Prepare the install folder, data, and built-in eggs.
+3. Create a random admin password shown once, keep it safe.
+4. Run the panel as a systemd service when available, or with
+   nohup on Android, Termux, and proot.
 
-Panel bisa dibuka di `http://localhost:8080`. Jalankan perintah yang
-sama buat upgrade, data dan password lama tidak ditimpa.
+The panel opens at `http://localhost:8080`. Run the same command to
+upgrade, existing data and passwords are not overwritten.
 
-Pengaturan installer lewat env: `GORVIX_INSTALL_DIR`, `GORVIX_VERSION`,
-`GORVIX_ADDR`, `GORVIX_ADMIN_EMAIL`, dan `GORVIX_ADMIN_PASSWORD`.
+Installer settings through env: `GORVIX_INSTALL_DIR`, `GORVIX_VERSION`,
+`GORVIX_ADDR`, `GORVIX_ADMIN_EMAIL`, and `GORVIX_ADMIN_PASSWORD`.
 
-## Jalan manual
+## Run manually
 
-Build dari source, butuh Go dan Node.js:
+Build from source, requires Go and Node.js:
 
 ```sh
 git clone https://github.com/jochris/Gorvix.git
@@ -108,48 +109,49 @@ make build
 ./gorvix
 ```
 
-Mode development, backend dan frontend terpisah:
+Development mode, backend and frontend separate:
 
 ```sh
 cd backend && go run ./cmd/gorvix
 cd web && npm install && npm run dev
 ```
 
-Backend jalan di port 8080, frontend dev di port 5173 dan proxy
-`/api` ke backend.
+The backend runs on port 8080, the frontend dev server on port 5173
+and proxies `/api` to the backend.
 
-## Konfigurasi
+## Configuration
 
-| Env | Default | Keterangan |
+| Env | Default | Description |
 | --- | --- | --- |
-| `GORVIX_ADDR` | `:8080` | Alamat listen panel |
-| `GORVIX_DB` | `../data/gorvix.db` | File database SQLite |
-| `GORVIX_DATA_DIR` | `../data` | Folder data server, backup, dan database |
-| `GORVIX_IMAGES_DIR` | `images` di samping binary | Folder egg bawaan |
-| `GORVIX_ADMIN_EMAIL` | `admin@gorvix.local` | Email admin pertama |
-| `GORVIX_ADMIN_PASSWORD` | `gorvix-admin` | Password admin pertama |
+| `GORVIX_ADDR` | `:8080` | Panel listen address |
+| `GORVIX_DB` | `../data/gorvix.db` | SQLite database file |
+| `GORVIX_DATA_DIR` | `../data` | Server, backup, and database data folder |
+| `GORVIX_IMAGES_DIR` | `images` next to the binary | Built-in eggs folder |
+| `GORVIX_ADMIN_EMAIL` | `admin@gorvix.local` | First admin email |
+| `GORVIX_ADMIN_PASSWORD` | `gorvix-admin` | First admin password |
 
-Admin pertama dibuat otomatis saat database masih kosong. Password
-bawaan hanya buat development lokal, ganti sebelum panel dipakai
-beneran, apalagi kalau sudah online lewat domain.
+The first admin is created automatically while the database is still
+empty. The default password is only for local development, change it
+before using the panel for real, especially once it is online through
+a domain.
 
-## Struktur project
+## Project structure
 
 ```text
 gorvix/
-├── backend/     Go, Echo, SQLite, frontend ter-embed
+├── backend/     Go, Echo, SQLite, embedded frontend
 ├── web/         React, Vite, TypeScript, Tailwind
-├── images/      Egg bawaan
-├── install.sh   Installer satu perintah
-├── Makefile     Build frontend dan binary
-└── data/        Data lokal, tidak masuk git
+├── images/      Built-in eggs
+├── install.sh   One command installer
+├── Makefile     Frontend and binary build
+└── data/        Local data, not in git
 ```
 
 ## API
 
-Buat API key dari Settings di panel. Key utuhnya hanya tampil sekali,
-yang disimpan di server hanya hash-nya. Pakai key lewat header
-`Authorization: Bearer`:
+Create an API key from Settings in the panel. The full key is shown
+only once, only its hash is stored on the server. Use the key through
+the `Authorization: Bearer` header:
 
 ```sh
 curl localhost:8080/api/servers -H 'Authorization: Bearer gvx_...'
@@ -157,26 +159,26 @@ curl -X POST localhost:8080/api/servers/<id>/restart -H 'Authorization: Bearer g
 curl -X POST localhost:8080/api/servers/<id>/backups -H 'Authorization: Bearer gvx_...'
 ```
 
-API key berjalan sebagai pemiliknya, ownership dan kuota tetap
-berlaku. Ganti email, password, kelola API key, dan kelola user tetap
-harus login session. Detail endpoint ada di
+An API key acts as its owner, ownership and quotas still apply.
+Changing email or password, managing API keys, and managing users
+still require a session login. Endpoint details are in
 [backend/README.md](backend/README.md).
 
 ## Runtime
 
-Ada dua mode runtime:
+There are two runtime modes:
 
-- **Proses**, jalan langsung tanpa Docker. Cocok buat Android, laptop,
-  dan VPS kecil. Limit RAM diawasi monitor dan proses dimatikan kalau
-  melewati limit. Limit CPU di bawah 100 persen menurunkan prioritas
-  proses, bukan batas keras.
-- **Docker**, tiap server jalan di container dengan limit RAM dan CPU
-  beneran. Butuh Docker di host, panel menandai mode ini tidak
-  tersedia kalau Docker tidak ada.
+- **Process**, runs directly without Docker. Suits Android, laptops,
+  and small VPS. The RAM limit is watched by a monitor and the process
+  is killed if it goes over the limit. A CPU limit below 100 percent
+  lowers the process priority, it is not a hard cap.
+- **Docker**, every server runs in a container with real RAM and CPU
+  limits. Requires Docker on the host, the panel marks this mode
+  unavailable when Docker is missing.
 
-Mode proses sudah teruji jalanin bot beneran di HP Android. Mode
-Docker kodenya ada tapi belum teruji live.
+Process mode is proven running a real bot on an Android phone. Docker
+mode code exists but has not been tested live yet.
 
-## Lisensi
+## License
 
-Gorvix dirilis di bawah [MIT License](LICENSE).
+Gorvix is released under the [MIT License](LICENSE).
