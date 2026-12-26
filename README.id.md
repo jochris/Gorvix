@@ -30,11 +30,11 @@ dibuat lebih sederhana dan bisa jalan di perangkat kecil.
 
 ### Server
 
-- Buat server dari egg, start, stop, dan restart dari panel
+- Admin membuat server dari egg untuk owner mana pun, user menjalankan dan mengelola server miliknya
 - Console realtime, log live, dan kirim command ke server
 - Grafik pemakaian CPU dan RAM, uptime berjalan per detik
 - Edit nama, startup command, limit RAM, dan limit CPU
-- Clone server lengkap dengan isi foldernya
+- Admin clone server lengkap dengan isi foldernya
 - Bahasa Indonesia dan English
 
 ### File

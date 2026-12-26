@@ -29,11 +29,11 @@ general, but built simpler and able to run on small servers.
 
 ### Servers
 
-- Create servers from eggs, then start, stop, and restart them from the panel
+- Admins create servers from eggs for any owner, users run and manage their own servers
 - Real-time console, live logs, and sending commands to the server
 - CPU and RAM usage charts, uptime ticking every second
 - Edit the name, startup command, RAM limit, and CPU limit
-- Clone a server together with its folder contents
+- Admins clone a server together with its folder contents
 - Indonesian and English languages
 
 ### Files

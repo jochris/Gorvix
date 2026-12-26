@@ -93,19 +93,21 @@ export function ServerMenu({
   server,
   busy = false,
   onOpen,
+  canClone: canCloneProp = false,
   onClone,
   onDelete,
 }: {
   server: GorvixServer
   busy?: boolean
   onOpen?: () => void
+  canClone?: boolean
   onClone: () => void
   onDelete: () => void
 }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const anchorRef = useRef<HTMLButtonElement>(null)
-  const canClone = serverCanClone(server)
+  const canClone = canCloneProp && serverCanClone(server)
   const canDelete = server.access_role !== 'subuser'
 
   if (!onOpen && !canClone && !canDelete) return null

@@ -371,7 +371,7 @@ func decodeEgg(t *testing.T, body []byte) eggJSON {
 }
 
 func TestEggImportExportDelete(t *testing.T) {
-	h, admin, owner, _, _, _, _ := stage7Setup(t)
+	h, admin, owner, _, _, srv, _ := stage7Setup(t)
 
 	if rec := do(t, h, http.MethodPost, "/api/eggs/import",
 		`{"name":"punya-user","startup":"sleep 30"}`, owner); rec.Code != http.StatusForbidden {
@@ -451,13 +451,13 @@ func TestEggImportExportDelete(t *testing.T) {
 	}
 
 	rec = do(t, h, http.MethodPost, "/api/servers",
-		`{"name":"dari-custom","egg":"deno-bot","runtime_mode":"process"}`, owner)
+		fmt.Sprintf(`{"name":"dari-custom","egg":"deno-bot","runtime_mode":"process","owner_id":%d}`, srv.UserID), admin)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create server from custom egg: code=%d body=%s", rec.Code, rec.Body)
 	}
 	created := decodeAccessServer(t, rec.Body.Bytes())
 	if created.Egg != "deno-bot" || created.Startup != "deno run main.ts" ||
-		created.Env["MODE"] != "prod" || created.AccessRole != "owner" {
+		created.Env["MODE"] != "prod" || created.AccessRole != "admin" {
 		t.Fatalf("server from custom egg: %+v", created)
 	}
 

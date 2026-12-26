@@ -32,6 +32,7 @@ interface ServersProps {
 
 export default function Servers({ user, onNavigate, onLogout, onOpenServer }: ServersProps) {
   const { t } = useI18n()
+  const isAdmin = user.role === 'admin'
   const [servers, setServers] = useState<GorvixServer[] | null>(null)
   const [owners, setOwners] = useState<AdminUser[]>([])
   const [eggs, setEggs] = useState<Egg[]>([])
@@ -186,6 +187,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
                 })}
           </p>
         </div>
+        {isAdmin && (
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
@@ -194,6 +196,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           {showForm ? <X size={16} strokeWidth={1.75} /> : <Plus size={16} strokeWidth={1.75} />}
           {showForm ? t('Tutup') : t('Buat Server')}
         </button>
+        )}
       </div>
 
       {runtime && !runtime.docker_available && (
@@ -215,7 +218,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
         </p>
       )}
 
-      {showForm && (
+      {isAdmin && showForm && (
         <CreateForm
           user={user}
           owners={owners}
@@ -240,7 +243,9 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           </span>
           <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{t('Belum ada server')}</h2>
           <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-[#a1a1aa]">
-            {t('Klik Buat server, pilih egg, dan server pertamamu langsung siap dijalanin.')}
+            {isAdmin
+              ? t('Klik Buat server, pilih egg, dan server pertamamu langsung siap dijalanin.')
+              : t('Belum ada server buat akunmu. Minta admin buat bikinin server.')}
           </p>
         </section>
       ) : (
@@ -344,6 +349,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
                       server={server}
                       busy={busy?.id === server.id}
                       onOpen={() => onOpenServer(server.id)}
+                      canClone={isAdmin}
                       onClone={() => setCloneTarget(server)}
                       onDelete={() => void remove(server)}
                     />
@@ -355,7 +361,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
         </section>
       )}
       <CloneServerDialog
-        server={cloneTarget}
+        server={isAdmin ? cloneTarget : null}
         onClose={() => setCloneTarget(null)}
         onCloned={(cloned) => void handleCloned(cloned)}
       />

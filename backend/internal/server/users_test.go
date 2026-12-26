@@ -80,8 +80,17 @@ func decodeOwnedServer(t *testing.T, body []byte) ownedServerJSON {
 
 func createServerViaAPI(t *testing.T, h http.Handler, cookie *http.Cookie, name, extra string) ownedServerJSON {
 	t.Helper()
+	meRec := do(t, h, http.MethodGet, "/api/auth/me", "", cookie)
+	me := decodeUser(t, meRec.Body.Bytes())
+	actor := cookie
+	if me.Role != "admin" {
+		actor = loginCookie(t, h)
+		if !strings.Contains(extra, `"owner_id"`) {
+			extra += fmt.Sprintf(`,"owner_id":%d`, me.ID)
+		}
+	}
 	body := fmt.Sprintf(`{"name":%q,"egg":"nodejs","runtime_mode":"process","startup_command":"sleep 30"%s}`, name, extra)
-	rec := do(t, h, http.MethodPost, "/api/servers", body, cookie)
+	rec := do(t, h, http.MethodPost, "/api/servers", body, actor)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create server %s: code=%d body=%s", name, rec.Code, rec.Body)
 	}
@@ -164,41 +173,40 @@ func TestQuotaCreateAndPatch(t *testing.T) {
 	h := newTestServer(t)
 	admin := loginCookie(t, h)
 
-	createUserViaAPI(t, h, admin,
+	countUser := createUserViaAPI(t, h, admin,
 		`{"email":"count@gorvix.local","password":"password-1","max_servers":1,"max_memory_mb":8192,"max_cpu_percent":800}`)
 	countCookie := loginAs(t, h, "count@gorvix.local", "password-1")
 	createServerViaAPI(t, h, countCookie, "satu", `,"memory_limit_mb":128,"cpu_limit_percent":10`)
 	rec := do(t, h, http.MethodPost, "/api/servers",
-		`{"name":"dua","egg":"nodejs","memory_limit_mb":128,"cpu_limit_percent":10}`, countCookie)
+		fmt.Sprintf(`{"name":"dua","egg":"nodejs","owner_id":%d,"memory_limit_mb":128,"cpu_limit_percent":10}`, countUser.ID), admin)
 	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "kuota server") {
 		t.Fatalf("count quota: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	createUserViaAPI(t, h, admin,
+	ramUser := createUserViaAPI(t, h, admin,
 		`{"email":"ram@gorvix.local","password":"password-1","max_servers":5,"max_memory_mb":512,"max_cpu_percent":800}`)
 	ramCookie := loginAs(t, h, "ram@gorvix.local", "password-1")
 	createServerViaAPI(t, h, ramCookie, "ram-1", `,"memory_limit_mb":512,"cpu_limit_percent":10`)
 	rec = do(t, h, http.MethodPost, "/api/servers",
-		`{"name":"ram-2","egg":"nodejs","memory_limit_mb":128,"cpu_limit_percent":10}`, ramCookie)
+		fmt.Sprintf(`{"name":"ram-2","egg":"nodejs","owner_id":%d,"memory_limit_mb":128,"cpu_limit_percent":10}`, ramUser.ID), admin)
 	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "kuota RAM") {
 		t.Fatalf("ram quota: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	createUserViaAPI(t, h, admin,
+	cpuUser := createUserViaAPI(t, h, admin,
 		`{"email":"cpu@gorvix.local","password":"password-1","max_servers":5,"max_memory_mb":8192,"max_cpu_percent":100}`)
 	cpuCookie := loginAs(t, h, "cpu@gorvix.local", "password-1")
 	createServerViaAPI(t, h, cpuCookie, "cpu-1", `,"memory_limit_mb":128,"cpu_limit_percent":100`)
 	rec = do(t, h, http.MethodPost, "/api/servers",
-		`{"name":"cpu-2","egg":"nodejs","memory_limit_mb":128,"cpu_limit_percent":10}`, cpuCookie)
+		fmt.Sprintf(`{"name":"cpu-2","egg":"nodejs","owner_id":%d,"memory_limit_mb":128,"cpu_limit_percent":10}`, cpuUser.ID), admin)
 	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "kuota CPU") {
 		t.Fatalf("cpu quota: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	createUserViaAPI(t, h, admin,
+	nolUser := createUserViaAPI(t, h, admin,
 		`{"email":"nol@gorvix.local","password":"password-1","max_servers":0,"max_memory_mb":0,"max_cpu_percent":0}`)
-	nolCookie := loginAs(t, h, "nol@gorvix.local", "password-1")
 	rec = do(t, h, http.MethodPost, "/api/servers",
-		`{"name":"nol","egg":"nodejs","memory_limit_mb":128,"cpu_limit_percent":10}`, nolCookie)
+		fmt.Sprintf(`{"name":"nol","egg":"nodejs","owner_id":%d,"memory_limit_mb":128,"cpu_limit_percent":10}`, nolUser.ID), admin)
 	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "kuota") {
 		t.Fatalf("zero quota: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -270,10 +278,11 @@ func TestAdminCreatesForOwner(t *testing.T) {
 	other := createUserViaAPI(t, h, admin,
 		`{"email":"other@gorvix.local","password":"password-1","max_servers":5,"max_memory_mb":4096,"max_cpu_percent":400}`)
 	otherCookie := loginAs(t, h, "other@gorvix.local", "password-1")
-	mine := createServerViaAPI(t, h, otherCookie, "punyaku",
-		fmt.Sprintf(`,"owner_id":%d,"memory_limit_mb":128,"cpu_limit_percent":10`, owner.ID))
-	if mine.UserID != other.ID {
-		t.Fatalf("regular user owner_id not forced to self: %+v want user_id=%d", mine, other.ID)
+	_ = other
+	rec = do(t, h, http.MethodPost, "/api/servers",
+		fmt.Sprintf(`{"name":"punyaku","egg":"nodejs","owner_id":%d,"memory_limit_mb":128,"cpu_limit_percent":10}`, owner.ID), otherCookie)
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "hanya admin") {
+		t.Fatalf("regular user create server: code=%d body=%s, want 403", rec.Code, rec.Body)
 	}
 }
 

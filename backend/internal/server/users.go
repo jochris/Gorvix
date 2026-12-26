@@ -37,6 +37,16 @@ func (s *Server) requireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 	})
 }
 
+func (s *Server) requireAdminAuth(next echo.HandlerFunc) echo.HandlerFunc {
+	return s.requireAuth(func(c echo.Context) error {
+		if !isAdmin(currentUser(c)) {
+			return c.JSON(http.StatusForbidden,
+				map[string]string{"error": "hanya admin yang bisa membuat server"})
+		}
+		return next(c)
+	})
+}
+
 func normalizeEmail(email string) string { return database.NormalizeEmail(email) }
 
 func validEmail(email string) bool {

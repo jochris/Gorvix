@@ -16,6 +16,7 @@ interface DashboardProps {
 
 export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: DashboardProps) {
   const { t } = useI18n()
+  const isAdmin = user.role === 'admin'
   const [eggCount, setEggCount] = useState<number | null>(null)
   const [servers, setServers] = useState<GorvixServer[] | null>(null)
 
@@ -79,8 +80,11 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
           </span>
           <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{t('Belum ada server')}</h2>
           <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-[#a1a1aa]">
-            {t('Bikin server pertama dari egg, bisa mode proses langsung tanpa Docker.')}
+            {isAdmin
+              ? t('Bikin server pertama dari egg, bisa mode proses langsung tanpa Docker.')
+              : t('Belum ada server buat akunmu. Minta admin buat bikinin server.')}
           </p>
+          {isAdmin && (
           <button
             type="button"
             onClick={() => onNavigate('servers')}
@@ -89,6 +93,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
             <Plus size={16} strokeWidth={1.75} />
             {t('Buat server')}
           </button>
+          )}
         </section>
       ) : (
         servers !== null && (

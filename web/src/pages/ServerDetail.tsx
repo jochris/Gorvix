@@ -249,6 +249,7 @@ export default function ServerDetail({
               <ServerMenu
                 server={server}
                 busy={busy !== null}
+                canClone={user.role === 'admin'}
                 onClone={() => setCloneOpen(true)}
                 onDelete={() => void remove()}
               />
@@ -332,7 +333,7 @@ export default function ServerDetail({
             <ServerSettings server={server} onSaved={setServer} />
           )}
           <CloneServerDialog
-            server={cloneOpen ? server : null}
+            server={user.role === 'admin' && cloneOpen ? server : null}
             onClose={() => setCloneOpen(false)}
             onCloned={handleCloned}
           />

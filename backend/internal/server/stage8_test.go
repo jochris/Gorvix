@@ -59,11 +59,14 @@ func TestCloneServer(t *testing.T) {
 	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, sub); rec.Code != http.StatusForbidden {
 		t.Fatalf("clone as subuser: code=%d body=%s", rec.Code, rec.Body)
 	}
-	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, stranger); rec.Code != http.StatusNotFound {
+	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, stranger); rec.Code != http.StatusForbidden {
 		t.Fatalf("clone as stranger: code=%d body=%s", rec.Code, rec.Body)
 	}
 
-	rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, owner)
+	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, owner); rec.Code != http.StatusForbidden {
+		t.Fatalf("clone as owner: code=%d body=%s, want 403", rec.Code, rec.Body)
+	}
+	rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, admin)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("clone: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -115,7 +118,7 @@ func TestCloneQuota(t *testing.T) {
 		`{"email":"penuh@gorvix.local","password":"password-penuh","max_servers":1,"max_memory_mb":4096,"max_cpu_percent":400}`)
 	penuh := loginAs(t, h, "penuh@gorvix.local", "password-penuh")
 	srv := createServerViaAPI(t, h, penuh, "satu-satunya", "")
-	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, penuh); rec.Code != http.StatusForbidden ||
+	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, admin); rec.Code != http.StatusForbidden ||
 		!strings.Contains(rec.Body.String(), "kuota server") {
 		t.Fatalf("clone over server quota: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -124,7 +127,7 @@ func TestCloneQuota(t *testing.T) {
 		`{"email":"ram@gorvix.local","password":"password-ram","max_servers":5,"max_memory_mb":512,"max_cpu_percent":400}`)
 	ram := loginAs(t, h, "ram@gorvix.local", "password-ram")
 	srv = createServerViaAPI(t, h, ram, "makan-ram", "")
-	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, ram); rec.Code != http.StatusForbidden ||
+	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, admin); rec.Code != http.StatusForbidden ||
 		!strings.Contains(rec.Body.String(), "kuota RAM") {
 		t.Fatalf("clone over RAM quota: code=%d body=%s", rec.Code, rec.Body)
 	}
@@ -186,7 +189,7 @@ func TestActivityLog(t *testing.T) {
 			t.Fatalf("%s: code=%d body=%s", action, rec.Code, rec.Body)
 		}
 	}
-	if rec := do(t, h, http.MethodPost, base+"/clone", `{}`, owner); rec.Code != http.StatusCreated {
+	if rec := do(t, h, http.MethodPost, base+"/clone", `{}`, admin); rec.Code != http.StatusCreated {
 		t.Fatalf("clone: code=%d body=%s", rec.Code, rec.Body)
 	}
 	addSubuser(t, h, owner, srv.ID, `{"email":"sub@gorvix.local","permissions":["console.view"]}`)
@@ -223,8 +226,8 @@ func TestActivityLog(t *testing.T) {
 		}
 	}
 	for _, action := range []string{
-		"auth.login", "server.create", "backup.create", "backup.restore",
-		"server.start", "server.restart", "server.stop", "server.clone",
+		"auth.login", "backup.create", "backup.restore",
+		"server.start", "server.restart", "server.stop",
 		"subuser.add", "subuser.remove", "api.key.create", "api.key.revoke",
 		"server.delete",
 	} {

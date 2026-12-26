@@ -229,6 +229,7 @@ const EN: Record<string, string> = {
   "Kirim": "Send",
   "Kirim command": "Send commands",
   "Klik Buat server, pilih egg, dan server pertamamu langsung siap dijalanin.": "Click Create server, pick an egg, and your first server is ready to run.",
+  "Belum ada server buat akunmu. Minta admin buat bikinin server.": "No server for your account yet. Ask an admin to create one for you.",
   "Klik Buat user buat nambah akun baru.": "Click Create user to add a new account.",
   "Konfirmasi password baru": "Confirm new password",
   "Kosongkan biar dibuat otomatis": "Leave empty to generate automatically",
