@@ -21,6 +21,7 @@ import {
 import { useEffect, useState, type ReactNode } from 'react'
 import type { User } from '../lib/api'
 import { useI18n } from '../lib/i18n'
+import { useDialog } from './Dialog'
 import Language from './Language'
 import Sidebar, { Brand, type Page } from './Sidebar'
 
@@ -43,11 +44,13 @@ interface LayoutProps {
 
 export default function Layout({ user, page, title, onNavigate, onLogout, filesActive = false, onOpenFiles, activeServerTab, onOpenServerTab, onOpenSettingsSection, children }: LayoutProps) {
   const { t } = useI18n()
+  const dialog = useDialog()
   const [loggingOut, setLoggingOut] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
   async function handleLogout() {
     if (loggingOut) return
+    if (!await dialog.confirm(t('Keluar dari akun?'))) return
     setLoggingOut(true)
     try {
       await onLogout()

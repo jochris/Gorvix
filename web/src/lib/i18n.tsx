@@ -225,6 +225,7 @@ const EN: Record<string, string> = {
   "Kelola akun dan limit server, RAM, sama CPU tiap user.": "Manage accounts and each user server, RAM, and CPU limits.",
   "Keluar": "Log out",
   "Keluar dari akun": "Logged out",
+  "Keluar dari akun?": "Log out of your account?",
   "Kembali": "Back",
   "Ketik command lalu Enter": "Type a command and press Enter",
   "Kirim": "Send",
