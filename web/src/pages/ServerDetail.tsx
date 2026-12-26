@@ -23,6 +23,7 @@ import {
   type User,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
+import { useDialog } from '../components/Dialog'
 
 export type ServerTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser' | 'settings'
 
@@ -46,6 +47,7 @@ export default function ServerDetail({
   onOpenServer,
 }: ServerDetailProps) {
   const { t } = useI18n()
+  const dialog = useDialog()
   const [server, setServer] = useState<GorvixServer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -154,7 +156,7 @@ export default function ServerDetail({
 
   async function remove() {
     if (busy || !server) return
-    if (!window.confirm(t('Hapus server "{nama}"? File server ikut terhapus.', { nama: server.name }))) return
+    if (!await dialog.confirm(t('Hapus server "{nama}"? File server ikut terhapus.', { nama: server.name }))) return
     setBusy('delete')
     setError(null)
     try {

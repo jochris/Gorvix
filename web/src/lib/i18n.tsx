@@ -27,6 +27,7 @@ const EN: Record<string, string> = {
   "Backup \"{nama}\" berhasil dibuat.": "Backup \"{nama}\" created.",
   "Backup \"{nama}\" dihapus.": "Backup \"{nama}\" deleted.",
   "Batal": "Cancel",
+  "Lanjut": "Continue",
   "Batal pilih": "Clear selection",
   "Bawaan": "Built-in",
   "Belum ada API key.": "No API keys yet.",

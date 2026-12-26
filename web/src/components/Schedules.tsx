@@ -21,6 +21,7 @@ import {
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS, formatDateTime, ListSkeleton } from './ui'
+import { useDialog } from './Dialog'
 
 type Translate = (source: string, vars?: Record<string, string | number>) => string
 
@@ -183,6 +184,7 @@ const ICON_BUTTON =
 
 export default function Schedules({ serverId }: { serverId: string }) {
   const { t, locale, lang } = useI18n()
+  const dialog = useDialog()
   const ACTION_LABELS = actionLabels(t)
   const ACTION_OPTIONS = Object.entries(ACTION_LABELS) as [ScheduleAction, string][]
   const WEEKDAYS = weekdayOptions(t)
@@ -330,7 +332,7 @@ export default function Schedules({ serverId }: { serverId: string }) {
 
   async function handleDelete(schedule: Schedule) {
     if (
-      !window.confirm(
+      !await dialog.confirm(
         t('Hapus jadwal "{nama}"? Jadwal ini tidak akan jalan lagi.', { nama: schedule.name }),
       )
     ) {

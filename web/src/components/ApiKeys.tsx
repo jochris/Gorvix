@@ -9,9 +9,11 @@ import {
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS, formatDateTime, ListSkeleton } from './ui'
+import { useDialog } from './Dialog'
 
 export default function ApiKeys() {
   const { t, locale } = useI18n()
+  const dialog = useDialog()
   const [keys, setKeys] = useState<ApiKey[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -73,7 +75,7 @@ export default function ApiKeys() {
 
   async function handleRevoke(apiKey: ApiKey) {
     if (
-      !window.confirm(
+      !await dialog.confirm(
         t(
           'Cabut API key "{nama}"?\n\nKey ini langsung tidak bisa dipakai lagi. Script atau aplikasi yang masih pakai key ini bakal gagal akses.',
           { nama: apiKey.name },

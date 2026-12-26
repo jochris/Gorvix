@@ -21,6 +21,7 @@ import {
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS, formatBytes, formatDateTime, ListSkeleton } from './ui'
+import { useDialog } from './Dialog'
 
 const TOOL_BUTTON =
   'flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40'
@@ -32,6 +33,7 @@ interface BackupsProps {
 
 export default function Backups({ serverId, status }: BackupsProps) {
   const { t, locale } = useI18n()
+  const dialog = useDialog()
   const [backups, setBackups] = useState<Backup[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -95,8 +97,8 @@ export default function Backups({ serverId, status }: BackupsProps) {
     )
   }
 
-  function handleRestore(backup: Backup) {
-    const confirmed = window.confirm(
+  async function handleRestore(backup: Backup) {
+    const confirmed = await dialog.confirm(
       t(
         'Restore backup "{nama}"?\n\nIsi server sekarang bakal ditimpa sama isi backup ini dan tidak bisa dibatalkan. Server harus dalam keadaan berhenti selama restore.',
         { nama: backup.name },
@@ -118,9 +120,9 @@ export default function Backups({ serverId, status }: BackupsProps) {
     )
   }
 
-  function handleDelete(backup: Backup) {
+  async function handleDelete(backup: Backup) {
     if (
-      !window.confirm(
+      !await dialog.confirm(
         t('Hapus backup "{nama}"? Backup yang sudah dihapus tidak bisa dikembalikan.', {
           nama: backup.name,
         }),

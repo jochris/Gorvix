@@ -46,6 +46,7 @@ import { useI18n } from '../lib/i18n'
 import Editor from './Editor'
 import { Menu } from './Menu'
 import { INPUT_CLASS, Skeleton } from './ui'
+import { useDialog } from './Dialog'
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -128,6 +129,7 @@ export default function Files({
   canWrite?: boolean
 }) {
   const { t, locale } = useI18n()
+  const dialog = useDialog()
   const [dir, setDir] = useState('')
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -181,12 +183,12 @@ export default function Files({
 
   const dirty = editor !== null && editor.content !== editor.saved
 
-  function confirmDiscard(): boolean {
-    return !dirty || window.confirm(t('Ada perubahan belum tersimpan. Buang perubahan itu?'))
+  async function confirmDiscard(): Promise<boolean> {
+    return !dirty || await dialog.confirm(t('Ada perubahan belum tersimpan. Buang perubahan itu?'))
   }
 
-  function goTo(path: string) {
-    if (!confirmDiscard()) return
+  async function goTo(path: string) {
+    if (!(await confirmDiscard())) return
     setEditor(null)
     void load(path)
   }
@@ -230,7 +232,7 @@ export default function Files({
   }
 
   async function create(isDir: boolean) {
-    const name = window.prompt(isDir ? t('Nama folder baru:') : t('Nama file baru:'))
+    const name = await dialog.prompt(isDir ? t('Nama folder baru:') : t('Nama file baru:'))
     if (!name?.trim()) return
     const path = dir ? `${dir}/${name.trim()}` : name.trim()
     setError(null)
@@ -247,7 +249,7 @@ export default function Files({
 
   async function rename(entry: FileEntry) {
     setOpenMenu(null)
-    const name = window.prompt(t('Nama baru:'), entry.name)
+    const name = await dialog.prompt(t('Nama baru:'), entry.name)
     if (!name?.trim() || name.trim() === entry.name) return
     const parent = entry.path.includes('/')
       ? entry.path.slice(0, entry.path.lastIndexOf('/'))
@@ -268,7 +270,7 @@ export default function Files({
     const label = entry.is_dir
       ? t('Hapus folder "{nama}" beserta semua isinya?', { nama: entry.name })
       : t('Hapus file "{nama}"?', { nama: entry.name })
-    if (!window.confirm(label)) return
+    if (!await dialog.confirm(label)) return
     setError(null)
     try {
       await deleteFileEntry(serverId, entry.path)
@@ -284,7 +286,7 @@ export default function Files({
     const label = t('Extract "{nama}" di folder ini? File dengan nama yang sama akan ditimpa.', {
       nama: entry.name,
     })
-    if (!window.confirm(label)) return
+    if (!await dialog.confirm(label)) return
     setArchiving(entry.path)
     setError(null)
     setNotice(null)
@@ -310,7 +312,7 @@ export default function Files({
     const label = entry.is_dir
       ? t('Compress folder "{nama}" jadi {nama}.zip?', { nama: entry.name })
       : t('Compress "{nama}" jadi {nama}.zip?', { nama: entry.name })
-    if (!window.confirm(label)) return
+    if (!await dialog.confirm(label)) return
     setArchiving(entry.path)
     setError(null)
     setNotice(null)
@@ -347,7 +349,7 @@ export default function Files({
   async function compressSelected() {
     const paths = entries.filter((e) => selected.has(e.path)).map((e) => e.path)
     if (paths.length === 0) return
-    if (!window.confirm(t('Compress {jumlah} item terpilih jadi satu archive.zip?', { jumlah: paths.length })))
+    if (!await dialog.confirm(t('Compress {jumlah} item terpilih jadi satu archive.zip?', { jumlah: paths.length })))
       return
     setArchiving('__bulk__')
     setError(null)
@@ -377,7 +379,7 @@ export default function Files({
   async function removeSelected() {
     const paths = entries.filter((e) => selected.has(e.path)).map((e) => e.path)
     if (paths.length === 0) return
-    if (!window.confirm(t('Hapus {jumlah} item terpilih beserta isinya?', { jumlah: paths.length })))
+    if (!await dialog.confirm(t('Hapus {jumlah} item terpilih beserta isinya?', { jumlah: paths.length })))
       return
     setBusy(true)
     setError(null)
@@ -432,13 +434,13 @@ export default function Files({
     }
   }
 
-  function submitPath() {
+  async function submitPath() {
     const resolved = resolveTypedPath(dir, pathInput)
     if (resolved === null) {
       setError(t('Path tujuan di luar root server.'))
       return
     }
-    if (!confirmDiscard()) return
+    if (!(await confirmDiscard())) return
     setPathEditing(false)
     setEditor(null)
     void load(resolved)
@@ -647,8 +649,8 @@ export default function Files({
             <button
               type="button"
               className={TOOL_BUTTON}
-              onClick={() => {
-                if (!confirmDiscard()) return
+              onClick={async () => {
+                if (!(await confirmDiscard())) return
                 setEditor(null)
               }}
             >

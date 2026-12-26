@@ -12,6 +12,7 @@ import {
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS, formatDateTime, type TranslateFn, ListSkeleton } from './ui'
+import { useDialog } from './Dialog'
 
 export const PERMISSION_OPTIONS: Array<{ value: ServerPermission; label: string }> = [
   { value: 'console.view', label: 'Lihat console' },
@@ -90,6 +91,7 @@ const TOOL_BUTTON =
 
 export default function Subusers({ serverId }: { serverId: string }) {
   const { t } = useI18n()
+  const dialog = useDialog()
   const [data, setData] = useState<SubusersResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -172,8 +174,8 @@ export default function Subusers({ serverId }: { serverId: string }) {
     )
   }
 
-  function handleDelete(subuser: Subuser) {
-    const confirmed = window.confirm(
+  async function handleDelete(subuser: Subuser) {
+    const confirmed = await dialog.confirm(
       t('Hapus subuser {email}?\n\nDia langsung kehilangan akses ke server ini.', {
         email: subuser.email,
       }),

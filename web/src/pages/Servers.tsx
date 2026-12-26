@@ -22,6 +22,7 @@ import {
 } from '../lib/api'
 import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
+import { useDialog } from '../components/Dialog'
 
 interface ServersProps {
   user: User
@@ -32,6 +33,7 @@ interface ServersProps {
 
 export default function Servers({ user, onNavigate, onLogout, onOpenServer }: ServersProps) {
   const { t } = useI18n()
+  const dialog = useDialog()
   const isAdmin = user.role === 'admin'
   const [servers, setServers] = useState<GorvixServer[] | null>(null)
   const [owners, setOwners] = useState<AdminUser[]>([])
@@ -155,7 +157,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
 
   async function remove(server: GorvixServer) {
     if (busy) return
-    if (!window.confirm(t('Hapus server "{nama}"? File server ikut terhapus.', { nama: server.name }))) return
+    if (!await dialog.confirm(t('Hapus server "{nama}"? File server ikut terhapus.', { nama: server.name }))) return
     setBusy({ id: server.id, action: 'delete' })
     setError(null)
     try {

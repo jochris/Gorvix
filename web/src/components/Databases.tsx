@@ -10,6 +10,7 @@ import {
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS, formatBytes, formatDateTime, ListSkeleton } from './ui'
+import { useDialog } from './Dialog'
 
 const MAX_DATABASES = 5
 
@@ -18,6 +19,7 @@ const TOOL_BUTTON =
 
 export default function Databases({ serverId }: { serverId: string }) {
   const { t, locale } = useI18n()
+  const dialog = useDialog()
   const [databases, setDatabases] = useState<ServerDatabase[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -85,8 +87,8 @@ export default function Databases({ serverId }: { serverId: string }) {
     )
   }
 
-  function handleDelete(database: ServerDatabase) {
-    const confirmed = window.confirm(
+  async function handleDelete(database: ServerDatabase) {
+    const confirmed = await dialog.confirm(
       t(
         'Hapus database "{nama}"?\n\nFile {file} ikut terhapus dan tidak bisa dikembalikan.',
         { nama: database.name, file: database.filename },

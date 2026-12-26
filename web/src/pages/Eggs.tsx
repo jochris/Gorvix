@@ -14,6 +14,7 @@ import {
 } from '../lib/api'
 import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
+import { useDialog } from '../components/Dialog'
 
 interface EggsProps {
   user: User
@@ -38,6 +39,7 @@ function isCustom(egg: Egg): boolean {
 
 export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
   const { t, lang } = useI18n()
+  const dialog = useDialog()
   const isAdmin = user.role === 'admin'
   const [eggs, setEggs] = useState<Egg[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -127,8 +129,8 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
     void run(`export:${egg.name}`, () => exportEgg(egg.name), t('Export egg gagal.'))
   }
 
-  function handleDelete(egg: Egg) {
-    const confirmed = window.confirm(
+  async function handleDelete(egg: Egg) {
+    const confirmed = await dialog.confirm(
       t(
         'Hapus egg custom "{nama}"?\n\nEgg ini tidak bisa dipakai buat server baru lagi. Server yang sudah jalan tidak ikut terhapus.',
         { nama: egg.name },
