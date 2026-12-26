@@ -155,9 +155,9 @@ function parsePreset(cron: string): { preset: Preset; time: string; weekday: num
   return { preset: 'custom', time: '03:00', weekday: 1 }
 }
 
-function describeCron(cron: string, t: Translate): string {
+function describeCron(cron: string, t: Translate, lang: string): string {
   const { preset, time, weekday } = parsePreset(cron)
-  const jam = time.replace(':', '.')
+  const jam = lang === 'en' ? time : time.replace(':', '.')
   if (preset === 'hourly') return t('Tiap jam, di menit 00')
   if (preset === 'daily') return t('Tiap hari jam {jam}', { jam })
   if (preset === 'weekly') {
@@ -171,7 +171,7 @@ function statusLabel(status: string | null, t: Translate): string | null {
   if (!status) return null
   const normalized = status.toLowerCase()
   if (['success', 'ok', 'berhasil', 'done'].includes(normalized)) return t('Berhasil')
-  if (['error', 'failed', 'fail', 'gagal'].includes(normalized)) return t('Gagal')
+  if (['error', 'failed', 'fail', 'gagal'].some((v) => normalized.startsWith(v))) return t('Gagal')
   if (['running', 'jalan'].includes(normalized)) return t('Lagi jalan')
   return status
 }
@@ -182,7 +182,7 @@ const ICON_BUTTON =
   'rounded-lg p-2 text-[#71717a] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40'
 
 export default function ScheduleManager({ serverId }: { serverId: string }) {
-  const { t, locale } = useI18n()
+  const { t, locale, lang } = useI18n()
   const ACTION_LABELS = actionLabels(t)
   const ACTION_OPTIONS = Object.entries(ACTION_LABELS) as [ScheduleAction, string][]
   const WEEKDAYS = weekdayOptions(t)
@@ -527,7 +527,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
             </label>
             {previewCron && (
               <p className="min-w-0 text-[13px] text-[#a1a1aa]">
-                {describeCron(previewCron, t)}
+                {describeCron(previewCron, t, lang)}
                 {' · '}
                 <span className="font-mono text-[#71717a]">{previewCron}</span>
               </p>
@@ -595,7 +595,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
                     )}
                   </p>
                   <p className="mt-1 text-[12px] text-[#71717a]">
-                    {describeCron(schedule.cron, t)}
+                    {describeCron(schedule.cron, t, lang)}
                     {' · '}
                     <span className="font-mono">{schedule.cron}</span>
                   </p>

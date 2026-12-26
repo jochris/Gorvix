@@ -12,6 +12,7 @@ import {
   type Egg,
   type User,
 } from '../lib/api'
+import { translateBackendText } from '../lib/backend-text'
 import { useI18n } from '../lib/i18n'
 
 interface EggsProps {
@@ -36,7 +37,7 @@ function isCustom(egg: Egg): boolean {
 }
 
 export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const isAdmin = user.role === 'admin'
   const [eggs, setEggs] = useState<Egg[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -300,7 +301,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
                   </span>
                 </div>
                 {egg.description && (
-                  <p className="mt-1.5 break-words text-sm text-[#a1a1aa]">{egg.description}</p>
+                  <p className="mt-1.5 break-words text-sm text-[#a1a1aa]">{translateBackendText(egg.description, lang)}</p>
                 )}
                 <dl className="mt-4 min-w-0 space-y-3">
                   <div className="min-w-0">

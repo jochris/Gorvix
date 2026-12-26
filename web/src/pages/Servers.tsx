@@ -20,6 +20,7 @@ import {
   type RuntimeInfo,
   type User,
 } from '../lib/api'
+import { translateBackendText } from '../lib/backend-text'
 import { useI18n } from '../lib/i18n'
 
 interface ServersProps {
@@ -357,7 +358,7 @@ function CreateForm({
   dockerAvailable: boolean
   onCreated: (server: GorvixServer) => void
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const isAdmin = user.role === 'admin'
   const [ownerId, setOwnerId] = useState(String(user.id))
   const [name, setName] = useState('')
@@ -440,7 +441,7 @@ function CreateForm({
           >
             {eggs.map((egg) => (
               <option key={egg.name} value={egg.name} className="bg-[#0a0a0a]">
-                {egg.name} | {egg.description}
+                {egg.name} | {translateBackendText(egg.description, lang)}
               </option>
             ))}
           </select>

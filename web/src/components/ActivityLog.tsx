@@ -1,6 +1,7 @@
 import { History, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, fetchActivity, type ActivityEntry } from '../lib/api'
+import { translateBackendText } from '../lib/backend-text'
 import { useI18n } from '../lib/i18n'
 import { LABEL_CLASS, formatDateTime, formatRelativeTime, type TranslateFn } from './ui'
 
@@ -127,7 +128,7 @@ export function activityLabel(action: string, t?: TranslateFn): string {
 }
 
 export default function ActivityLog({ isAdmin }: { isAdmin: boolean }) {
-  const { t, locale } = useI18n()
+  const { t, locale, lang } = useI18n()
   const [entries, setEntries] = useState<ActivityEntry[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -212,7 +213,7 @@ export default function ActivityLog({ isAdmin }: { isAdmin: boolean }) {
                 </p>
                 {entry.detail && (
                   <p className="mt-0.5 break-words text-[13px] text-[#a1a1aa] [overflow-wrap:anywhere]">
-                    {entry.detail}
+                    {translateBackendText(entry.detail, lang)}
                   </p>
                 )}
                 <p className="mt-1 flex min-w-0 flex-wrap gap-x-2 text-[12px] text-[#71717a]">

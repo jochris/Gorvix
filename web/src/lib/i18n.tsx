@@ -408,6 +408,7 @@ const EN: Record<string, string> = {
   "Simpan permission": "Save permissions",
   "Simpan salinan isi server buat jaga-jaga. Restore cuma bisa pas server berhenti, dan isi server sekarang bakal ditimpa.": "Keep a copy of the server contents just in case. Restore only works while the server is stopped, and current contents will be overwritten.",
   "Start server": "Start server",
+  "Startup command wajib diisi.": "Startup command is required.",
   "Stop server": "Stop server",
   "Stop server dulu buat restore": "Stop the server first to restore",
   "Subuser {email} dihapus.": "Subuser {email} removed.",

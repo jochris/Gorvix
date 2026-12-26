@@ -1,3 +1,5 @@
+import { translateBackendText } from './backend-text'
+
 export type UserRole = 'admin' | 'user'
 
 export interface User {
@@ -56,13 +58,23 @@ function isRecord(value: unknown): value is JsonRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function currentLang(): string {
+  try {
+    return window.localStorage.getItem('gorvix:lang') === 'en' ? 'en' : 'id'
+  } catch {
+    return 'id'
+  }
+}
+
 function readErrorMessage(data: unknown, fallback: string): string {
   if (isRecord(data)) {
     for (const key of ['error', 'message', 'detail']) {
       const value = data[key]
-      if (typeof value === 'string' && value.trim()) return value
+      if (typeof value === 'string' && value.trim()) {
+        return translateBackendText(value, currentLang())
+      }
       if (isRecord(value) && typeof value.message === 'string' && value.message.trim()) {
-        return value.message
+        return translateBackendText(value.message, currentLang())
       }
     }
   }

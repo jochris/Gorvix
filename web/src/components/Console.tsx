@@ -1,6 +1,7 @@
 import { ArrowDownToLine, Eraser } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ServerStatus } from '../lib/api'
+import { translateBackendText } from '../lib/backend-text'
 import { useI18n } from '../lib/i18n'
 import { LABEL_CLASS } from './ui'
 
@@ -164,7 +165,7 @@ interface ConsoleProps {
 }
 
 export default function Console({ serverId, status, runtimeMode, canCommand = true }: ConsoleProps) {
-  const { t, locale } = useI18n()
+  const { t, locale, lang } = useI18n()
   const [lines, setLines] = useState<ConsoleLine[]>([])
   const [connection, setConnection] = useState<ConnectionState>('menyambung')
   const [following, setFollowing] = useState(true)
@@ -355,7 +356,13 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
                   {time && <span className="hidden shrink-0 text-[#52525b] min-[420px]:block">{time}</span>}
                   <span className={`min-w-0 flex-1 whitespace-pre-wrap break-all ${lineClass(line)}`}>
                     {line.kind === 'command' ? '> ' : ''}
-                    <LineText text={line.text} />
+                    <LineText
+                      text={
+                        line.kind.startsWith('system') || line.stream === 'error'
+                          ? translateBackendText(line.text, lang)
+                          : line.text
+                      }
+                    />
                   </span>
                 </div>
               )
