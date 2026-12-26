@@ -175,5 +175,4 @@ Docker kodenya ada tapi belum teruji live.
 
 ## Lisensi
 
-Belum ada lisensi resmi. Semua hak dilindungi pemilik repo sampai
-lisensi ditambahkan.
+Gorvix dirilis di bawah [MIT License](LICENSE).
