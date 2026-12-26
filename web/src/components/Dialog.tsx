@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
 import { useI18n } from '../lib/i18n'
 
 type ConfirmOptions = string
@@ -72,12 +71,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
               className="w-full max-w-sm rounded-2xl bg-[#161616] p-5 shadow-2xl"
               onMouseDown={(event) => event.stopPropagation()}
             >
-              <div className="flex items-start justify-between gap-4">
-                <p className="text-sm leading-relaxed text-white">{state.kind === 'confirm' ? state.options : state.options.message}</p>
-                <button type="button" onClick={close} aria-label={t('Batal')} className="shrink-0 text-zinc-400 hover:text-white">
-                  <X size={18} strokeWidth={1.75} />
-                </button>
-              </div>
+              <p className="text-sm leading-relaxed text-white">{state.kind === 'confirm' ? state.options : state.options.message}</p>
               {state.kind === 'prompt' && (
                 <input
                   ref={inputRef}
