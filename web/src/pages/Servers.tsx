@@ -1,5 +1,5 @@
 import { Check, LoaderCircle, Plus, Server, X } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { CloneServerDialog } from '../components/CloneServerButton'
 import { PowerGroup, ServerMenu, type PowerAction } from '../components/ServerActions'
 import Layout from '../components/Layout'
@@ -41,9 +41,19 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   const [showForm, setShowForm] = useState(false)
   const [busy, setBusy] = useState<{ id: string; action: PowerAction | 'delete' } | null>(null)
   const [cloneTarget, setCloneTarget] = useState<GorvixServer | null>(null)
+  const loadSeqRef = useRef(0)
   const [filesHint, setFilesHint] = useState(
     () => window.sessionStorage.getItem('gorvix:filesHint') === '1',
   )
+
+  const refreshServers = useCallback(async () => {
+    const seq = ++loadSeqRef.current
+    try {
+      const list = await fetchServers()
+      if (seq === loadSeqRef.current) setServers(list)
+    } catch {
+    }
+  }, [])
 
   useEffect(() => {
     function onHint() {
@@ -80,18 +90,20 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
       }
     }
     void load()
-    const timer = setInterval(() => {
-      fetchServers()
-        .then((list) => {
-          if (!cancelled) setServers(list)
-        })
-        .catch(() => {})
-    }, 3000)
+    const timer = setInterval(() => void refreshServers(), 3000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refreshServers()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
     return () => {
       cancelled = true
+      loadSeqRef.current++
       clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
     }
-  }, [])
+  }, [refreshServers])
 
   async function power(server: GorvixServer, action: PowerAction) {
     if (busy) return
@@ -102,6 +114,12 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
       setServers((prev) => prev?.map((item) => (item.id === updated.id ? updated : item)) ?? prev)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('Aksi gagal, coba lagi.'))
+      if (
+        err instanceof ApiError &&
+        (err.status === 409 || /sudah berjalan|already running|tidak berjalan|not running/i.test(err.message))
+      ) {
+        await refreshServers()
+      }
     } finally {
       setBusy(null)
     }

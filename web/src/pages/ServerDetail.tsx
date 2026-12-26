@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, LoaderCircle } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import BackupManager from '../components/BackupManager'
 import { CloneServerDialog } from '../components/CloneServerButton'
 import { PowerGroup, ServerMenu, type PowerAction } from '../components/ServerActions'
@@ -54,6 +54,7 @@ export default function ServerDetail({
   const [cloneOpen, setCloneOpen] = useState(false)
   const [usageHistory, setUsageHistory] = useState<UsagePoint[]>([])
   const tabBarRef = useRef<HTMLDivElement>(null)
+  const loadSeqRef = useRef(0)
 
   const visibleTabs: Array<[ServerTab, string]> = !server
     ? [
@@ -101,33 +102,40 @@ export default function ServerDetail({
     window.localStorage.setItem('gorvix:lastServerId', serverId)
   }, [serverId])
 
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      try {
-        const data = await fetchServer(serverId)
-        if (!cancelled) {
-          setServer(data)
-          const point: UsagePoint =
-            data.status === 'running' && data.usage
-              ? { cpu: data.usage.cpu_percent, memory: data.usage.memory_mb }
-              : { cpu: 0, memory: 0 }
-          setUsageHistory((prev) => [...prev, point].slice(-60))
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : t('Gagal memuat server.'))
-        }
+  const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current
+    try {
+      const data = await fetchServer(serverId)
+      if (seq !== loadSeqRef.current) return
+      setServer(data)
+      const point: UsagePoint =
+        data.status === 'running' && data.usage
+          ? { cpu: data.usage.cpu_percent, memory: data.usage.memory_mb }
+          : { cpu: 0, memory: 0 }
+      setUsageHistory((prev) => [...prev, point].slice(-60))
+    } catch (err) {
+      if (seq === loadSeqRef.current) {
+        setError(err instanceof ApiError ? err.message : t('Gagal memuat server.'))
       }
     }
+  }, [serverId, t])
+
+  useEffect(() => {
     setUsageHistory([])
     void load()
     const timer = setInterval(() => void load(), 2000)
-    return () => {
-      cancelled = true
-      clearInterval(timer)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load()
     }
-  }, [serverId])
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
+    return () => {
+      loadSeqRef.current++
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
+    }
+  }, [load])
 
   async function act(action: PowerAction) {
     if (busy) return
@@ -137,6 +145,12 @@ export default function ServerDetail({
       setServer(await serverAction(serverId, action))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('Aksi gagal, coba lagi.'))
+      if (
+        err instanceof ApiError &&
+        (err.status === 409 || /sudah berjalan|already running|tidak berjalan|not running/i.test(err.message))
+      ) {
+        await load()
+      }
     } finally {
       setBusy(null)
     }
