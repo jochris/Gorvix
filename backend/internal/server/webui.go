@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"net/http"
 	"path"
+	"regexp"
 	"strings"
 	"time"
 
@@ -13,9 +14,33 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
+const noStoreCacheControl = "no-store, no-cache, must-revalidate, max-age=0"
+
+const immutableCacheControl = "public, max-age=31536000, immutable"
+
+var hashedAssetPattern = regexp.MustCompile(`-[A-Za-z0-9_-]{8,}\.[^.]+$`)
+
+func setNoStoreHeaders(header http.Header) {
+	header.Set(echo.HeaderCacheControl, noStoreCacheControl)
+	header.Set("Pragma", "no-cache")
+	header.Set("Expires", "0")
+}
+
+func noStoreMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		setNoStoreHeaders(c.Response().Header())
+		return next(c)
+	}
+}
+
+func isHashedAsset(name string) bool {
+	return strings.HasPrefix(name, "assets/") && hashedAssetPattern.MatchString(path.Base(name))
+}
+
 func (s *Server) serveWebUI(c echo.Context) error {
 	urlPath := c.Request().URL.Path
 	if urlPath == "/api" || strings.HasPrefix(urlPath, "/api/") {
+		setNoStoreHeaders(c.Response().Header())
 		return c.JSON(http.StatusNotFound, map[string]string{"error": "tidak ditemukan"})
 	}
 	files := webui.FS()
@@ -30,11 +55,13 @@ func (s *Server) serveWebUI(c echo.Context) error {
 			f.Close()
 		}
 		if strings.HasPrefix(name, "assets/") {
+			setNoStoreHeaders(c.Response().Header())
 			return c.NoContent(http.StatusNotFound)
 		}
 	}
 	index, err := files.Open("index.html")
 	if err != nil {
+		setNoStoreHeaders(c.Response().Header())
 		return c.NoContent(http.StatusNotFound)
 	}
 	defer index.Close()
@@ -43,10 +70,12 @@ func (s *Server) serveWebUI(c echo.Context) error {
 
 func serveEmbedded(c echo.Context, name string, f fs.File) error {
 	header := c.Response().Header()
-	if strings.HasPrefix(name, "assets/") {
-		header.Set(echo.HeaderCacheControl, "public, max-age=31536000, immutable")
+	if isHashedAsset(name) {
+		header.Set(echo.HeaderCacheControl, immutableCacheControl)
+		header.Del("Pragma")
+		header.Del("Expires")
 	} else {
-		header.Set(echo.HeaderCacheControl, "no-cache")
+		setNoStoreHeaders(header)
 	}
 	if seeker, ok := f.(io.ReadSeeker); ok {
 		http.ServeContent(c.Response(), c.Request(), name, time.Time{}, seeker)

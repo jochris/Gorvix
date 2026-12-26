@@ -52,6 +52,7 @@ func New(cfg config.Config, db *database.DB) *Server {
 		AllowHeaders:     []string{echo.HeaderContentType, echo.HeaderAuthorization},
 		AllowCredentials: true,
 	}))
+	s.echo.Use(noStoreMiddleware)
 
 	api := s.echo.Group("/api")
 	api.GET("/health", s.health)

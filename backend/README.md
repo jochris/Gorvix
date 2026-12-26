@@ -28,7 +28,7 @@ Everything outside `/api` serves the embedded frontend build
 (`internal/webui`, `go:embed`): static files from `web/dist` copied in
 at build time (`make build` in the repo root, or the release
 workflow), SPA fallback to `index.html`, hashed `assets/` cached
-forever, `index.html` revalidated. Unknown `/api/*` paths stay JSON
+forever, `index.html` and API responses sent with `no-store`. Unknown `/api/*` paths stay JSON
 404s and a missing `assets/` file is a plain 404. The repo only
 carries a placeholder `index.html` under `internal/webui/dist/` so
 `go build` works without a frontend build; the rest of that folder is

@@ -279,6 +279,19 @@ func TestActivityLog(t *testing.T) {
 
 func TestServeFrontend(t *testing.T) {
 	h := newTestServer(t)
+	wantNoStore := "no-store, no-cache, must-revalidate, max-age=0"
+	assertNoStore := func(path string, rec interface{ Header() http.Header }) {
+		t.Helper()
+		if got := rec.Header().Get("Cache-Control"); got != wantNoStore {
+			t.Fatalf("%s Cache-Control=%q want %q", path, got, wantNoStore)
+		}
+		if got := rec.Header().Get("Pragma"); got != "no-cache" {
+			t.Fatalf("%s Pragma=%q", path, got)
+		}
+		if got := rec.Header().Get("Expires"); got != "0" {
+			t.Fatalf("%s Expires=%q", path, got)
+		}
+	}
 
 	rec := do(t, h, http.MethodGet, "/", "", nil)
 	if rec.Code != http.StatusOK ||
@@ -287,21 +300,34 @@ func TestServeFrontend(t *testing.T) {
 		t.Fatalf("GET /: code=%d type=%s body=%.120s",
 			rec.Code, rec.Header().Get("Content-Type"), rec.Body)
 	}
+	assertNoStore("/", rec)
+	rec = do(t, h, http.MethodGet, "/index.html", "", nil)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Gorvix") {
+		t.Fatalf("GET /index.html: code=%d body=%.120s", rec.Code, rec.Body)
+	}
+	assertNoStore("/index.html", rec)
 	rec = do(t, h, http.MethodGet, "/servers/abc123", "", nil)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Gorvix") {
 		t.Fatalf("SPA fallback: code=%d body=%.120s", rec.Code, rec.Body)
 	}
-	if rec := do(t, h, http.MethodGet, "/assets/nope-123.js", "", nil); rec.Code != http.StatusNotFound {
+	assertNoStore("/servers/abc123", rec)
+	rec = do(t, h, http.MethodGet, "/assets/nope-123.js", "", nil)
+	if rec.Code != http.StatusNotFound {
 		t.Fatalf("missing asset: code=%d", rec.Code)
 	}
+	assertNoStore("/assets/nope-123.js", rec)
 	rec = do(t, h, http.MethodGet, "/api/health", "", nil)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"version":"0.8.3"`) {
 		t.Fatalf("health: code=%d body=%s", rec.Code, rec.Body)
 	}
+	assertNoStore("/api/health", rec)
 	rec = do(t, h, http.MethodGet, "/api/tidak-ada", "", nil)
 	if rec.Code != http.StatusNotFound ||
 		!strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
 		t.Fatalf("unknown api: code=%d type=%s body=%s",
 			rec.Code, rec.Header().Get("Content-Type"), rec.Body)
 	}
+	assertNoStore("/api/tidak-ada", rec)
+	rec = do(t, h, http.MethodPost, "/api/tidak-ada", "", nil)
+	assertNoStore("POST /api/tidak-ada", rec)
 }
