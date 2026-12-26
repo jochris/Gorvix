@@ -33,7 +33,7 @@ function UsageChart({ label, values, current, limit, maxLabel, color, fill }: Ch
   const last = points[points.length - 1]?.split(',') ?? ['100', '34']
 
   return (
-    <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-3 sm:p-4">
+    <div className="min-w-0 rounded-2xl bg-white/[0.04] p-3 sm:p-4">
       <div className="flex min-w-0 items-baseline justify-between gap-2">
         <p className={LABEL_CLASS}>{label}</p>
         <p className="min-w-0 truncate text-right font-mono text-[12px] text-[#ededed] sm:text-[13px]">
@@ -140,18 +140,11 @@ export default function ServerUsagePanel({ server, history }: ServerUsagePanelPr
   return (
     <div className="mt-3 space-y-3">
       <section
-        className="grid grid-cols-3 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] sm:grid-cols-6"
+        className="grid grid-cols-3 overflow-hidden rounded-2xl bg-white/[0.04] sm:grid-cols-6"
         aria-label={t('Info server')}
       >
-        {info.map(([label, value], index) => (
-          <div
-            key={label}
-            className={`min-w-0 px-2.5 py-2.5 sm:px-4 ${
-              index % 3 !== 0 ? 'border-l border-white/[0.06]' : ''
-            } ${index >= 3 ? 'border-t border-white/[0.06] sm:border-t-0' : ''} ${
-              index === 3 ? 'sm:border-l' : ''
-            }`}
-          >
+        {info.map(([label, value]) => (
+          <div key={label} className="min-w-0 px-2.5 py-2.5 sm:px-4">
             <p className={LABEL_CLASS}>{label}</p>
             <p className="mt-1 truncate font-mono text-[12px] text-[#ededed] sm:text-[13px]" title={value}>
               {value}

@@ -14,7 +14,7 @@ import { INPUT_CLASS, LABEL_CLASS, formatBytes, formatDateTime } from './ui'
 const MAX_DATABASES = 5
 
 const TOOL_BUTTON =
-  'flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
+  'flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40'
 
 export default function DatabaseManager({ serverId }: { serverId: string }) {
   const { t, locale } = useI18n()
@@ -105,7 +105,7 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
   }
 
   return (
-    <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
+    <section className="mt-3 rounded-2xl bg-white/[0.04] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={LABEL_CLASS}>{t('Database')}</p>
@@ -151,7 +151,7 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
         <button
           type="submit"
           disabled={creating || full || !name.trim()}
-          className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:w-auto"
+          className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white sm:w-auto"
         >
           {creating ? (
             <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
@@ -171,7 +171,7 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
       )}
 
       {error && (
-        <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
@@ -187,7 +187,7 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
           <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
         </div>
       ) : databases.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-dashed border-white/10 px-4 py-8 text-center">
+        <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
           <Database size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
           <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada database.')}</p>
           <p className="mt-1 text-[13px] text-[#71717a]">
@@ -195,7 +195,7 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-white/[0.06]">
+        <ul className="mt-4 divide-y divide-white/[0.04]">
           {databases.map((database) => {
             const downloading = busyKey === `download:${database.id}`
             const deleting = busyKey === `delete:${database.id}`
@@ -233,7 +233,7 @@ export default function DatabaseManager({ serverId }: { serverId: string }) {
                   </button>
                   <button
                     type="button"
-                    className="flex items-center justify-center gap-1.5 rounded-full border border-[#f51313]/50 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-[#f51313] disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
+                    className="flex items-center justify-center gap-1.5 rounded-full bg-[#f51313]/10 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-[#f51313]/20 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
                     disabled={busyKey !== null}
                     onClick={() => handleDelete(database)}
                     aria-label={t('Hapus database {nama}', { nama: database.name })}

@@ -185,7 +185,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   return (
     <Layout user={user} page="servers" title={t('Servers')} onNavigate={onNavigate} onLogout={onLogout}>
       {pendingTab && (
-        <div className="mb-4 flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3">
+        <div className="mb-4 flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3">
           <p className="min-w-0 flex-1 text-sm text-[#a1a1aa]">
             {t('Pilih server dulu buat buka {menu}-nya.', { menu: pendingLabel ?? '' })}
           </p>
@@ -215,7 +215,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
-          className="flex shrink-0 items-center gap-1.5 rounded-full border border-white bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
+          className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
         >
           {showForm ? <X size={16} strokeWidth={1.75} /> : <Plus size={16} strokeWidth={1.75} />}
           {showForm ? t('Tutup') : t('Buat Server')}
@@ -224,14 +224,14 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
       </div>
 
       {runtime && !runtime.docker_available && (
-        <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-[13px] text-[#a1a1aa]">
+        <p className="mt-4 rounded-xl bg-white/[0.04] px-4 py-3 text-[13px] text-[#a1a1aa]">
           {t(
             'Docker tidak tersedia di host ini, jadi mode Docker lagi nonaktif. Mode proses tetap jalan normal.',
           )}
         </p>
       )}
       {error && (
-        <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
@@ -261,7 +261,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
         </div>
       ) : servers.length === 0 ? (
-        <section className="mt-6 flex flex-col items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-10 sm:px-6 sm:py-16 text-center">
+        <section className="mt-6 flex flex-col items-center rounded-2xl bg-white/[0.03] px-4 py-10 sm:px-6 sm:py-16 text-center">
           <span className="flex h-11 w-11 items-center justify-center text-[#a1a1aa]">
             <Server size={18} strokeWidth={1.75} />
           </span>
@@ -274,7 +274,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
         </section>
       ) : (
         <section
-          className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]"
+          className="mt-6 overflow-hidden rounded-2xl bg-white/[0.04]"
           aria-label={t('Daftar server')}
         >
           <div className="hidden grid-cols-[minmax(0,1fr)_7rem_5rem_9rem_auto] items-center gap-3 border-b border-white/[0.06] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] md:grid">
@@ -284,7 +284,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
             <span>{t('Pemakaian')}</span>
             <span className="w-[9.5rem] text-right">{t('Aksi')}</span>
           </div>
-          <ul className="divide-y divide-white/[0.06]">
+          <ul className="divide-y divide-white/[0.04]">
             {servers.map((server) => (
               <li key={server.id}>
                 <article
@@ -307,7 +307,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
                           {server.name}
                         </button>
                         {server.access_role === 'subuser' && (
-                          <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-400">
+                          <span className="shrink-0 rounded-full bg-amber-400/10 px-2 py-0.5 text-[11px] font-medium text-amber-400">
                             {t('Subuser')}
                           </span>
                         )}
@@ -343,7 +343,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
                     </div>
                   </div>
                   <span className="hidden min-w-0 md:block">
-                    <span className="inline-block max-w-full truncate rounded-full border border-white/10 px-2 py-0.5 align-middle font-mono text-[11px] text-[#a1a1aa]">
+                    <span className="inline-block max-w-full truncate rounded-full bg-white/[0.06] px-2 py-0.5 align-middle font-mono text-[11px] text-[#a1a1aa]">
                       {server.egg}
                     </span>
                   </span>
@@ -446,7 +446,7 @@ function CreateForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
+      className="mt-6 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>{t('Server baru')}</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -546,7 +546,7 @@ function CreateForm({
       <button
         type="submit"
         disabled={submitting || !selectedEgg}
-        className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 sm:w-auto sm:py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white"
+        className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 sm:w-auto sm:py-2 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white"
       >
         {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
         {t('Buat server')}

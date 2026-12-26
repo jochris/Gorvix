@@ -10,7 +10,7 @@ interface LoginProps {
 }
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-[#ededed] outline-none transition-colors placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50'
+  'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-[#ededed] outline-none transition-colors placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50'
 
 export default function Login({ onSuccess }: LoginProps) {
   const { t } = useI18n()
@@ -51,7 +51,7 @@ export default function Login({ onSuccess }: LoginProps) {
           <Brand />
         </div>
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 sm:p-7">
+        <div className="mt-8 rounded-2xl bg-white/[0.04] p-4 sm:p-5 sm:p-7">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
             {t('Selamat datang')}
           </p>
@@ -120,7 +120,7 @@ export default function Login({ onSuccess }: LoginProps) {
             {error && (
               <p
                 role="alert"
-                className="rounded-xl border border-red-400/20 bg-red-400/[0.06] px-3.5 py-2.5 text-[13px] leading-relaxed text-red-200"
+                className="rounded-xl bg-red-400/10 px-3.5 py-2.5 text-[13px] leading-relaxed text-red-200"
               >
                 {error}
               </p>
@@ -129,7 +129,7 @@ export default function Login({ onSuccess }: LoginProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-1 flex items-center justify-center gap-2 rounded-full border border-white px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white"
+              className="mt-1 flex items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white"
             >
               {submitting && <LoaderCircle size={16} strokeWidth={1.75} className="animate-spin" />}
               {submitting ? t('Masuk…') : t('Masuk')}

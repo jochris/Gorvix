@@ -50,7 +50,7 @@ function PermissionCheckboxes({
         <label
           key={value}
           htmlFor={`${idPrefix}-${value}`}
-          className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-sm text-[#ededed] transition-colors hover:border-white/20"
+          className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl bg-white/[0.07] px-3 py-2.5 text-sm text-[#ededed] transition-colors hover:bg-white/[0.1]"
         >
           <input
             id={`${idPrefix}-${value}`}
@@ -76,7 +76,7 @@ function PermissionChips({ permissions }: { permissions: string[] }) {
       {permissions.map((permission) => (
         <span
           key={permission}
-          className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-[#a1a1aa]"
+          className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-[#a1a1aa]"
         >
           {permissionLabel(permission, t)}
         </span>
@@ -86,7 +86,7 @@ function PermissionChips({ permissions }: { permissions: string[] }) {
 }
 
 const TOOL_BUTTON =
-  'flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
+  'flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40'
 
 export default function SubuserManager({ serverId }: { serverId: string }) {
   const { t } = useI18n()
@@ -191,7 +191,7 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
   }
 
   return (
-    <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
+    <section className="mt-3 rounded-2xl bg-white/[0.04] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={LABEL_CLASS}>{t('Subuser')}</p>
@@ -218,7 +218,7 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
@@ -268,7 +268,7 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
             <button
               type="submit"
               disabled={inviting || !email.trim()}
-              className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:w-auto sm:py-2"
+              className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white sm:w-auto sm:py-2"
             >
               {inviting ? (
                 <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
@@ -280,7 +280,7 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
           </form>
 
           {data.subusers.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-dashed border-white/10 px-4 py-8 text-center">
+            <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
               <Users size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
               <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada subuser.')}</p>
               <p className="mt-1 text-[13px] text-[#71717a]">
@@ -288,7 +288,7 @@ export default function SubuserManager({ serverId }: { serverId: string }) {
               </p>
             </div>
           ) : (
-            <ul className="mt-6 divide-y divide-white/[0.06]">
+            <ul className="mt-6 divide-y divide-white/[0.04]">
               {data.subusers.map((subuser) => (
                 <SubuserRow
                   key={subuser.user_id}
@@ -365,7 +365,7 @@ function SubuserRow({
           )}
           <button
             type="button"
-            className="flex items-center justify-center gap-1.5 rounded-full border border-[#f51313]/50 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-[#f51313] disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
+            className="flex items-center justify-center gap-1.5 rounded-full bg-[#f51313]/10 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-[#f51313]/20 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
             disabled={busy}
             onClick={onDelete}
             aria-label={t('Hapus subuser {email}', { email: subuser.email })}
@@ -392,7 +392,7 @@ function SubuserRow({
               type="button"
               disabled={busy}
               onClick={() => onSave(draft, () => setEditing(false))}
-              className="flex items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white"
+              className="flex items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white"
             >
               {saving ? (
                 <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />

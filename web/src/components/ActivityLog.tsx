@@ -160,7 +160,7 @@ export default function ActivityLog({ isAdmin }: { isAdmin: boolean }) {
     <section
       id="activity"
       aria-label={t('Activity')}
-      className="mt-3 scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
+      className="mt-3 scroll-mt-24 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -175,7 +175,7 @@ export default function ActivityLog({ isAdmin }: { isAdmin: boolean }) {
           type="button"
           disabled={loading}
           onClick={() => void load()}
-          className="flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
+          className="flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
         >
           <RefreshCw size={14} strokeWidth={1.75} className={loading ? 'animate-spin' : ''} />
           {t('Refresh')}
@@ -183,7 +183,7 @@ export default function ActivityLog({ isAdmin }: { isAdmin: boolean }) {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
@@ -193,7 +193,7 @@ export default function ActivityLog({ isAdmin }: { isAdmin: boolean }) {
           <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
         </div>
       ) : entries.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-dashed border-white/10 px-4 py-8 text-center">
+        <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
           <History size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
           <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada aktivitas.')}</p>
           <p className="mt-1 text-[13px] text-[#71717a]">
@@ -201,7 +201,7 @@ export default function ActivityLog({ isAdmin }: { isAdmin: boolean }) {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 max-h-[32rem] divide-y divide-white/[0.06] overflow-y-auto overflow-x-hidden pr-1">
+        <ul className="mt-4 max-h-[32rem] divide-y divide-white/[0.04] overflow-y-auto overflow-x-hidden pr-1">
           {entries.map((entry) => (
             <li key={entry.id} className="flex min-w-0 items-start gap-3 py-3">
               <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center text-[#a1a1aa]">

@@ -12,7 +12,7 @@ interface CloneServerButtonProps {
 }
 
 const DEFAULT_CLASS =
-  'flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
+  'flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40'
 
 export function CloneServerDialog({
   server,
@@ -79,7 +79,7 @@ export function CloneServerDialog({
             aria-label={t('Duplikat server {nama}', { nama: server.name })}
             onSubmit={handleSubmit}
             onClick={(event) => event.stopPropagation()}
-            className="w-full min-w-0 max-w-md rounded-2xl border border-white/10 bg-[#0a0a0a] p-4 sm:p-6"
+            className="w-full min-w-0 max-w-md rounded-2xl bg-[#141414] p-4 sm:p-6"
           >
             <div className="flex min-w-0 items-start gap-3">
               <div className="min-w-0 flex-1">
@@ -112,7 +112,7 @@ export function CloneServerDialog({
               />
             </label>
             {error && (
-              <p className="mt-3 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+              <p className="mt-3 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
                 {error}
               </p>
             )}
@@ -121,14 +121,14 @@ export function CloneServerDialog({
                 type="button"
                 disabled={submitting}
                 onClick={onClose}
-                className="flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40 sm:py-2"
+                className="flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-4 py-2.5 text-sm font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40 sm:py-2"
               >
                 {t('Batal')}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:py-2"
+                className="flex items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white sm:py-2"
               >
                 {submitting ? (
                   <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />

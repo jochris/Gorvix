@@ -49,13 +49,13 @@ export function PowerGroup({
 
   return (
     <span
-      className={`shrink-0 items-stretch overflow-hidden rounded-full border border-white/20 ${
+      className={`shrink-0 items-stretch gap-0.5 rounded-full bg-white/[0.06] p-0.5 ${
         labeled ? 'flex w-full sm:inline-flex sm:w-auto' : 'inline-flex'
       }`}
       role="group"
       aria-label={t('Power {nama}', { nama: server.name })}
     >
-      {buttons.map(({ action, label, icon: Icon }, index) => {
+      {buttons.map(({ action, label, icon: Icon }) => {
         const disabled =
           busyAction !== null || (action === 'start' ? running : !running)
         const busy = busyAction === action
@@ -67,9 +67,9 @@ export function PowerGroup({
             onClick={() => onAction(action)}
             aria-label={`${label} ${server.name}`}
             title={label}
-            className={`flex h-9 items-center justify-center gap-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/10 active:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent ${
+            className={`flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/10 active:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent ${
               labeled ? 'flex-1 px-3 sm:h-10 sm:flex-none sm:px-4' : 'w-9'
-            } ${index > 0 ? 'border-l border-white/10' : ''} ${
+            } ${
               action === 'start' && !running && busyAction === null
                 ? 'bg-white text-black hover:bg-white/85'
                 : ''
@@ -165,7 +165,7 @@ export function ServerMenu({
                 <button
                   type="button"
                   role="menuitem"
-                  className={`${MENU_ITEM} text-[#f51313] hover:bg-[#f51313]/10`}
+                  className={`${MENU_ITEM} text-[#f51313] hover:bg-[#f51313]/20`}
                   disabled={busy}
                   onClick={() => {
                     setOpen(false)

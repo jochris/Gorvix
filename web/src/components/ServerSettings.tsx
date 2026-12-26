@@ -75,7 +75,7 @@ export default function ServerSettings({ server, onSaved }: ServerSettingsProps)
   }
 
   return (
-    <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-3 sm:mt-4 sm:px-4 sm:py-4">
+    <div className="mt-3 rounded-2xl bg-white/[0.04] px-3 py-3 sm:mt-4 sm:px-4 sm:py-4">
       <h2 className="text-sm font-medium text-[#ededed]">{t('Pengaturan server')}</h2>
       <p className="mt-1 text-[13px] leading-5 text-[#a1a1aa]">
         {t('Perubahan startup command berlaku pas server di-start berikutnya.')}
@@ -126,7 +126,7 @@ export default function ServerSettings({ server, onSaved }: ServerSettingsProps)
       </div>
 
       {error && (
-        <p className="mt-3 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-3 py-2.5 text-[13px] text-[#ededed]">
+        <p className="mt-3 rounded-xl bg-[#f51313]/10 px-3 py-2.5 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}

@@ -175,7 +175,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex min-w-0 items-center gap-2 border-b border-white/10 bg-[#0a0a0a]/90 px-3.5 py-2 backdrop-blur sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
+        <header className="sticky top-0 z-20 flex min-w-0 items-center gap-2 bg-[#0a0a0a]/90 px-3.5 py-2 backdrop-blur sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
           <button
             type="button"
             aria-label={t('Menu')}
@@ -197,7 +197,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
             </span>
             <span
               aria-hidden="true"
-              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[12px] font-medium uppercase text-[#ededed] min-[420px]:flex"
+              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[12px] font-medium uppercase text-[#ededed] min-[420px]:flex"
             >
               {user.email.charAt(0)}
             </span>
@@ -212,7 +212,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
 
       <nav
         aria-label={t('Utama')}
-        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-stretch gap-1 rounded-full border border-white/10 bg-[#0a0a0a]/90 p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-stretch gap-1 rounded-full bg-[#161616]/90 p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:hidden"
       >
         {dock.map(({ label, icon: Icon, active, action }) => (
           <button
@@ -238,18 +238,18 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
             onClick={() => setMenuOpen(false)}
             className="sheet-backdrop absolute inset-0 h-full w-full cursor-default bg-black/60 backdrop-blur-[2px]"
           />
-          <div className="drawer-panel absolute inset-y-0 left-0 flex h-full w-[min(85vw,320px)] flex-col overflow-y-auto border-r border-white/10 bg-[#0a0a0a] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] shadow-[14px_0_36px_rgba(0,0,0,0.45)]">
+          <div className="drawer-panel absolute inset-y-0 left-0 flex h-full w-[min(85vw,320px)] flex-col overflow-y-auto bg-[#101010] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] shadow-[14px_0_36px_rgba(0,0,0,0.45)]">
             <Brand />
             <div className="mt-4 flex min-w-0 items-center gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[13px] font-medium uppercase text-[#ededed]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[13px] font-medium uppercase text-[#ededed]"
               >
                 {user.email.charAt(0)}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-[13px] text-[#ededed]">{user.email}</p>
-                <span className="mt-1 inline-block rounded-full border border-white/10 px-1.5 py-px text-[10px] font-medium uppercase tracking-[0.14em] text-[#a1a1aa]">
+                <span className="mt-1 inline-block rounded-full bg-white/[0.06] px-1.5 py-px text-[10px] font-medium uppercase tracking-[0.14em] text-[#a1a1aa]">
                   {isAdmin ? t('Admin') : t('User')}
                 </span>
               </div>
@@ -292,7 +292,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
               ))}
             </nav>
 
-            <div className="mt-auto border-t border-white/10 pt-3" />
+            <div className="mt-auto pt-3" />
 
             <button
               type="button"

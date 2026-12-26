@@ -37,7 +37,7 @@ export default function CodeEditor({
         <div
           ref={gutterRef}
           aria-hidden="true"
-          className="code-editor-text shrink-0 select-none overflow-hidden border-r border-white/[0.06] bg-white/[0.015] py-2.5 pr-2 text-right text-[#52525b]"
+          className="code-editor-text shrink-0 select-none overflow-hidden bg-white/[0.03] py-2.5 pr-2 text-right text-[#52525b]"
           style={{ width: gutterWidth }}
         >
           {Array.from({ length: lineCount }, (_, index) => (
@@ -83,7 +83,7 @@ export default function CodeEditor({
           />
         </div>
       </div>
-      <div className="flex items-center gap-2 border-t border-white/[0.06] px-2.5 py-1.5 text-[11px] text-[#71717a] sm:px-4">
+      <div className="flex items-center gap-2 bg-white/[0.02] px-2.5 py-1.5 text-[11px] text-[#71717a] sm:px-4">
         <span>{languageLabel(language)}</span>
         <span aria-hidden="true">|</span>
         <span>{t('{jumlah} baris', { jumlah: lineCount })}</span>

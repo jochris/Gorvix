@@ -93,7 +93,7 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, 
     },
   ]
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-white/10 px-4 py-5 lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto px-4 py-5 lg:flex">
       <div className="px-2">
         <Brand />
       </div>
@@ -114,7 +114,7 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, 
                   onClick={action}
                   className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
                     active
-                      ? 'bg-white/5 text-[#ededed]'
+                      ? 'bg-white/[0.08] text-[#ededed]'
                       : 'text-[#a1a1aa] hover:bg-white/5 hover:text-[#ededed]'
                   }`}
                 >
@@ -127,7 +127,7 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, 
         ))}
       </nav>
 
-      <div className="mt-auto border-t border-white/10 pt-3">
+      <div className="mt-auto pt-3">
         <button
           type="button"
           onClick={onLogout}

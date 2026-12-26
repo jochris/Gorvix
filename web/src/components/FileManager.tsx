@@ -466,8 +466,8 @@ export default function FileManager({
     : 'grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_5.5rem_9.5rem_auto]'
 
   return (
-    <section className="mt-2 rounded-2xl border border-white/10 bg-white/[0.02] max-sm:mb-20 sm:mt-3">
-      <div className="flex items-center gap-1 border-b border-white/[0.06] px-2.5 py-1.5 sm:gap-1.5 sm:px-4 sm:py-2">
+    <section className="mt-2 rounded-2xl bg-white/[0.04] max-sm:mb-20 sm:mt-3">
+      <div className="flex items-center gap-1 px-2.5 py-1.5 sm:gap-1.5 sm:px-4 sm:py-2">
         <nav
           className="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden text-[13px] sm:gap-1 sm:text-sm"
           aria-label={t('Breadcrumb')}
@@ -572,7 +572,7 @@ export default function FileManager({
 
       {pathEditing && (
         <form
-          className="flex items-center gap-1.5 border-b border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 sm:px-4 sm:py-2"
+          className="mx-2.5 mb-1 flex items-center gap-1.5 rounded-xl bg-black/25 px-2.5 py-1.5 sm:mx-4 sm:px-4 sm:py-2"
           onSubmit={(e) => {
             e.preventDefault()
             submitPath()
@@ -624,26 +624,26 @@ export default function FileManager({
       )}
 
       {!canWrite && (
-        <p className="border-b border-white/[0.06] px-3 py-2 text-[13px] text-[#71717a] sm:px-4">
+        <p className="px-3 pb-1 pt-2 text-[13px] text-[#71717a] sm:px-4">
           {t('Kamu cuma bisa baca dan download file server ini, mengubah file tidak diizinkan.')}
         </p>
       )}
 
       {notice && (
-        <p className="mx-2.5 mt-2 rounded-xl border border-emerald-400/40 bg-white/[0.02] px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
+        <p className="mx-2.5 mt-2 rounded-xl bg-emerald-400/10 px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
           {notice}
         </p>
       )}
 
       {error && (
-        <p className="mx-2.5 mt-2 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
+        <p className="mx-2.5 mt-2 rounded-xl bg-[#f51313]/10 px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
           {error}
         </p>
       )}
 
       {editor ? (
         <div>
-          <div className="flex items-center gap-1 border-b border-white/[0.06] px-2.5 py-1.5 sm:gap-1.5 sm:px-4 sm:py-2">
+          <div className="flex items-center gap-1 px-2.5 py-1.5 sm:gap-1.5 sm:px-4 sm:py-2">
             <button
               type="button"
               className={TOOL_BUTTON}
@@ -658,7 +658,7 @@ export default function FileManager({
             <p className="flex min-w-0 flex-1 items-center gap-2 font-mono text-[13px] text-[#ededed]">
               <span className="truncate">{editor.path}</span>
               {dirty && (
-                <span className="shrink-0 rounded-full border border-amber-400/40 px-2 py-0.5 font-sans text-[11px] font-medium text-amber-400">
+                <span className="shrink-0 rounded-full bg-amber-400/10 px-2 py-0.5 font-sans text-[11px] font-medium text-amber-400">
                   {t('belum tersimpan')}
                 </span>
               )}
@@ -668,7 +668,7 @@ export default function FileManager({
                 type="button"
                 disabled={!dirty || saving}
                 onClick={() => void save()}
-                className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white bg-white px-3 text-[13px] font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3.5"
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3.5"
               >
                 {saving ? (
                   <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
@@ -690,7 +690,7 @@ export default function FileManager({
       ) : (
         <>
           {canWrite && selected.size > 0 && (
-            <div className="flex flex-nowrap items-center gap-1.5 border-b border-white/[0.06] bg-white/[0.04] px-2.5 py-1.5 sm:px-4">
+            <div className="flex flex-nowrap items-center gap-1.5 bg-white/[0.07] px-2.5 py-1.5 sm:px-4">
               <span className="min-w-0 truncate text-xs font-medium text-[#ededed] sm:text-[13px]">
                 {t('{jumlah} dipilih', { jumlah: selected.size })}
               </span>
@@ -724,7 +724,7 @@ export default function FileManager({
                 </button>
                 <button
                   type="button"
-                  className={`${BULK_BUTTON} hover:border-[#f51313]/60 hover:text-[#f51313]`}
+                  className={`${BULK_BUTTON} hover:bg-[#f51313]/15 hover:text-[#f51313]`}
                   disabled={busy}
                   onClick={() => void removeSelected()}
                   aria-label={t('Hapus')}
@@ -777,7 +777,7 @@ export default function FileManager({
                 <span className="hidden text-right sm:block">{t('Diubah')}</span>
                 <span className="w-9" aria-hidden="true" />
               </div>
-              <ul className="divide-y divide-white/[0.06]">
+              <ul className="divide-y divide-white/[0.04]">
                 {entries.map((entry) => {
                   const isSelected = selected.has(entry.path)
                   return (
@@ -915,7 +915,7 @@ export default function FileManager({
                                   <button
                                     type="button"
                                     role="menuitem"
-                                    className={`${MENU_ITEM} text-[#f51313] hover:bg-[#f51313]/10`}
+                                    className={`${MENU_ITEM} text-[#f51313] hover:bg-[#f51313]/20`}
                                     onClick={() => void remove(entry)}
                                   >
                                     <Trash2 size={14} strokeWidth={1.75} />
@@ -945,7 +945,7 @@ export default function FileManager({
           }}
         >
           <form
-            className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111111] p-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl bg-[#161616] p-4 shadow-2xl"
             onSubmit={(e) => {
               e.preventDefault()
               void submitMove()
@@ -1005,7 +1005,7 @@ export default function FileManager({
                 : t('Tujuan akhir: {path}', { path: displayPath(moveResolved) })}
             </p>
             {moveError && (
-              <p className="mt-3 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-3 py-2.5 text-[13px] text-[#ededed]">
+              <p className="mt-3 rounded-xl bg-[#f51313]/10 px-3 py-2.5 text-[13px] text-[#ededed]">
                 {moveError}
               </p>
             )}
@@ -1020,7 +1020,7 @@ export default function FileManager({
               </button>
               <button
                 type="submit"
-                className="flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-white bg-white px-4 py-2 text-[13px] font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
+                className="flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
                 disabled={moving || moveResolved === null}
               >
                 {moving ? (

@@ -5,7 +5,7 @@ import { FloatingMenu } from './FloatingMenu'
 
 function FlagID() {
   return (
-    <svg viewBox="0 0 24 16" className="h-4 w-6 shrink-0 rounded-[3px] ring-1 ring-white/20" aria-hidden="true">
+    <svg viewBox="0 0 24 16" className="h-4 w-6 shrink-0 rounded-[3px] ring-1 ring-white/10" aria-hidden="true">
       <rect width="24" height="8" fill="#e70011" />
       <rect y="8" width="24" height="8" fill="#ffffff" />
     </svg>
@@ -14,7 +14,7 @@ function FlagID() {
 
 function FlagEN() {
   return (
-    <svg viewBox="0 0 24 16" className="h-4 w-6 shrink-0 rounded-[3px] ring-1 ring-white/20" aria-hidden="true">
+    <svg viewBox="0 0 24 16" className="h-4 w-6 shrink-0 rounded-[3px] ring-1 ring-white/10" aria-hidden="true">
       <rect width="24" height="16" fill="#012169" />
       <path d="M0 0 L24 16 M24 0 L0 16" stroke="#ffffff" strokeWidth="3.2" />
       <path d="M0 0 L24 16 M24 0 L0 16" stroke="#C8102E" strokeWidth="1.3" />

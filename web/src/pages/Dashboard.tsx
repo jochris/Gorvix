@@ -74,7 +74,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
       </section>
 
       {servers !== null && servers.length === 0 ? (
-        <section className="mt-3 flex flex-col items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-10 sm:px-6 sm:py-16 text-center">
+        <section className="mt-3 flex flex-col items-center rounded-2xl bg-white/[0.03] px-4 py-10 sm:px-6 sm:py-16 text-center">
           <span className="flex h-11 w-11 items-center justify-center text-[#a1a1aa]">
             <Server size={18} strokeWidth={1.75} />
           </span>
@@ -88,7 +88,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
           <button
             type="button"
             onClick={() => onNavigate('servers')}
-            className="mt-5 flex items-center gap-1.5 rounded-full border border-white px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black"
+            className="mt-5 flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
           >
             <Plus size={16} strokeWidth={1.75} />
             {t('Buat server')}
@@ -97,7 +97,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
         </section>
       ) : (
         servers !== null && (
-          <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
+          <section className="mt-3 rounded-2xl bg-white/[0.04] p-4 sm:p-6">
             <div className="flex items-center justify-between">
               <p className={LABEL_CLASS}>{t('Server terbaru')}</p>
               <button

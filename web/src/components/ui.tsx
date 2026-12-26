@@ -16,7 +16,7 @@ const identityT: TranslateFn = (source, vars) => {
 }
 
 export const INPUT_CLASS =
-  'w-full min-w-0 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-[#ededed] outline-none transition-colors placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50'
+  'w-full min-w-0 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-[#ededed] outline-none transition-colors placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50'
 
 export const LABEL_CLASS =
   'text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]'

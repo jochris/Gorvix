@@ -177,7 +177,7 @@ function statusLabel(status: string | null, t: Translate): string | null {
 }
 
 const TOOL_BUTTON =
-  'flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
+  'flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40'
 const ICON_BUTTON =
   'rounded-lg p-2 text-[#71717a] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40'
 
@@ -355,7 +355,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
   const previewCron = cronFromForm(form)
 
   return (
-    <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6">
+    <section className="mt-3 rounded-2xl bg-white/[0.04] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={LABEL_CLASS}>{t('Schedule')}</p>
@@ -376,7 +376,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
           </button>
           <button
             type="button"
-            className="flex items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-white hover:text-black sm:py-1.5"
+            className="flex items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-medium text-black transition-colors hover:bg-white/85 sm:py-1.5"
             onClick={openCreate}
           >
             <Plus size={14} strokeWidth={1.75} />
@@ -386,7 +386,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
@@ -400,7 +400,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
       {formOpen && (
         <form
           onSubmit={handleSubmit}
-          className="mt-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5"
+          className="mt-4 rounded-2xl bg-black/25 p-4 sm:p-5"
         >
           <div className="flex items-center justify-between gap-3">
             <p className={LABEL_CLASS}>{editing ? t('Edit jadwal') : t('Jadwal baru')}</p>
@@ -540,7 +540,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:py-2"
+              className="flex items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white sm:py-2"
             >
               {saving && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
               {editing ? t('Simpan jadwal') : t('Buat jadwal')}
@@ -557,7 +557,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
           <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
         </div>
       ) : schedules.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-dashed border-white/10 px-4 py-8 text-center">
+        <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
           <CalendarClock size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
           <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada jadwal.')}</p>
           <p className="mt-1 text-[13px] text-[#71717a]">
@@ -565,7 +565,7 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-white/[0.06]">
+        <ul className="mt-4 divide-y divide-white/[0.04]">
           {schedules.map((schedule) => {
             const lastStatus = statusLabel(schedule.last_status, t)
             const toggling = busyId === `toggle:${schedule.id}`
@@ -585,11 +585,11 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
                     <span className="break-words text-sm font-medium text-[#ededed]">
                       {schedule.name}
                     </span>
-                    <span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[11px] font-medium text-[#a1a1aa]">
+                    <span className="shrink-0 rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-[#a1a1aa]">
                       {ACTION_LABELS[schedule.action] ?? schedule.action}
                     </span>
                     {!schedule.enabled && (
-                      <span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[11px] font-medium text-[#71717a]">
+                      <span className="shrink-0 rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-[#71717a]">
                         {t('Nonaktif')}
                       </span>
                     )}
@@ -641,10 +641,10 @@ export default function ScheduleManager({ serverId }: { serverId: string }) {
                     title={schedule.enabled ? t('Nonaktifkan') : t('Aktifkan')}
                     disabled={busyId !== null}
                     onClick={() => void toggleEnabled(schedule)}
-                    className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                       schedule.enabled
-                        ? 'border-white bg-white'
-                        : 'border-white/20 bg-white/[0.03] hover:border-white/40'
+                        ? 'bg-white'
+                        : 'bg-white/10 hover:bg-white/15'
                     }`}
                   >
                     {toggling ? (

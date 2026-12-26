@@ -35,10 +35,10 @@ export function RoleBadge({ role }: { role: UserRole }) {
   const { t } = useI18n()
   return (
     <span
-      className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
         role === 'admin'
-          ? 'border-white/30 text-[#ededed]'
-          : 'border-white/10 text-[#a1a1aa]'
+          ? 'bg-white/[0.12] text-[#ededed]'
+          : 'bg-white/[0.06] text-[#a1a1aa]'
       }`}
     >
       {role === 'admin' ? t('Admin') : t('User')}
@@ -88,7 +88,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
             setNotice(null)
             setShowForm((v) => !v)
           }}
-          className="flex items-center gap-1.5 rounded-full border border-white px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black"
+          className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
         >
           {showForm ? <X size={16} strokeWidth={1.75} /> : <Plus size={16} strokeWidth={1.75} />}
           {showForm ? t('Tutup') : t('Buat user')}
@@ -96,12 +96,12 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
       {notice && (
-        <p className="mt-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 flex items-center gap-2 rounded-xl bg-white/[0.04] px-4 py-3 text-[13px] text-[#ededed]">
           <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
           <span className="min-w-0">{notice}</span>
         </p>
@@ -122,7 +122,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
           <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
         </div>
       ) : users.length === 0 ? (
-        <section className="mt-6 flex flex-col items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-10 text-center sm:px-6 sm:py-16">
+        <section className="mt-6 flex flex-col items-center rounded-2xl bg-white/[0.03] px-4 py-10 text-center sm:px-6 sm:py-16">
           <span className="flex h-11 w-11 items-center justify-center text-[#a1a1aa]">
             <UsersIcon size={18} strokeWidth={1.75} />
           </span>
@@ -136,7 +136,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
           {users.map((entry) => (
             <article
               key={entry.id}
-              className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5"
+              className="min-w-0 rounded-2xl bg-white/[0.04] p-4 sm:p-5"
             >
               <div className="flex items-center gap-2.5">
                 <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-[#ededed]">
@@ -187,7 +187,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                     entry.id === user.id ? t('Tidak bisa menghapus akun sendiri') : undefined
                   }
                   onClick={() => togglePanel(entry.id, 'delete')}
-                  className="flex items-center gap-1 rounded-full border border-[#f51313]/40 px-3 py-1.5 text-[13px] text-[#ededed] transition-colors hover:bg-[#f51313]/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                  className="flex items-center gap-1 rounded-full bg-[#f51313]/10 px-3 py-1.5 text-[13px] text-[#ededed] transition-colors hover:bg-[#f51313]/20 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#f51313]/10"
                 >
                   <Trash2 size={13} strokeWidth={1.75} />
                   {t('Hapus')}
@@ -261,10 +261,10 @@ function ActionButton({
       type="button"
       onClick={onClick}
       aria-expanded={active}
-      className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
+      className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] transition-colors ${
         active
-          ? 'border-white/40 text-[#ededed]'
-          : 'border-white/10 text-[#a1a1aa] hover:border-white/20 hover:text-[#ededed]'
+          ? 'bg-white/[0.12] text-[#ededed]'
+          : 'bg-white/[0.04] text-[#a1a1aa] hover:bg-white/[0.08] hover:text-[#ededed]'
       }`}
     >
       {children}
@@ -351,7 +351,7 @@ function toLimitInput(values: LimitValues) {
 }
 
 const PRIMARY_BUTTON =
-  'flex w-full items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:w-auto sm:py-2'
+  'flex w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white sm:w-auto sm:py-2'
 
 function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<void> }) {
   const { t } = useI18n()
@@ -388,7 +388,7 @@ function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<v
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
+      className="mt-6 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>{t('User baru')}</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -464,7 +464,7 @@ function EditUserForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 border-t border-white/5 pt-4">
+    <form onSubmit={handleSubmit} className="mt-4 pt-4">
       <p className={LABEL_CLASS}>{t('Edit role dan limit')}</p>
       <div className="mt-3 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
         <LimitFields values={limits} onChange={(patch) => setLimits((v) => ({ ...v, ...patch }))} />
@@ -479,7 +479,7 @@ function EditUserForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-full border border-white/10 px-4 py-2.5 text-sm text-[#a1a1aa] transition-colors hover:border-white/20 hover:text-[#ededed] sm:py-2"
+          className="rounded-full bg-white/[0.06] px-4 py-2.5 text-sm text-[#a1a1aa] transition-colors hover:bg-white/[0.1] hover:text-[#ededed] sm:py-2"
         >
           {t('Batal')}
         </button>
@@ -518,7 +518,7 @@ function ResetPasswordForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 border-t border-white/5 pt-4">
+    <form onSubmit={handleSubmit} className="mt-4 pt-4">
       <label className="block min-w-0">
         <span className={LABEL_CLASS}>{t('Password baru')}</span>
         <input
@@ -540,7 +540,7 @@ function ResetPasswordForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-full border border-white/10 px-4 py-2.5 text-sm text-[#a1a1aa] transition-colors hover:border-white/20 hover:text-[#ededed] sm:py-2"
+          className="rounded-full bg-white/[0.06] px-4 py-2.5 text-sm text-[#a1a1aa] transition-colors hover:bg-white/[0.1] hover:text-[#ededed] sm:py-2"
         >
           {t('Batal')}
         </button>
@@ -577,7 +577,7 @@ function DeleteUserConfirm({
   }
 
   return (
-    <div className="mt-4 border-t border-white/5 pt-4">
+    <div className="mt-4 pt-4">
       <p className="text-sm leading-relaxed text-[#a1a1aa]">
         {t('Yakin hapus')} <span className="break-all text-[#ededed]">{entry.email}</span>
         {t('? Tindakan ini tidak bisa dibatalkan.')}
@@ -588,7 +588,7 @@ function DeleteUserConfirm({
           type="button"
           onClick={handleDelete}
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-1.5 rounded-full border border-[#f51313]/60 px-4 py-2.5 text-sm font-medium text-[#ededed] transition-colors hover:bg-[#f51313]/10 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2"
+          className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#f51313]/10 px-4 py-2.5 text-sm font-medium text-[#ededed] transition-colors hover:bg-[#f51313]/20 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2"
         >
           {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
           {t('Ya, hapus')}
@@ -596,7 +596,7 @@ function DeleteUserConfirm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-full border border-white/10 px-4 py-2.5 text-sm text-[#a1a1aa] transition-colors hover:border-white/20 hover:text-[#ededed] sm:py-2"
+          className="rounded-full bg-white/[0.06] px-4 py-2.5 text-sm text-[#a1a1aa] transition-colors hover:bg-white/[0.1] hover:text-[#ededed] sm:py-2"
         >
           {t('Batal')}
         </button>

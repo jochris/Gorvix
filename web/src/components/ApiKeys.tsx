@@ -101,7 +101,7 @@ export default function ApiKeys() {
     <section
       id="api-key"
       aria-label={t('API key')}
-      className="mt-3 scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
+      className="mt-3 scroll-mt-24 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>{t('API key')}</p>
       <p className="mt-2 max-w-xl text-sm text-[#a1a1aa]">
@@ -124,7 +124,7 @@ export default function ApiKeys() {
         <button
           type="submit"
           disabled={creating}
-          className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:w-auto"
+          className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white sm:w-auto"
         >
           {creating ? (
             <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
@@ -136,7 +136,7 @@ export default function ApiKeys() {
       </form>
 
       {freshKey && (
-        <div className="mt-4 rounded-2xl border border-amber-400/40 bg-white/[0.02] p-4">
+        <div className="mt-4 rounded-2xl bg-amber-400/10 p-4">
           <p className="flex items-start gap-2 text-sm font-medium text-[#ededed]">
             <TriangleAlert size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-amber-400" />
             <span className="min-w-0 break-words">
@@ -147,13 +147,13 @@ export default function ApiKeys() {
             </span>
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <code className="min-w-0 flex-1 break-all rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 font-mono text-[13px] text-[#ededed]">
+            <code className="min-w-0 flex-1 break-all rounded-xl bg-white/[0.06] px-3.5 py-2.5 font-mono text-[13px] text-[#ededed]">
               {freshKey.key}
             </code>
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black sm:py-2"
+              className="flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 sm:py-2"
             >
               {copied ? (
                 <Check size={15} strokeWidth={1.75} className="text-emerald-400" />
@@ -175,7 +175,7 @@ export default function ApiKeys() {
       )}
 
       {error && (
-        <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
@@ -191,7 +191,7 @@ export default function ApiKeys() {
           <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
         </div>
       ) : keys.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-dashed border-white/10 px-4 py-8 text-center">
+        <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
           <KeyRound size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
           <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada API key.')}</p>
           <p className="mt-1 text-[13px] text-[#71717a]">
@@ -199,7 +199,7 @@ export default function ApiKeys() {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-white/[0.06]">
+        <ul className="mt-4 divide-y divide-white/[0.04]">
           {keys.map((apiKey) => {
             const revoking = revokingId === String(apiKey.id)
             return (
@@ -213,7 +213,7 @@ export default function ApiKeys() {
                     <span className="break-words text-sm font-medium text-[#ededed]">
                       {apiKey.name}
                     </span>
-                    <span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]">
+                    <span className="shrink-0 rounded-full bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]">
                       {apiKey.prefix}…
                     </span>
                   </p>
@@ -234,7 +234,7 @@ export default function ApiKeys() {
                   disabled={revokingId !== null}
                   onClick={() => void handleRevoke(apiKey)}
                   aria-label={t('Cabut API key {nama}', { nama: apiKey.name })}
-                  className="flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#f51313]/50 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-[#f51313] disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
+                  className="flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#f51313]/10 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-[#f51313]/20 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
                 >
                   {revoking ? (
                     <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />

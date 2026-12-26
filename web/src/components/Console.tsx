@@ -300,7 +300,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
 
   return (
     <section
-      className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
+      className="mt-3 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
       aria-label={t('Console')}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -322,7 +322,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
           <button
             type="button"
             onClick={() => setLines([])}
-            className="flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40"
+            className="flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1]"
           >
             <Eraser size={13} strokeWidth={1.75} />
             {t('Bersihkan')}
@@ -334,7 +334,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
         <div
           ref={scrollRef}
           onScroll={onScroll}
-          className="h-[52dvh] max-h-96 min-h-56 overflow-x-hidden overflow-y-auto rounded-2xl border border-white/10 bg-white/[0.02] px-2.5 py-2 font-mono text-[12px] leading-[1.35] sm:h-96 sm:px-3 sm:text-[12.5px]"
+          className="h-[52dvh] max-h-96 min-h-56 overflow-x-hidden overflow-y-auto rounded-2xl bg-black/50 px-2.5 py-2 font-mono text-[12px] leading-[1.35] sm:h-96 sm:px-3 sm:text-[12.5px]"
         >
           {lines.length === 0 ? (
             <p className="text-[#71717a]">
@@ -373,7 +373,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
           <button
             type="button"
             onClick={jumpToBottom}
-            className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border border-white bg-[#0a0a0a] px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-white hover:text-black"
+            className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[13px] font-medium text-black transition-colors hover:bg-white/85"
           >
             <ArrowDownToLine size={13} strokeWidth={1.75} />
             {t('Ke bawah')}
@@ -402,7 +402,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
                 ? t('Ketik command lalu Enter')
                 : t('Server berhenti, command tidak bisa dikirim')
           }
-          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 font-mono text-[12px] text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[12px] placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50 sm:px-3.5 sm:text-[12.5px]"
+          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-[12px] text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[12px] placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50 sm:px-3.5 sm:text-[12.5px]"
           aria-label={t('Command console')}
           autoComplete="off"
           spellCheck={false}
@@ -410,7 +410,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
         <button
           type="submit"
           disabled={!canSend || !input.trim()}
-          className="shrink-0 rounded-full border border-white px-3.5 py-2 text-[12.5px] font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-white sm:px-4"
+          className="shrink-0 rounded-full bg-white px-3.5 py-2 text-[12.5px] font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white sm:px-4"
         >
           {t('Kirim')}
         </button>

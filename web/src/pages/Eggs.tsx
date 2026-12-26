@@ -30,7 +30,7 @@ const EXAMPLE = `{
 }`
 
 const TOOL_BUTTON =
-  'flex items-center justify-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
+  'flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40'
 
 function isCustom(egg: Egg): boolean {
   return egg.custom === true || egg.source === 'custom'
@@ -171,7 +171,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
@@ -185,7 +185,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
       {isAdmin && (
         <form
           onSubmit={handleImport}
-          className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
+          className="mt-6 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
         >
           <p className={LABEL_CLASS}>{t('Import egg (admin)')}</p>
           <p className="mt-2 max-w-xl text-sm text-[#a1a1aa]">
@@ -215,7 +215,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
             <summary className="cursor-pointer text-[13px] text-[#a1a1aa] transition-colors hover:text-[#ededed]">
               {t('Contoh format egg Gorvix')}
             </summary>
-            <pre className="mt-2 max-w-full overflow-x-auto rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 font-mono text-[12px] leading-relaxed text-[#a1a1aa]">
+            <pre className="mt-2 max-w-full overflow-x-auto rounded-xl bg-black/30 px-4 py-3 font-mono text-[12px] leading-relaxed text-[#a1a1aa]">
               {EXAMPLE}
             </pre>
             <p className="mt-2 text-[13px] text-[#71717a]">
@@ -230,7 +230,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
             <button
               type="submit"
               disabled={importing || !rawJson.trim()}
-              className="flex w-full items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:w-auto sm:py-2"
+              className="flex w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white sm:w-auto sm:py-2"
             >
               {importing ? (
                 <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
@@ -263,7 +263,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
           <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
         </div>
       ) : eggs.length === 0 ? (
-        <section className="mt-6 flex flex-col items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-10 text-center sm:px-6 sm:py-16">
+        <section className="mt-6 flex flex-col items-center rounded-2xl bg-white/[0.03] px-4 py-10 text-center sm:px-6 sm:py-16">
           <span className="flex h-11 w-11 items-center justify-center text-[#a1a1aa]">
             <EggIcon size={18} strokeWidth={1.75} />
           </span>
@@ -284,17 +284,17 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
             return (
               <article
                 key={egg.name}
-                className="flex min-w-0 flex-col rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5"
+                className="flex min-w-0 flex-col rounded-2xl bg-white/[0.04] p-4 sm:p-5"
               >
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <h2 className="min-w-0 flex-1 truncate text-[15px] font-medium text-[#ededed]">
                     {egg.name}
                   </h2>
                   <span
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
                       custom
-                        ? 'border-amber-400/40 text-amber-400'
-                        : 'border-white/10 text-[#a1a1aa]'
+                        ? 'bg-amber-400/10 text-amber-400'
+                        : 'bg-white/[0.06] text-[#a1a1aa]'
                     }`}
                   >
                     {custom ? t('Custom') : t('Bawaan')}
@@ -326,7 +326,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
                           {envEntries.map(([key, value]) => (
                             <span
                               key={key}
-                              className="max-w-full break-all rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]"
+                              className="max-w-full break-all rounded-full bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] text-[#a1a1aa]"
                             >
                               {key}={value}
                             </span>
@@ -355,7 +355,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
                     {custom && (
                       <button
                         type="button"
-                        className="flex items-center justify-center gap-1.5 rounded-full border border-[#f51313]/50 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-[#f51313] disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
+                        className="flex items-center justify-center gap-1.5 rounded-full bg-[#f51313]/10 px-3.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-[#f51313]/20 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
                         disabled={busyKey !== null}
                         onClick={() => handleDelete(egg)}
                         aria-label={t('Hapus egg {nama}', { nama: egg.name })}

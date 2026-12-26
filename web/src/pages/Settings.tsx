@@ -25,7 +25,7 @@ function limitText(value: number, t: TranslateFn, locale: string, unit = ''): st
 }
 
 const PRIMARY_BUTTON =
-  'mt-5 flex w-full items-center justify-center gap-1.5 rounded-full border border-white px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white sm:w-auto sm:py-2'
+  'mt-5 flex w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white sm:w-auto sm:py-2'
 
 export default function Settings({ initialSection, user, onNavigate, onLogout, onUserChange }: SettingsProps) {
   const { t, locale } = useI18n()
@@ -57,7 +57,7 @@ export default function Settings({ initialSection, user, onNavigate, onLogout, o
 
       <section
         aria-label={t('Profil')}
-        className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
+        className="mt-6 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
       >
         <div className="flex items-center gap-2.5">
           <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-[#ededed]">
@@ -91,7 +91,7 @@ export default function Settings({ initialSection, user, onNavigate, onLogout, o
 
 function LimitItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-3">
+    <div className="min-w-0 rounded-xl bg-black/25 px-3.5 py-3">
       <dt className={LABEL_CLASS}>{label}</dt>
       <dd className="mt-1.5 truncate font-mono text-sm text-[#ededed]">{value}</dd>
     </div>
@@ -143,7 +143,7 @@ function ChangeEmailForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
+      className="min-w-0 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>{t('Ubah email')}</p>
       <div className="mt-4 flex flex-col gap-4">
@@ -217,7 +217,7 @@ function ChangePasswordForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6"
+      className="min-w-0 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>{t('Ubah password')}</p>
       <div className="mt-4 flex flex-col gap-4">

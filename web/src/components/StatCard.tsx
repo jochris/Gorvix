@@ -9,7 +9,7 @@ interface StatCardProps {
 
 export default function StatCard({ label, value, hint, icon: Icon }: StatCardProps) {
   return (
-    <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 transition-colors hover:bg-white/5">
+    <div className="min-w-0 rounded-2xl bg-white/[0.04] p-4 sm:p-5 transition-colors hover:bg-white/[0.06]">
       <div className="flex items-center justify-between">
         <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
           {label}

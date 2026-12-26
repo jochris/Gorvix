@@ -83,7 +83,7 @@ export function FloatingMenu({
       ref={menuRef}
       role="menu"
       onClick={(e) => e.stopPropagation()}
-      className="fixed z-[60] overflow-y-auto rounded-xl border border-white/10 bg-[#111111] py-1 shadow-2xl shadow-black/60"
+      className="fixed z-[60] overflow-y-auto rounded-xl bg-[#161616] py-1 shadow-2xl shadow-black/60"
       style={{
         left: position?.left ?? 0,
         top: position?.top ?? 0,
