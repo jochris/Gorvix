@@ -4,7 +4,7 @@ import { CloneDialog } from '../components/Clone'
 import { PowerGroup, ServerMenu, type PowerAction } from '../components/Actions'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
-import { CPU_PRESETS, INPUT_CLASS, LABEL_CLASS, LimitSelect, RAM_PRESETS, StatusDot, ramLabel, statusLabel, EmptyState, ListSkeleton } from '../components/ui'
+import { CPU_PRESETS, INPUT_CLASS, LABEL_CLASS, LimitSelect, RAM_PRESETS, Select, StatusDot, ramLabel, statusLabel, EmptyState, ListSkeleton } from '../components/ui'
 import {
   ApiError,
   createServer,
@@ -470,54 +470,50 @@ function CreateForm({
           />
         </label>
         {isAdmin && (
-          <label className="block min-w-0">
+          <div className="block min-w-0">
             <span className={LABEL_CLASS}>{t('Owner')}</span>
-            <select
+            <Select
               value={ownerId}
-              onChange={(e) => setOwnerId(e.target.value)}
-              className={`mt-2 ${INPUT_CLASS}`}
-            >
-              {(owners.length > 0
+              onChange={setOwnerId}
+              ariaLabel={t('Owner')}
+              options={(owners.length > 0
                 ? owners
                 : [{ id: user.id, email: user.email } as AdminUser]
-              ).map((owner) => (
-                <option key={owner.id} value={owner.id} className="bg-[#0a0a0a]">
-                  {owner.email}
-                  {owner.id === user.id ? ` (${t('kamu')})` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+              ).map((owner) => ({
+                value: String(owner.id),
+                label: `${owner.email}${owner.id === user.id ? ` (${t('kamu')})` : ''}`,
+              }))}
+            />
+          </div>
         )}
-        <label className="block min-w-0">
+        <div className="block min-w-0">
           <span className={LABEL_CLASS}>{t('Egg')}</span>
-          <select
+          <Select
             value={selectedEgg?.name ?? ''}
-            onChange={(e) => setEggName(e.target.value)}
-            className={`mt-2 ${INPUT_CLASS}`}
-          >
-            {eggs.map((egg) => (
-              <option key={egg.name} value={egg.name} className="bg-[#0a0a0a]">
-                {egg.name} | {translateBackendText(egg.description, lang)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block min-w-0">
+            onChange={setEggName}
+            ariaLabel={t('Egg')}
+            options={eggs.map((egg) => ({
+              value: egg.name,
+              label: `${egg.name} | ${translateBackendText(egg.description, lang)}`,
+            }))}
+          />
+        </div>
+        <div className="block min-w-0">
           <span className={LABEL_CLASS}>{t('Mode runtime')}</span>
-          <select
+          <Select
             value={mode}
-            onChange={(e) => setMode(e.target.value as 'process' | 'docker')}
-            className={`mt-2 ${INPUT_CLASS}`}
-          >
-            <option value="process" className="bg-[#0a0a0a]">
-              {t('Proses langsung (tanpa Docker)')}
-            </option>
-            <option value="docker" disabled={!dockerAvailable} className="bg-[#0a0a0a]">
-              {t('Docker')}{dockerAvailable ? '' : ` (${t('tidak tersedia')})`}
-            </option>
-          </select>
-        </label>
+            onChange={(value) => setMode(value as 'process' | 'docker')}
+            ariaLabel={t('Mode runtime')}
+            options={[
+              { value: 'process', label: t('Proses langsung (tanpa Docker)') },
+              {
+                value: 'docker',
+                label: `${t('Docker')}${dockerAvailable ? '' : ` (${t('tidak tersedia')})`}`,
+                disabled: !dockerAvailable,
+              },
+            ]}
+          />
+        </div>
         <label className="block min-w-0">
           <span className={LABEL_CLASS}>{t('Startup command')}</span>
           <input

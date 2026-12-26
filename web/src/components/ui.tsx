@@ -1,6 +1,7 @@
-import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Check, ChevronDown, type LucideIcon } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
 import type { ServerStatus } from '../lib/api'
+import { Menu } from './Menu'
 
 export type TranslateFn = (
   source: string,
@@ -31,6 +32,85 @@ export function ramLabel(mb: number): string {
   return mb >= 1024 && mb % 1024 === 0 ? `${mb / 1024} GB` : `${mb} MB`
 }
 
+export interface SelectOption {
+  value: string
+  label: string
+  disabled?: boolean
+}
+
+export function Select({
+  value,
+  onChange,
+  options,
+  className,
+  ariaLabel,
+}: {
+  value: string
+  onChange: (value: string) => void
+  options: SelectOption[]
+  className?: string
+  ariaLabel?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const selected = options.find((option) => option.value === value)
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`${INPUT_CLASS} flex items-center justify-between gap-2 text-left ${className ?? 'mt-2'}`}
+      >
+        <span className="min-w-0 flex-1 truncate">{selected?.label ?? value}</span>
+        <ChevronDown
+          size={16}
+          strokeWidth={1.75}
+          className={`shrink-0 text-[#a1a1aa] transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      <Menu
+        open={open}
+        anchor={buttonRef.current}
+        onClose={() => setOpen(false)}
+        width={buttonRef.current?.offsetWidth ?? 240}
+      >
+        <div role="listbox" aria-label={ariaLabel}>
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              disabled={option.disabled}
+              onClick={() => {
+                onChange(option.value)
+                setOpen(false)
+                buttonRef.current?.focus()
+              }}
+              className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-sm transition-colors ${
+                option.disabled
+                  ? 'cursor-not-allowed text-[#52525b]'
+                  : option.value === value
+                    ? 'bg-white/[0.08] text-white'
+                    : 'text-[#d4d4d8] hover:bg-white/[0.05]'
+              }`}
+            >
+              <span className="min-w-0 flex-1">{option.label}</span>
+              {option.value === value && (
+                <Check size={15} strokeWidth={2} className="shrink-0" />
+              )}
+            </button>
+          ))}
+        </div>
+      </Menu>
+    </>
+  )
+}
+
 export function LimitSelect({
   label,
   value,
@@ -54,21 +134,19 @@ export function LimitSelect({
       ? [current, ...presets]
       : presets
   return (
-    <label className="block min-w-0">
+    <div className="block min-w-0">
       <span className={LABEL_CLASS}>{label}</span>
-      <select
+      <Select
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={`${INPUT_CLASS} ${selectClassName ?? 'mt-2'}`}
-      >
-        {options.map((option) => (
-          <option key={option} value={option} className="bg-[#0a0a0a]">
-            {format(option)}
-            {option === current && !presets.includes(option) ? ` (${t('saat ini')})` : ''}
-          </option>
-        ))}
-      </select>
-    </label>
+        onChange={onChange}
+        ariaLabel={label}
+        className={selectClassName}
+        options={options.map((option) => ({
+          value: String(option),
+          label: `${format(option)}${option === current && !presets.includes(option) ? ` (${t('saat ini')})` : ''}`,
+        }))}
+      />
+    </div>
   )
 }
 

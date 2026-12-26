@@ -2,7 +2,7 @@ import { Check, LoaderCircle, Pencil, Plus, Trash2, Users as UsersIcon, X } from
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
-import { INPUT_CLASS, LABEL_CLASS, EmptyState, type TranslateFn, ListSkeleton } from '../components/ui'
+import { INPUT_CLASS, LABEL_CLASS, EmptyState, type TranslateFn, ListSkeleton, Select } from '../components/ui'
 import {
   ApiError,
   createUser,
@@ -281,21 +281,18 @@ function LimitFields({
   const { t } = useI18n()
   return (
     <>
-      <label className="block min-w-0">
+      <div className="block min-w-0">
         <span className={LABEL_CLASS}>{t('Role')}</span>
-        <select
+        <Select
           value={values.role}
-          onChange={(e) => onChange({ role: e.target.value as UserRole })}
-          className={`mt-2 ${INPUT_CLASS}`}
-        >
-          <option value="user" className="bg-[#0a0a0a]">
-            {t('User')}
-          </option>
-          <option value="admin" className="bg-[#0a0a0a]">
-            {t('Admin')}
-          </option>
-        </select>
-      </label>
+          onChange={(value) => onChange({ role: value as UserRole })}
+          ariaLabel={t('Role')}
+          options={[
+            { value: 'user', label: t('User') },
+            { value: 'admin', label: t('Admin') },
+          ]}
+        />
+      </div>
       <label className="block min-w-0">
         <span className={LABEL_CLASS}>{t('Maks server')}</span>
         <input

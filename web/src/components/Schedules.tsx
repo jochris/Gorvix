@@ -20,7 +20,7 @@ import {
   type ScheduleInput,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { INPUT_CLASS, LABEL_CLASS, formatDateTime, ListSkeleton } from './ui'
+import { INPUT_CLASS, LABEL_CLASS, formatDateTime, ListSkeleton, Select } from './ui'
 import { useDialog } from './Dialog'
 
 type Translate = (source: string, vars?: Record<string, string | number>) => string
@@ -427,52 +427,40 @@ export default function Schedules({ serverId }: { serverId: string }) {
                 className={`mt-2 ${INPUT_CLASS}`}
               />
             </label>
-            <label className="block min-w-0">
+            <div className="block min-w-0">
               <span className={LABEL_CLASS}>{t('Aksi')}</span>
-              <select
+              <Select
                 value={form.action}
-                onChange={(e) =>
-                  setForm({ ...form, action: e.target.value as ScheduleAction })
+                onChange={(value) =>
+                  setForm({ ...form, action: value as ScheduleAction })
                 }
-                className={`mt-2 ${INPUT_CLASS}`}
-              >
-                {ACTION_OPTIONS.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block min-w-0">
+                ariaLabel={t('Aksi')}
+                options={ACTION_OPTIONS.map(([value, label]) => ({ value, label }))}
+              />
+            </div>
+            <div className="block min-w-0">
               <span className={LABEL_CLASS}>{t('Kapan jalan')}</span>
-              <select
+              <Select
                 value={form.preset}
-                onChange={(e) => setForm({ ...form, preset: e.target.value as Preset })}
-                className={`mt-2 ${INPUT_CLASS}`}
-              >
-                {PRESET_OPTIONS.map(({ value, label }) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(value) => setForm({ ...form, preset: value as Preset })}
+                ariaLabel={t('Kapan jalan')}
+                options={PRESET_OPTIONS}
+              />
+            </div>
 
             {form.preset === 'weekly' && (
-              <label className="block min-w-0">
+              <div className="block min-w-0">
                 <span className={LABEL_CLASS}>{t('Hari')}</span>
-                <select
-                  value={form.weekday}
-                  onChange={(e) => setForm({ ...form, weekday: Number(e.target.value) })}
-                  className={`mt-2 ${INPUT_CLASS}`}
-                >
-                  {WEEKDAYS.map(({ value, label }) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <Select
+                  value={String(form.weekday)}
+                  onChange={(value) => setForm({ ...form, weekday: Number(value) })}
+                  ariaLabel={t('Hari')}
+                  options={WEEKDAYS.map(({ value, label }) => ({
+                    value: String(value),
+                    label,
+                  }))}
+                />
+              </div>
             )}
 
             {(form.preset === 'daily' || form.preset === 'weekly') && (
