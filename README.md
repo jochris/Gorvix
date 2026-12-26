@@ -1,4 +1,8 @@
 <p align="center">
+  <a href="README.en.md">English</a> | <a href="README.md">Bahasa Indonesia</a>
+</p>
+
+<p align="center">
   <img src="web/public/logo-g.svg" alt="Gorvix" width="96" />
 </p>
 
