@@ -34,10 +34,39 @@ trap cleanup EXIT INT TERM
 
 LANG_CHOICE=id
 WARN_WORD=peringatan
+C_RESET=""
+C_BOLD=""
+C_DIM=""
+C_CYAN=""
+C_GREEN=""
+C_YELLOW=""
+C_RED=""
+C_BANNER=""
+E_YELLOW=""
+E_RED=""
+E_RESET=""
+if [ -t 1 ] && [ -z "${NO_COLOR+x}" ]; then
+  C_RESET=$(printf '\033[0m')
+  C_BOLD=$(printf '\033[1m')
+  C_DIM=$(printf '\033[2m')
+  C_CYAN=$(printf '\033[36m')
+  C_GREEN=$(printf '\033[32m')
+  C_YELLOW=$(printf '\033[33m')
+  C_RED=$(printf '\033[31m')
+  C_BANNER=$(printf '\033[1;36m')
+fi
+if [ -t 2 ] && [ -z "${NO_COLOR+x}" ]; then
+  E_RESET=$(printf '\033[0m')
+  E_YELLOW=$(printf '\033[33m')
+  E_RED=$(printf '\033[31m')
+fi
 say() { printf '%s\n' "$*"; }
-warn() { printf '%s: %s\n' "$WARN_WORD" "$*" >&2; }
-die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+ok() { printf '%s%s%s\n' "$C_GREEN" "$*" "$C_RESET"; }
+note() { printf '%s%s%s\n' "$C_YELLOW" "$*" "$C_RESET"; }
+warn() { printf '%s%s: %s%s\n' "$E_YELLOW" "$WARN_WORD" "$*" "$E_RESET" >&2; }
+die() { printf '%serror: %s%s\n' "$E_RED" "$*" "$E_RESET" >&2; exit 1; }
 
+printf '%s' "$C_BANNER"
 cat <<'EOF'
    ____                  _
   / ___| ___  _ ____   _(_)_  __
@@ -47,6 +76,7 @@ cat <<'EOF'
 
   Lightweight, flexible server management panel
 EOF
+printf '%s' "$C_RESET"
 say ""
 
 INTERACTIVE=0
@@ -74,7 +104,7 @@ ANSWER=""
 ask() {
   ANSWER=$2
   [ "$INTERACTIVE" = "1" ] || return 0
-  printf '%s [%s]: ' "$1" "$2"
+  printf '%s%s%s %s[%s]%s: ' "$C_BOLD" "$1" "$C_RESET" "$C_DIM" "$2" "$C_RESET"
   if IFS= read -r reply <&3; then
     if [ -n "$reply" ]; then
       ANSWER=$reply
@@ -91,15 +121,15 @@ if [ -n "$RAW_LANG" ]; then
   esac
 elif [ "$INTERACTIVE" = "1" ]; then
   while :; do
-    say "Choose language / Pilih bahasa:"
-    say "  1. English"
-    say "  2. Bahasa Indonesia (default)"
-    printf 'Number / Nomor [2]: '
+    say "${C_BOLD}Choose language / Pilih bahasa:${C_RESET}"
+    say "  ${C_CYAN}1.${C_RESET} English"
+    say "  ${C_CYAN}2.${C_RESET} Bahasa Indonesia ${C_DIM}(default)${C_RESET}"
+    printf '%sNumber / Nomor%s %s[2]%s: ' "$C_BOLD" "$C_RESET" "$C_DIM" "$C_RESET"
     if IFS= read -r reply <&3; then
       case $reply in
         ""|2) LANG_CHOICE=id; break ;;
         1) LANG_CHOICE=en; break ;;
-        *) say "Type 1 or 2 / Ketik 1 atau 2."; say "" ;;
+        *) note "Type 1 or 2 / Ketik 1 atau 2."; say "" ;;
       esac
     else
       INTERACTIVE=0
@@ -289,15 +319,15 @@ ask_choice() {
   ANSWER=$choice_default
   [ "$INTERACTIVE" = "1" ] || return 0
   while :; do
-    say "$1"
-    say "  1. $2"
-    say "  2. $3"
-    printf '%s [%s]: ' "$T_CHOOSE_NUMBER" "$choice_default"
+    say "${C_BOLD}$1${C_RESET}"
+    say "  ${C_CYAN}1.${C_RESET} $2"
+    say "  ${C_CYAN}2.${C_RESET} $3"
+    printf '%s%s%s %s[%s]%s: ' "$C_BOLD" "$T_CHOOSE_NUMBER" "$C_RESET" "$C_DIM" "$choice_default" "$C_RESET"
     if IFS= read -r reply <&3; then
       case $reply in
         "") ANSWER=$choice_default; return 0 ;;
         1|2) ANSWER=$reply; return 0 ;;
-        *) say "$T_NUMBER_INVALID"; say "" ;;
+        *) note "$T_NUMBER_INVALID"; say "" ;;
       esac
     else
       INTERACTIVE=0
@@ -355,7 +385,7 @@ else
   TARGET=linux
   TARGET_LABEL=$T_TARGET_LINUX
 fi
-say "$T_TARGET_DETECTED: $TARGET ($TARGET_LABEL)"
+say "${C_DIM}$T_TARGET_DETECTED:${C_RESET} $TARGET ($TARGET_LABEL)"
 
 if [ -n "${GORVIX_INSTALL_DIR:-}" ]; then
   DEFAULT_INSTALL_DIR=$GORVIX_INSTALL_DIR
@@ -393,7 +423,7 @@ if [ "$TARGET" = "termux" ]; then
     warn "$T_DOCKER_TERMUX"
   fi
   RUNTIME=process
-  say "$T_RUNTIME_TERMUX"
+  say "${C_DIM}$T_RUNTIME_TERMUX${C_RESET}"
 elif [ -z "$RAW_RUNTIME" ]; then
   if [ "$RUNTIME" = "docker" ]; then
     runtime_default=1
@@ -411,7 +441,7 @@ fi
 INSTALL_DOCKER=0
 if [ "$RUNTIME" = "docker" ]; then
   if [ "$HAS_DOCKER" = "1" ]; then
-    say "$T_DOCKER_READY"
+    ok "$T_DOCKER_READY"
   elif [ "$IS_ROOT" = "1" ] && [ "$TARGET" != "termux" ]; then
     case $RAW_INSTALL_DOCKER in
       1) INSTALL_DOCKER=1 ;;
@@ -445,13 +475,13 @@ if [ -z "$RAW_PORT" ] && [ -z "$RAW_ADDR" ]; then
   while :; do
     ask "$T_PORT_Q" "$PORT"
     case $ANSWER in
-      ''|*[!0-9]*) say "$T_PORT_NUMBER" ;;
+      ''|*[!0-9]*) note "$T_PORT_NUMBER" ;;
       *)
         if [ "$ANSWER" -ge 1 ] && [ "$ANSWER" -le 65535 ]; then
           PORT=$ANSWER
           break
         fi
-        say "$T_PORT_RANGE"
+        note "$T_PORT_RANGE"
         ;;
     esac
   done
@@ -470,7 +500,7 @@ if [ -z "$RAW_EMAIL" ]; then
     ask "$T_EMAIL_Q" "$ADMIN_EMAIL"
     case $ANSWER in
       *@*.*) ADMIN_EMAIL=$ANSWER; break ;;
-      *) say "$T_EMAIL_RETRY" ;;
+      *) note "$T_EMAIL_RETRY" ;;
     esac
   done
 fi
@@ -507,19 +537,19 @@ case $HOST in
 esac
 
 say ""
-say "$T_SUMMARY"
-say "  $T_SUM_TARGET  : $TARGET ($TARGET_LABEL)"
-say "  $T_SUM_RUNTIME : $RUNTIME"
+say "${C_BOLD}$T_SUMMARY${C_RESET}"
+say "  ${C_DIM}$T_SUM_TARGET  ${C_RESET}: $TARGET ($TARGET_LABEL)"
+say "  ${C_DIM}$T_SUM_RUNTIME ${C_RESET}: $RUNTIME"
 if [ "$INSTALL_DOCKER" = "1" ]; then
-  say "  $T_SUM_DOCKER  : $T_SUM_DOCKER_INSTALL"
+  say "  ${C_DIM}$T_SUM_DOCKER  ${C_RESET}: $T_SUM_DOCKER_INSTALL"
 fi
-say "  $T_SUM_PORT    : $PORT"
-say "  $T_SUM_EMAIL   : $ADMIN_EMAIL"
-say "  $T_SUM_FOLDER  : $INSTALL_DIR"
+say "  ${C_DIM}$T_SUM_PORT    ${C_RESET}: $PORT"
+say "  ${C_DIM}$T_SUM_EMAIL   ${C_RESET}: $ADMIN_EMAIL"
+say "  ${C_DIM}$T_SUM_FOLDER  ${C_RESET}: $INSTALL_DIR"
 if [ "$START_NOW" = "1" ]; then
-  say "  $T_SUM_START   : $T_SUM_START_NOW"
+  say "  ${C_DIM}$T_SUM_START   ${C_RESET}: $T_SUM_START_NOW"
 else
-  say "  $T_SUM_START   : $T_SUM_START_MANUAL"
+  say "  ${C_DIM}$T_SUM_START   ${C_RESET}: $T_SUM_START_MANUAL"
 fi
 
 if [ "$INTERACTIVE" = "1" ] && [ "$ASSUME_YES" = "0" ]; then
@@ -559,7 +589,7 @@ install_docker() {
 if [ "$INSTALL_DOCKER" = "1" ]; then
   if install_docker; then
     HAS_DOCKER=1
-    say "$T_DOCKER_INSTALLED"
+    ok "$T_DOCKER_INSTALLED"
   else
     warn "$T_DOCKER_FAILED"
     RUNTIME=process
@@ -815,7 +845,7 @@ fi
 
 if [ "$MODE" != "none" ]; then
   if wait_healthy; then
-    say "$T_RUNNING_AT http://localhost:$PORT"
+    ok "$T_RUNNING_AT http://localhost:$PORT"
   else
     warn "$T_NOT_RESPONDING http://$HOST:$PORT/api/health."
     if [ "$MODE" = "systemd" ]; then
@@ -828,12 +858,12 @@ if [ "$MODE" != "none" ]; then
 fi
 
 say ""
-say "$T_INSTALLED $INSTALL_DIR ($T_TARGET_WORD: $TARGET)"
-say "  URL     : http://localhost:$PORT"
-say "  Email   : $ADMIN_EMAIL"
-say "  Runtime : $RUNTIME ($T_RUNTIME_NOTE)"
+ok "$T_INSTALLED $INSTALL_DIR ($T_TARGET_WORD: $TARGET)"
+say "  ${C_DIM}URL     ${C_RESET}: http://localhost:$PORT"
+say "  ${C_DIM}Email   ${C_RESET}: $ADMIN_EMAIL"
+say "  ${C_DIM}Runtime ${C_RESET}: $RUNTIME ($T_RUNTIME_NOTE)"
 if [ -n "$GENERATED_PASSWORD" ]; then
-  say "  $T_PASSWORD_ONCE: $GENERATED_PASSWORD"
+  say "  ${C_DIM}$T_PASSWORD_ONCE:${C_RESET} $GENERATED_PASSWORD"
 elif [ "$FIRST_INSTALL" = "1" ] && [ -n "$RAW_PASSWORD" ]; then
   say "  $T_PASSWORD_SET"
 elif [ "$FIRST_INSTALL" = "0" ]; then
@@ -856,7 +886,7 @@ case $MODE in
 esac
 if [ "$TARGET" = "termux" ]; then
   say ""
-  say "$T_TERMUX_NOTES"
+  say "${C_BOLD}$T_TERMUX_NOTES${C_RESET}"
   say "  - $T_TERMUX_NOTE1"
   say "  - $T_TERMUX_NOTE2"
   say "    $T_TERMUX_NOTE3"
