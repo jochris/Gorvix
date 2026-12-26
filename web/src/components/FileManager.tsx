@@ -43,6 +43,7 @@ import {
   type FileEntry,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
+import CodeEditor from './CodeEditor'
 import { FloatingMenu } from './FloatingMenu'
 import { INPUT_CLASS } from './ui'
 
@@ -465,7 +466,7 @@ export default function FileManager({
     : 'grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_5.5rem_9.5rem_auto]'
 
   return (
-    <section className="mt-2 rounded-2xl border border-white/10 bg-white/[0.02] sm:mt-3">
+    <section className="mt-2 rounded-2xl border border-white/10 bg-white/[0.02] max-sm:mb-20 sm:mt-3">
       <div className="flex items-center gap-1 border-b border-white/[0.06] px-2.5 py-1.5 sm:gap-1.5 sm:px-4 sm:py-2">
         <nav
           className="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden text-[13px] sm:gap-1 sm:text-sm"
@@ -678,29 +679,12 @@ export default function FileManager({
               </button>
             )}
           </div>
-          <textarea
-            value={editor.content}
-            onChange={(e) => setEditor({ ...editor, content: e.target.value })}
-            onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-                e.preventDefault()
-                void save()
-              }
-              if (e.key === 'Tab') {
-                e.preventDefault()
-                const el = e.currentTarget
-                const { selectionStart, selectionEnd, value } = el
-                const next = `${value.slice(0, selectionStart)}  ${value.slice(selectionEnd)}`
-                setEditor({ ...editor, content: next })
-                requestAnimationFrame(() => {
-                  el.selectionStart = el.selectionEnd = selectionStart + 2
-                })
-              }
-            }}
-            spellCheck={false}
+          <CodeEditor
+            path={editor.path}
+            content={editor.content}
             readOnly={!canWrite}
-            className={`${INPUT_CLASS} min-h-72 w-full max-w-full resize-y rounded-none rounded-b-2xl border-0 bg-transparent font-mono text-[13px] leading-relaxed focus:border-transparent sm:min-h-96`}
-            aria-label={t('Editor {path}', { path: editor.path })}
+            onChange={(content) => setEditor({ ...editor, content })}
+            onSave={() => void save()}
           />
         </div>
       ) : (
