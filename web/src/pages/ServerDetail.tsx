@@ -209,8 +209,8 @@ export default function ServerDetail({
         </div>
       ) : (
         <>
-          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-2.5 sm:mt-4 sm:gap-x-3 sm:gap-y-3 sm:px-4 sm:py-3">
-            <div className="flex min-w-0 flex-1 basis-44 items-baseline gap-2 sm:block">
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2.5 rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-2.5 sm:mt-4 sm:flex-nowrap sm:gap-x-3 sm:px-4 sm:py-3">
+            <div className="order-1 flex min-w-0 flex-1 items-baseline gap-2 sm:block">
               <h1 className="flex min-w-0 items-center gap-2 text-[16px] font-medium tracking-tight text-[#ededed] sm:gap-2.5 sm:text-xl">
                 <StatusDot status={server.status} />
                 <span className="min-w-0 truncate">{server.name}</span>
@@ -230,7 +230,7 @@ export default function ServerDetail({
                 )}
               </p>
             </div>
-            <div className="ml-auto flex shrink-0 items-center gap-1">
+            <div className="order-3 w-full sm:order-2 sm:ml-auto sm:w-auto">
               <PowerGroup
                 server={server}
                 labeled
@@ -239,6 +239,8 @@ export default function ServerDetail({
                 }
                 onAction={(action) => void act(action)}
               />
+            </div>
+            <div className="order-2 shrink-0 sm:order-3">
               <ServerMenu
                 server={server}
                 busy={busy !== null}
