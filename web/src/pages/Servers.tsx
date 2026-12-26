@@ -4,6 +4,7 @@ import { CloneDialog } from '../components/Clone'
 import { PowerGroup, ServerMenu, type PowerAction } from '../components/Actions'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
+import type { ServerTab } from './ServerDetail'
 import { CPU_PRESETS, INPUT_CLASS, LABEL_CLASS, LimitSelect, RAM_PRESETS, Select, StatusDot, ramLabel, statusLabel, EmptyState, ListSkeleton } from '../components/ui'
 import {
   ApiError,
@@ -28,10 +29,12 @@ interface ServersProps {
   user: User
   onNavigate: (page: Page) => void
   onLogout: () => Promise<void>
-  onOpenServer: (id: string) => void
+  pendingTab: ServerTab | null
+  onClearPending: () => void
+  onOpenServer: (id: string, tab?: ServerTab) => void
 }
 
-export default function Servers({ user, onNavigate, onLogout, onOpenServer }: ServersProps) {
+export default function Servers({ user, pendingTab, onClearPending, onNavigate, onLogout, onOpenServer }: ServersProps) {
   const { t } = useI18n()
   const dialog = useDialog()
   const isAdmin = user.role === 'admin'
@@ -45,9 +48,6 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   const [busy, setBusy] = useState<{ id: string; action: PowerAction | 'delete' } | null>(null)
   const [cloneTarget, setCloneTarget] = useState<GorvixServer | null>(null)
   const loadSeqRef = useRef(0)
-  const [pendingTab, setPendingTab] = useState<string | null>(
-    () => window.sessionStorage.getItem('gorvix:pendingServerTab'),
-  )
 
   const refreshServers = useCallback(async () => {
     const seq = ++loadSeqRef.current
@@ -58,29 +58,8 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
     }
   }, [])
 
-  useEffect(() => {
-    function onPick(event: Event) {
-      setPendingTab((event as CustomEvent<string>).detail ?? null)
-    }
-    window.addEventListener('gorvix:pick-server', onPick)
-    return () => window.removeEventListener('gorvix:pick-server', onPick)
-  }, [])
-
-  function clearPending() {
-    window.sessionStorage.removeItem('gorvix:pendingServerTab')
-    setPendingTab(null)
-  }
-
   function openPicked(server: GorvixServer) {
-    if (pendingTab) {
-      const tab = pendingTab
-      clearPending()
-      window.dispatchEvent(
-        new CustomEvent('gorvix:open-server-tab', { detail: { id: server.id, tab } }),
-      )
-      return
-    }
-    onOpenServer(server.id)
+    onOpenServer(server.id, pendingTab ?? 'console')
   }
 
   const pendingLabel = pendingTab
@@ -194,7 +173,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           <button
             type="button"
             aria-label={t('Tutup petunjuk')}
-            onClick={clearPending}
+            onClick={onClearPending}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
           >
             <X size={15} strokeWidth={1.75} />

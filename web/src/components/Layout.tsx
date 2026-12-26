@@ -86,9 +86,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
       onOpenServerTab(tab)
       return
     }
-    window.sessionStorage.setItem('gorvix:pendingServerTab', tab)
     window.dispatchEvent(new CustomEvent('gorvix:pick-server', { detail: tab }))
-    onNavigate('servers')
   }
 
   function openFiles() {

@@ -11,6 +11,7 @@ import { RoleBadge } from './Users'
 
 interface SettingsProps {
   initialSection?: 'api-key' | 'activity' | null
+  onOpenSettingsSection: (section: 'api-key' | 'activity') => void
   user: User
   onNavigate: (page: Page) => void
   onLogout: () => Promise<void>
@@ -27,7 +28,7 @@ function limitText(value: number, t: TranslateFn, locale: string, unit = ''): st
 const PRIMARY_BUTTON =
   'mt-5 flex w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white sm:w-auto sm:py-2'
 
-export default function Settings({ initialSection, user, onNavigate, onLogout, onUserChange }: SettingsProps) {
+export default function Settings({ initialSection, onOpenSettingsSection, user, onNavigate, onLogout, onUserChange }: SettingsProps) {
   const { t, locale } = useI18n()
   useEffect(() => {
     if (!initialSection) return
@@ -36,10 +37,6 @@ export default function Settings({ initialSection, user, onNavigate, onLogout, o
     }, 60)
     return () => window.clearTimeout(timer)
   }, [initialSection])
-
-  function scrollToSection(section: 'api-key' | 'activity') {
-    document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
   return (
     <Layout
       user={user}
@@ -47,7 +44,7 @@ export default function Settings({ initialSection, user, onNavigate, onLogout, o
       title={t('Settings')}
       onNavigate={onNavigate}
       onLogout={onLogout}
-      onOpenSettingsSection={scrollToSection}
+      onOpenSettingsSection={onOpenSettingsSection}
     >
       <p className={LABEL_CLASS}>{t('Akun kamu')}</p>
       <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#ededed]">{t('Settings')}</h1>

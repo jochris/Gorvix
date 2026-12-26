@@ -30,20 +30,24 @@ export type ServerTab = 'console' | 'files' | 'backup' | 'schedule' | 'database'
 interface ServerDetailProps {
   user: User
   serverId: string
-  initialTab?: ServerTab
+  tab: ServerTab
+  onTabChange: (tab: ServerTab) => void
   onNavigate: (page: Page) => void
   onLogout: () => Promise<void>
   onBack: () => void
+  onDeleted?: () => void
   onOpenServer?: (id: string) => void
 }
 
 export default function ServerDetail({
   user,
   serverId,
-  initialTab = 'console',
+  tab,
+  onTabChange,
   onNavigate,
   onLogout,
   onBack,
+  onDeleted,
   onOpenServer,
 }: ServerDetailProps) {
   const { t } = useI18n()
@@ -52,7 +56,6 @@ export default function ServerDetail({
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [tab, setTab] = useState<ServerTab>(initialTab)
   const [cloneOpen, setCloneOpen] = useState(false)
   const [usageHistory, setUsageHistory] = useState<UsagePoint[]>([])
   const tabBarRef = useRef<HTMLDivElement>(null)
@@ -161,7 +164,8 @@ export default function ServerDetail({
     setError(null)
     try {
       await deleteServer(serverId)
-      onBack()
+      if (onDeleted) onDeleted()
+      else onBack()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('Gagal menghapus server.'))
       setBusy(null)
@@ -182,7 +186,7 @@ export default function ServerDetail({
   }
 
   return (
-    <Layout user={user} page="servers" title={t('Servers')} onNavigate={onNavigate} onLogout={onLogout} filesActive={effectiveTab === 'files'} onOpenFiles={() => setTab('files')} activeServerTab={effectiveTab} onOpenServerTab={setTab}>
+    <Layout user={user} page="servers" title={t('Servers')} onNavigate={onNavigate} onLogout={onLogout} filesActive={effectiveTab === 'files'} onOpenFiles={() => onTabChange('files')} activeServerTab={effectiveTab} onOpenServerTab={onTabChange}>
       <button
         type="button"
         onClick={onBack}
@@ -289,7 +293,7 @@ export default function ServerDetail({
                 type="button"
                 role="tab"
                 aria-selected={effectiveTab === value}
-                onClick={() => setTab(value)}
+                onClick={() => onTabChange(value)}
                 className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 py-2 text-[13px] font-medium transition-colors sm:px-4 sm:py-2.5 sm:text-sm ${
                   effectiveTab === value
                     ? 'border-white text-[#ededed]'
