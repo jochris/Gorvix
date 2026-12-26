@@ -19,10 +19,10 @@ go run ./cmd/gorvix
 | `GORVIX_DB` | `../data/gorvix.db` | SQLite path, relative to `backend/` |
 | `GORVIX_ADMIN_EMAIL` | `admin@gorvix.local` | Seeded on first run (empty users table) |
 | `GORVIX_ADMIN_PASSWORD` | `gorvix-admin` | Dev only, change in production |
-| `GORVIX_IMAGES_DIR` | `../images` | Egg images dir, relative to `backend/` |
+| `GORVIX_IMAGES_DIR` | `images` next to the binary, else `../images` | Egg images dir |
 | `GORVIX_DATA_DIR` | `../data` | Data dir; server workdirs under `data/servers/<id>`, backups under `data/backups/<id>`, databases under `data/databases/<id>` |
 
-## Endpoints (tahap 8, backend 0.8.3)
+## Endpoints
 
 Everything outside `/api` serves the embedded frontend build
 (`internal/webui`, `go:embed`): static files from `web/dist` copied in
@@ -57,7 +57,7 @@ gitignored. One binary, one port.
 - `GET /api/servers` → `{servers: [...]}` (running servers include `usage`); admins see all servers, regular users their own plus servers they are a subuser of. Server JSON includes `user_id`, `owner_email`, `access_role` (`admin`|`owner`|`subuser`) and `permissions` (the caller's permission set on that server; all of them for admin/owner)
 - `POST /api/servers` `{name, egg, runtime_mode, startup_command?, env?, memory_limit_mb?, cpu_limit_percent?, port?, owner_id?}` → 201 `{server}`; port auto-allocated from 20000 when omitted. Checked against the owner's quota (server count, total RAM, total CPU): over quota is 403 naming the quota. Limit 0 means unlimited for admins and no allocation for regular users. Admins may pass `owner_id` to create for another user (unknown owner 400); regular users always own what they create
 - `GET /api/servers/:id` → `{server}` with live `usage` when running; any caller with access (admin, owner, subuser) may read it. A caller with no relationship to the server answers 404 `server tidak ditemukan`, same as a missing one, this applies to every per-server endpoint
-- `PATCH /api/servers/:id` `{memory_limit_mb?, cpu_limit_percent?}` → edit limits (owner or admin only; a subuser gets 403, values > 0), re-checked against the owner's quota excluding this server
+- `PATCH /api/servers/:id` `{name?, startup_command?, memory_limit_mb?, cpu_limit_percent?}` → edit settings and limits (owner or admin only; a subuser gets 403, values > 0), re-checked against the owner's quota excluding this server
 - `DELETE /api/servers/:id` → stops, deletes row, workdir, backup folder, and databases folder (owner or admin only; subuser 403)
 - `POST /api/servers/:id/start|stop|restart` → `{server}`; docker mode without Docker returns 503 `Docker tidak tersedia di host ini`
 - `GET /api/servers/:id/console` → WebSocket (session cookie auth, 401 before upgrade without it). Server sends `{"type":"status",...}`, then up to 200 backlog lines (`{"type":"line","stream":"log","backlog":true}` from `.gorvix.log`, or `docker logs --tail 200` in docker mode), then live lines (`stream`: `stdout`/`stderr`/`system`/`command`). Opening it needs the `console.view` permission; `can_command` in the status message is false without `console.command`, and command messages from such a viewer are answered with a permission error. Client sends `{"type":"command","text":"..."}`; the command is written to the server stdin and echoed to all viewers, or answered with `{"type":"error","message":...}` when the server is stopped or its stdin is unavailable (started before a backend restart). Many viewers per server are fine.
