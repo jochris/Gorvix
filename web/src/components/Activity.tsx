@@ -4,7 +4,6 @@ import { ApiError, fetchActivity, type ActivityEntry } from '../lib/api'
 import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
 import { LABEL_CLASS, formatDateTime, formatRelativeTime, type TranslateFn, ListSkeleton } from './ui'
-import { toastError } from './Toast'
 
 const ACTION_LABELS: Record<string, string> = {
   'auth.login': 'Masuk ke akun',
@@ -132,14 +131,16 @@ export default function Activity({ isAdmin }: { isAdmin: boolean }) {
   const { t, locale, lang } = useI18n()
   const [entries, setEntries] = useState<ActivityEntry[] | null>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [, setTick] = useState(0)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
       setEntries(await fetchActivity(100))
+      setError(null)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal memuat aktivitas.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal memuat aktivitas.'))
       setEntries((prev) => prev ?? [])
     } finally {
       setLoading(false)
@@ -181,7 +182,11 @@ export default function Activity({ isAdmin }: { isAdmin: boolean }) {
         </button>
       </div>
 
-      
+      {error && (
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+          {error}
+        </p>
+      )}
 
       {entries === null ? (
         <ListSkeleton rows={3} />

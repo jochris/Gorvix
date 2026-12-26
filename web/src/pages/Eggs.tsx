@@ -1,4 +1,4 @@
-import { Download, Egg as EggIcon, LoaderCircle, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { Check, Download, Egg as EggIcon, LoaderCircle, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
@@ -14,7 +14,6 @@ import {
 } from '../lib/api'
 import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
-import { toastError, toastSuccess } from '../components/Toast'
 
 interface EggsProps {
   user: User
@@ -41,6 +40,8 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
   const { t, lang } = useI18n()
   const isAdmin = user.role === 'admin'
   const [eggs, setEggs] = useState<Egg[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
   const [rawJson, setRawJson] = useState('')
   const [fileName, setFileName] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
@@ -51,7 +52,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
     try {
       setEggs(await fetchEggs())
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal memuat egg.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal memuat egg.'))
       setEggs([])
     }
   }, [t])
@@ -62,11 +63,12 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
 
   async function onPickFile(file: File | undefined) {
     if (!file) return
+    setError(null)
     try {
       setRawJson(await file.text())
       setFileName(file.name)
     } catch {
-      toastError(
+      setError(
         t('File tidak bisa dibaca. Coba pilih file .json lain, atau paste isinya langsung.'),
       )
     } finally {
@@ -82,24 +84,26 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
     try {
       JSON.parse(trimmed)
     } catch {
-      toastError(
+      setError(
         t('JSON-nya tidak valid. Cek lagi kurung dan koma di isinya, lalu coba import lagi.'),
       )
       return
     }
+    setError(null)
+    setSuccess(null)
     setImporting(true)
     try {
       const egg = await importEgg(trimmed)
       setRawJson('')
       setFileName(null)
-      toastSuccess(
+      setSuccess(
         egg
           ? t('Egg "{nama}" berhasil di-import.', { nama: egg.name })
           : t('Egg berhasil di-import.'),
       )
       await load()
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Import egg gagal. Coba lagi.'))
+      setError(err instanceof ApiError ? err.message : t('Import egg gagal. Coba lagi.'))
     } finally {
       setImporting(false)
     }
@@ -107,11 +111,13 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
 
   async function run(key: string, action: () => Promise<void>, fallback: string) {
     if (busyKey) return
+    setError(null)
+    setSuccess(null)
     setBusyKey(key)
     try {
       await action()
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : fallback)
+      setError(err instanceof ApiError ? err.message : fallback)
     } finally {
       setBusyKey(null)
     }
@@ -133,7 +139,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
       `delete:${egg.name}`,
       async () => {
         await deleteEgg(egg.name)
-        toastSuccess(t('Egg "{nama}" dihapus.', { nama: egg.name }))
+        setSuccess(t('Egg "{nama}" dihapus.', { nama: egg.name }))
         await load()
       },
       t('Gagal menghapus egg.'),
@@ -165,8 +171,17 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
         </button>
       </div>
 
-      
-      
+      {error && (
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+          {error}
+        </p>
+      )}
+      {success && (
+        <p className="mt-4 flex items-start gap-2 text-sm text-[#ededed]">
+          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-emerald-400" />
+          <span className="min-w-0 break-words">{success}</span>
+        </p>
+      )}
 
       {isAdmin && (
         <form

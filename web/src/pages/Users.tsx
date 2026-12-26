@@ -1,4 +1,4 @@
-import { LoaderCircle, Pencil, Plus, Trash2, Users as UsersIcon, X } from 'lucide-react'
+import { Check, LoaderCircle, Pencil, Plus, Trash2, Users as UsersIcon, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import Layout from '../components/Layout'
 import type { Page } from '../components/Sidebar'
@@ -15,7 +15,6 @@ import {
   type UserRole,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { toastError, toastSuccess } from '../components/Toast'
 
 interface UsersProps {
   user: User
@@ -50,6 +49,8 @@ export function RoleBadge({ role }: { role: UserRole }) {
 export default function Users({ user, onNavigate, onLogout }: UsersProps) {
   const { t, locale } = useI18n()
   const [users, setUsers] = useState<AdminUser[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [panel, setPanel] = useState<{ id: number; kind: PanelKind } | null>(null)
 
@@ -57,7 +58,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
     try {
       setUsers(await fetchUsers())
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal memuat daftar user.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal memuat daftar user.'))
       setUsers([])
     }
   }
@@ -67,6 +68,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
   }, [])
 
   function togglePanel(id: number, kind: PanelKind) {
+    setNotice(null)
     setPanel((prev) => (prev?.id === id && prev.kind === kind ? null : { id, kind }))
   }
 
@@ -87,6 +89,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
         <button
           type="button"
           onClick={() => {
+            setNotice(null)
             setShowForm((v) => !v)
           }}
           className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
@@ -96,14 +99,23 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
         </button>
       </div>
 
-      
-      
+      {error && (
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="mt-4 flex items-center gap-2 rounded-xl bg-white/[0.04] px-4 py-3 text-[13px] text-[#ededed]">
+          <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
+          <span className="min-w-0">{notice}</span>
+        </p>
+      )}
 
       {showForm && (
         <CreateUserForm
           onCreated={async (email) => {
             setShowForm(false)
-            toastSuccess(t('User {email} berhasil dibuat.', { email }))
+            setNotice(t('User {email} berhasil dibuat.', { email }))
             await load()
           }}
         />
@@ -182,7 +194,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                       (prev ?? []).map((u) => (u.id === updated.id ? { ...u, ...updated } : u)),
                     )
                     setPanel(null)
-                    toastSuccess(t('Limit {email} berhasil diperbarui.', { email: updated.email }))
+                    setNotice(t('Limit {email} berhasil diperbarui.', { email: updated.email }))
                   }}
                 />
               )}
@@ -192,7 +204,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                   onCancel={() => setPanel(null)}
                   onDone={() => {
                     setPanel(null)
-                    toastSuccess(t('Password {email} berhasil direset.', { email: entry.email }))
+                    setNotice(t('Password {email} berhasil direset.', { email: entry.email }))
                   }}
                 />
               )}
@@ -203,7 +215,7 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
                   onDone={() => {
                     setUsers((prev) => (prev ?? []).filter((u) => u.id !== entry.id))
                     setPanel(null)
-                    toastSuccess(t('User {email} berhasil dihapus.', { email: entry.email }))
+                    setNotice(t('User {email} berhasil dihapus.', { email: entry.email }))
                   }}
                 />
               )}
@@ -343,11 +355,13 @@ function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<v
     maxMemory: '1024',
     maxCpu: '200',
   })
+  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting) return
+    setError(null)
     setSubmitting(true)
     try {
       const created = await createUser({
@@ -357,7 +371,7 @@ function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<v
       })
       await onCreated(created.email)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal membuat user.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal membuat user.'))
     } finally {
       setSubmitting(false)
     }
@@ -399,7 +413,7 @@ function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<v
       <p className="mt-3 text-[13px] text-[#71717a]">
         {t('Limit 0 artinya tanpa batas, biasanya buat admin.')}
       </p>
-      
+      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
       <button type="submit" disabled={submitting} className={`mt-5 ${PRIMARY_BUTTON}`}>
         {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
         {t('Buat user')}
@@ -424,16 +438,18 @@ function EditUserForm({
     maxMemory: String(entry.max_memory_mb),
     maxCpu: String(entry.max_cpu_percent),
   })
+  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting) return
+    setError(null)
     setSubmitting(true)
     try {
       onSaved(await updateUser(entry.id, toLimitInput(limits)))
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal memperbarui user.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal memperbarui user.'))
     } finally {
       setSubmitting(false)
     }
@@ -446,7 +462,7 @@ function EditUserForm({
         <LimitFields values={limits} onChange={(patch) => setLimits((v) => ({ ...v, ...patch }))} />
       </div>
       <p className="mt-3 text-[13px] text-[#71717a]">{t('Limit 0 artinya tanpa batas.')}</p>
-      
+      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
       <div className="mt-4 flex flex-wrap gap-1.5">
         <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
           {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
@@ -475,17 +491,19 @@ function ResetPasswordForm({
 }) {
   const { t } = useI18n()
   const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting) return
+    setError(null)
     setSubmitting(true)
     try {
       await resetUserPassword(entry.id, password)
       onDone()
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal mereset password.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal mereset password.'))
     } finally {
       setSubmitting(false)
     }
@@ -505,7 +523,7 @@ function ResetPasswordForm({
           className={`mt-2 ${INPUT_CLASS}`}
         />
       </label>
-      
+      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
       <div className="mt-4 flex flex-wrap gap-1.5">
         <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
           {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
@@ -533,16 +551,18 @@ function DeleteUserConfirm({
   onDone: () => void
 }) {
   const { t } = useI18n()
+  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleDelete() {
     if (submitting) return
+    setError(null)
     setSubmitting(true)
     try {
       await deleteUser(entry.id)
       onDone()
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal menghapus user.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal menghapus user.'))
     } finally {
       setSubmitting(false)
     }
@@ -554,7 +574,7 @@ function DeleteUserConfirm({
         {t('Yakin hapus')} <span className="break-all text-[#ededed]">{entry.email}</span>
         {t('? Tindakan ini tidak bisa dibatalkan.')}
       </p>
-      
+      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
       <div className="mt-4 flex flex-wrap gap-1.5">
         <button
           type="button"

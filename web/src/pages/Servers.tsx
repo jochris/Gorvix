@@ -1,4 +1,4 @@
-import { LoaderCircle, Plus, Server, X } from 'lucide-react'
+import { Check, LoaderCircle, Plus, Server, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { CloneDialog } from '../components/Clone'
 import { PowerGroup, ServerMenu, type PowerAction } from '../components/Actions'
@@ -22,7 +22,6 @@ import {
 } from '../lib/api'
 import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
-import { toastError, toastSuccess } from '../components/Toast'
 
 interface ServersProps {
   user: User
@@ -38,6 +37,8 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   const [owners, setOwners] = useState<AdminUser[]>([])
   const [eggs, setEggs] = useState<Egg[]>([])
   const [runtime, setRuntime] = useState<RuntimeInfo | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [busy, setBusy] = useState<{ id: string; action: PowerAction | 'delete' } | null>(null)
   const [cloneTarget, setCloneTarget] = useState<GorvixServer | null>(null)
@@ -111,7 +112,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
         setOwners(ownerList)
       } catch (err) {
         if (!cancelled) {
-          toastError(err instanceof ApiError ? err.message : t('Gagal memuat server.'))
+          setError(err instanceof ApiError ? err.message : t('Gagal memuat server.'))
           setServers([])
         }
       }
@@ -135,18 +136,12 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
   async function power(server: GorvixServer, action: PowerAction) {
     if (busy) return
     setBusy({ id: server.id, action })
+    setError(null)
     try {
       const updated = await serverAction(server.id, action)
       setServers((prev) => prev?.map((item) => (item.id === updated.id ? updated : item)) ?? prev)
-      toastSuccess(
-        action === 'start'
-          ? t('Server "{nama}" dinyalakan.', { nama: server.name })
-          : action === 'stop'
-            ? t('Server "{nama}" dimatikan.', { nama: server.name })
-            : t('Server "{nama}" di-restart.', { nama: server.name }),
-      )
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Aksi gagal, coba lagi.'))
+      setError(err instanceof ApiError ? err.message : t('Aksi gagal, coba lagi.'))
       if (
         err instanceof ApiError &&
         (err.status === 409 || /sudah berjalan|already running|tidak berjalan|not running/i.test(err.message))
@@ -162,23 +157,25 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
     if (busy) return
     if (!window.confirm(t('Hapus server "{nama}"? File server ikut terhapus.', { nama: server.name }))) return
     setBusy({ id: server.id, action: 'delete' })
+    setError(null)
     try {
       await deleteServer(server.id)
       setServers((prev) => prev?.filter((item) => item.id !== server.id) ?? prev)
-      toastSuccess(t('Server "{nama}" dihapus.', { nama: server.name }))
+      setNotice(t('Server "{nama}" dihapus.', { nama: server.name }))
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal menghapus server.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal menghapus server.'))
     } finally {
       setBusy(null)
     }
   }
 
   async function handleCloned(cloned: GorvixServer | null) {
+    setError(null)
     if (cloned?.id) {
       onOpenServer(cloned.id)
       return
     }
-    toastSuccess(t('Server berhasil diduplikat.'))
+    setNotice(t('Server berhasil diduplikat.'))
     try {
       setServers(await fetchServers())
     } catch {
@@ -233,8 +230,17 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           )}
         </p>
       )}
-      
-      
+      {error && (
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="mt-4 flex items-center gap-2 text-sm text-[#ededed]">
+          <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
+          <span className="min-w-0">{notice}</span>
+        </p>
+      )}
 
       {isAdmin && showForm && (
         <CreateForm
@@ -245,7 +251,6 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
           onCreated={(server) => {
             setServers((prev) => [server, ...(prev ?? [])])
             setShowForm(false)
-            toastSuccess(t('Server "{nama}" berhasil dibuat.', { nama: server.name }))
             onOpenServer(server.id)
           }}
         />
@@ -417,6 +422,7 @@ function CreateForm({
   const [startup, setStartup] = useState('')
   const [memory, setMemory] = useState('512')
   const [cpu, setCpu] = useState('100')
+  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const selectedEgg = eggs.find((e) => e.name === eggName) ?? eggs[0]
@@ -424,6 +430,7 @@ function CreateForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting || !selectedEgg) return
+    setError(null)
     setSubmitting(true)
     try {
       const server = await createServer({
@@ -437,7 +444,7 @@ function CreateForm({
       })
       onCreated(server)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal membuat server.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal membuat server.'))
     } finally {
       setSubmitting(false)
     }
@@ -542,7 +549,7 @@ function CreateForm({
       <p className="mt-3 text-[13px] text-[#71717a]">
         {t('Port dialokasikan otomatis dan tersedia sebagai env PORT di server.')}
       </p>
-      
+      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
       <button
         type="submit"
         disabled={submitting || !selectedEgg}

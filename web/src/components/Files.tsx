@@ -46,7 +46,6 @@ import { useI18n } from '../lib/i18n'
 import Editor from './Editor'
 import { Menu } from './Menu'
 import { INPUT_CLASS, Skeleton } from './ui'
-import { toastError, toastSuccess } from './Toast'
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -132,8 +131,10 @@ export default function Files({
   const [dir, setDir] = useState('')
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [archiving, setArchiving] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [saving, setSaving] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -151,6 +152,7 @@ export default function Files({
   const load = useCallback(
     async (path: string) => {
       setLoading(true)
+      setError(null)
       setSelected(new Set())
       setOpenMenu(null)
       try {
@@ -158,7 +160,7 @@ export default function Files({
         setDir(data.path)
         setEntries(data.entries)
       } catch (err) {
-        toastError(err instanceof ApiError ? err.message : t('Gagal memuat file.'))
+        setError(err instanceof ApiError ? err.message : t('Gagal memuat file.'))
       } finally {
         setLoading(false)
       }
@@ -197,11 +199,12 @@ export default function Files({
     }
     if (busy) return
     setBusy(true)
+    setError(null)
     try {
       const data = await fetchFileContent(serverId, entry.path)
       setEditor({ path: data.path, content: data.content, saved: data.content })
     } catch (err) {
-      toastError(
+      setError(
         err instanceof ApiError
           ? t('{pesan} Pakai menu Download kalau tetap mau ambil filenya.', { pesan: err.message })
           : t('Gagal membuka file.'),
@@ -214,13 +217,13 @@ export default function Files({
   async function save() {
     if (!editor || saving) return
     setSaving(true)
+    setError(null)
     try {
       await saveFileContent(serverId, editor.path, editor.content)
       setEditor({ ...editor, saved: editor.content })
-      toastSuccess(t('File berhasil disimpan.'))
       void load(dir)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal menyimpan file.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal menyimpan file.'))
     } finally {
       setSaving(false)
     }
@@ -230,15 +233,15 @@ export default function Files({
     const name = window.prompt(isDir ? t('Nama folder baru:') : t('Nama file baru:'))
     if (!name?.trim()) return
     const path = dir ? `${dir}/${name.trim()}` : name.trim()
+    setError(null)
     try {
       await createFileEntry(serverId, path, isDir)
-      toastSuccess(isDir ? t('Folder berhasil dibuat.') : t('File berhasil dibuat.'))
       await load(dir)
       if (!isDir) {
         setEditor({ path, content: '', saved: '' })
       }
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal membuat file.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal membuat file.'))
     }
   }
 
@@ -250,13 +253,13 @@ export default function Files({
       ? entry.path.slice(0, entry.path.lastIndexOf('/'))
       : ''
     const to = parent ? `${parent}/${name.trim()}` : name.trim()
+    setError(null)
     try {
       await renameFileEntry(serverId, entry.path, to)
       if (editor?.path === entry.path) setEditor({ ...editor, path: to })
-      toastSuccess(t('Nama berhasil diganti.'))
       await load(dir)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal mengganti nama.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal mengganti nama.'))
     }
   }
 
@@ -266,13 +269,13 @@ export default function Files({
       ? t('Hapus folder "{nama}" beserta semua isinya?', { nama: entry.name })
       : t('Hapus file "{nama}"?', { nama: entry.name })
     if (!window.confirm(label)) return
+    setError(null)
     try {
       await deleteFileEntry(serverId, entry.path)
       if (editor?.path === entry.path) setEditor(null)
-      toastSuccess(t('"{nama}" berhasil dihapus.', { nama: entry.name }))
       await load(dir)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal menghapus.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal menghapus.'))
     }
   }
 
@@ -283,9 +286,11 @@ export default function Files({
     })
     if (!window.confirm(label)) return
     setArchiving(entry.path)
+    setError(null)
+    setNotice(null)
     try {
       const result = await extractFileEntry(serverId, entry.path)
-      toastSuccess(
+      setNotice(
         t('"{nama}" berhasil di-extract, {entri} entri ({ukuran}).', {
           nama: entry.name,
           entri: result.entries,
@@ -294,7 +299,7 @@ export default function Files({
       )
       await load(dir)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Extract gagal.'))
+      setError(err instanceof ApiError ? err.message : t('Extract gagal.'))
     } finally {
       setArchiving(null)
     }
@@ -307,13 +312,15 @@ export default function Files({
       : t('Compress "{nama}" jadi {nama}.zip?', { nama: entry.name })
     if (!window.confirm(label)) return
     setArchiving(entry.path)
+    setError(null)
+    setNotice(null)
     try {
       const result = await compressFileEntry(serverId, entry.path)
       const skipped =
         result.skipped > 0
           ? t('{jumlah} symlink/file khusus dilewati.', { jumlah: result.skipped })
           : ''
-      toastSuccess(
+      setNotice(
         t('Berhasil dibuat "{nama}" ({ukuran}). {dilewati}', {
           nama: result.path.split('/').pop() ?? '',
           ukuran: formatSize(result.size),
@@ -322,7 +329,7 @@ export default function Files({
       )
       await load(dir)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Compress gagal.'))
+      setError(err instanceof ApiError ? err.message : t('Compress gagal.'))
     } finally {
       setArchiving(null)
     }
@@ -343,13 +350,15 @@ export default function Files({
     if (!window.confirm(t('Compress {jumlah} item terpilih jadi satu archive.zip?', { jumlah: paths.length })))
       return
     setArchiving('__bulk__')
+    setError(null)
+    setNotice(null)
     try {
       const result = await compressFileEntries(serverId, paths)
       const skipped =
         result.skipped > 0
           ? t('{jumlah} symlink/file khusus dilewati.', { jumlah: result.skipped })
           : ''
-      toastSuccess(
+      setNotice(
         t('Berhasil dibuat "{nama}" ({ukuran}) dari {jumlah} item. {dilewati}', {
           nama: result.path.split('/').pop() ?? '',
           ukuran: formatSize(result.size),
@@ -359,7 +368,7 @@ export default function Files({
       )
       await load(dir)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Compress gagal.'))
+      setError(err instanceof ApiError ? err.message : t('Compress gagal.'))
     } finally {
       setArchiving(null)
     }
@@ -371,13 +380,15 @@ export default function Files({
     if (!window.confirm(t('Hapus {jumlah} item terpilih beserta isinya?', { jumlah: paths.length })))
       return
     setBusy(true)
+    setError(null)
+    setNotice(null)
     try {
       const deleted = await deleteFileEntries(serverId, paths)
       if (editor && paths.includes(editor.path)) setEditor(null)
-      toastSuccess(t('{jumlah} item berhasil dihapus.', { jumlah: deleted }))
+      setNotice(t('{jumlah} item berhasil dihapus.', { jumlah: deleted }))
       await load(dir)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal menghapus.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal menghapus.'))
     } finally {
       setBusy(false)
     }
@@ -398,6 +409,8 @@ export default function Files({
     }
     setMoving(true)
     setMoveError(null)
+    setError(null)
+    setNotice(null)
     try {
       const result = await moveFileEntries(serverId, movePaths, dir, moveDestination.trim())
       if (editor) {
@@ -405,7 +418,7 @@ export default function Files({
         if (index >= 0 && result.paths[index]) setEditor({ ...editor, path: result.paths[index] })
       }
       setMovePaths(null)
-      toastSuccess(
+      setNotice(
         t('{jumlah} item berhasil dipindah ke {tujuan}.', {
           jumlah: result.moved,
           tujuan: displayPath(result.destination),
@@ -422,7 +435,7 @@ export default function Files({
   function submitPath() {
     const resolved = resolveTypedPath(dir, pathInput)
     if (resolved === null) {
-      toastError(t('Path tujuan di luar root server.'))
+      setError(t('Path tujuan di luar root server.'))
       return
     }
     if (!confirmDiscard()) return
@@ -434,12 +447,12 @@ export default function Files({
   async function onUpload(files: FileList | null) {
     if (!files || files.length === 0) return
     setBusy(true)
+    setError(null)
     try {
       await uploadFiles(serverId, dir, Array.from(files))
-      toastSuccess(t('{jumlah} file berhasil di-upload.', { jumlah: files.length }))
       await load(dir)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Upload gagal.'))
+      setError(err instanceof ApiError ? err.message : t('Upload gagal.'))
     } finally {
       setBusy(false)
       if (uploadRef.current) uploadRef.current.value = ''
@@ -616,9 +629,17 @@ export default function Files({
         </p>
       )}
 
-      
+      {notice && (
+        <p className="mx-2.5 mt-2 rounded-xl bg-emerald-400/10 px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
+          {notice}
+        </p>
+      )}
 
-      
+      {error && (
+        <p className="mx-2.5 mt-2 rounded-xl bg-[#f51313]/10 px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
+          {error}
+        </p>
+      )}
 
       {editor ? (
         <div>

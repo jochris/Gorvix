@@ -1,4 +1,4 @@
-import { LoaderCircle } from 'lucide-react'
+import { Check, LoaderCircle } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import Activity from '../components/Activity'
 import ApiKeys from '../components/ApiKeys'
@@ -8,7 +8,6 @@ import { INPUT_CLASS, LABEL_CLASS, type TranslateFn } from '../components/ui'
 import { ApiError, updateEmail, updatePassword, type User } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { RoleBadge } from './Users'
-import { toastError, toastSuccess } from '../components/Toast'
 
 interface SettingsProps {
   initialSection?: 'api-key' | 'activity' | null
@@ -99,6 +98,14 @@ function LimitItem({ label, value }: { label: string; value: string }) {
   )
 }
 
+function SuccessNote({ message }: { message: string }) {
+  return (
+    <p className="mt-3 flex items-center gap-2 text-sm text-[#ededed]">
+      <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
+      <span className="min-w-0">{message}</span>
+    </p>
+  )
+}
 
 function ChangeEmailForm({
   user,
@@ -110,20 +117,24 @@ function ChangeEmailForm({
   const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting) return
+    setError(null)
+    setSuccess(null)
     setSubmitting(true)
     try {
       const updated = await updateEmail(email.trim(), password)
       onUserChange(updated)
       setEmail('')
       setPassword('')
-      toastSuccess(t('Email berhasil diubah.'))
+      setSuccess(t('Email berhasil diubah.'))
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal mengubah email.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal mengubah email.'))
     } finally {
       setSubmitting(false)
     }
@@ -161,8 +172,8 @@ function ChangeEmailForm({
           />
         </label>
       </div>
-      
-      
+      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
+      {success && <SuccessNote message={success} />}
       <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
         {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
         {t('Simpan email')}
@@ -176,13 +187,17 @@ function ChangePasswordForm() {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting) return
+    setError(null)
+    setSuccess(null)
     if (next !== confirm) {
-      toastError(t('Password baru dan konfirmasinya tidak sama.'))
+      setError(t('Password baru dan konfirmasinya tidak sama.'))
       return
     }
     setSubmitting(true)
@@ -191,9 +206,9 @@ function ChangePasswordForm() {
       setCurrent('')
       setNext('')
       setConfirm('')
-      toastSuccess(t('Password berhasil diubah.'))
+      setSuccess(t('Password berhasil diubah.'))
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal mengubah password.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal mengubah password.'))
     } finally {
       setSubmitting(false)
     }
@@ -240,8 +255,8 @@ function ChangePasswordForm() {
           />
         </label>
       </div>
-      
-      
+      {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}
+      {success && <SuccessNote message={success} />}
       <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
         {submitting && <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />}
         {t('Simpan password')}

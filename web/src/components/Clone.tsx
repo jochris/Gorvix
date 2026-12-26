@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, cloneServer, type GorvixServer } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS } from './ui'
-import { toastError } from './Toast'
 
 interface CloneProps {
   server: GorvixServer
@@ -26,6 +25,7 @@ export function CloneDialog({
 }) {
   const { t } = useI18n()
   const [name, setName] = useState('')
+  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const open = server !== null
@@ -33,6 +33,7 @@ export function CloneDialog({
   useEffect(() => {
     if (!server) return
     setName(t('{nama} (salinan)', { nama: server.name }))
+    setError(null)
     inputRef.current?.focus()
     inputRef.current?.select()
   }, [server])
@@ -52,13 +53,14 @@ export function CloneDialog({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting) return
+    setError(null)
     setSubmitting(true)
     try {
       const cloned = await cloneServer(target.id, name)
       onClose()
       onCloned(cloned)
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal menduplikat server.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal menduplikat server.'))
     } finally {
       setSubmitting(false)
     }
@@ -109,7 +111,11 @@ export function CloneDialog({
                 className={`mt-2 ${INPUT_CLASS}`}
               />
             </label>
-            
+            {error && (
+              <p className="mt-3 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+                {error}
+              </p>
+            )}
             <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
               <button
                 type="button"

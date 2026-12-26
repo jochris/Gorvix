@@ -1,4 +1,4 @@
-import { Database, Download, LoaderCircle, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Check, Database, Download, LoaderCircle, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   ApiError,
@@ -10,7 +10,6 @@ import {
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { INPUT_CLASS, LABEL_CLASS, formatBytes, formatDateTime, ListSkeleton } from './ui'
-import { toastError, toastSuccess } from './Toast'
 
 const MAX_DATABASES = 5
 
@@ -21,6 +20,8 @@ export default function Databases({ serverId }: { serverId: string }) {
   const { t, locale } = useI18n()
   const [databases, setDatabases] = useState<ServerDatabase[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [creating, setCreating] = useState(false)
   const [busyKey, setBusyKey] = useState<string | null>(null)
@@ -30,7 +31,7 @@ export default function Databases({ serverId }: { serverId: string }) {
     try {
       setDatabases(await fetchDatabases(serverId))
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal memuat database.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal memuat database.'))
     } finally {
       setLoading(false)
     }
@@ -47,14 +48,16 @@ export default function Databases({ serverId }: { serverId: string }) {
     if (creating || full) return
     const trimmed = name.trim()
     if (!trimmed) return
+    setError(null)
+    setSuccess(null)
     setCreating(true)
     try {
       const database = await createDatabase(serverId, trimmed)
       setName('')
-      toastSuccess(t('Database "{nama}" berhasil dibuat.', { nama: database?.name ?? trimmed }))
+      setSuccess(t('Database "{nama}" berhasil dibuat.', { nama: database?.name ?? trimmed }))
       await load()
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal membuat database.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal membuat database.'))
     } finally {
       setCreating(false)
     }
@@ -62,11 +65,13 @@ export default function Databases({ serverId }: { serverId: string }) {
 
   async function run(key: string, action: () => Promise<void>, fallback: string) {
     if (busyKey) return
+    setError(null)
+    setSuccess(null)
     setBusyKey(key)
     try {
       await action()
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : fallback)
+      setError(err instanceof ApiError ? err.message : fallback)
     } finally {
       setBusyKey(null)
     }
@@ -92,7 +97,7 @@ export default function Databases({ serverId }: { serverId: string }) {
       `delete:${database.id}`,
       async () => {
         await deleteDatabase(serverId, database.id)
-        toastSuccess(t('Database "{nama}" dihapus.', { nama: database.name }))
+        setSuccess(t('Database "{nama}" dihapus.', { nama: database.name }))
         await load()
       },
       t('Gagal menghapus database.'),
@@ -165,8 +170,17 @@ export default function Databases({ serverId }: { serverId: string }) {
         </p>
       )}
 
-      
-      
+      {error && (
+        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+          {error}
+        </p>
+      )}
+      {success && (
+        <p className="mt-4 flex items-start gap-2 text-sm text-[#ededed]">
+          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-emerald-400" />
+          <span className="min-w-0 break-words">{success}</span>
+        </p>
+      )}
 
       {loading && databases.length === 0 ? (
         <ListSkeleton rows={3} />

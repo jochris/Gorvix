@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Check } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Backups from '../components/Backups'
 import { CloneDialog } from '../components/Clone'
@@ -23,7 +23,6 @@ import {
   type User,
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { toastError, toastSuccess } from '../components/Toast'
 
 export type ServerTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser' | 'settings'
 
@@ -48,7 +47,9 @@ export default function ServerDetail({
 }: ServerDetailProps) {
   const { t } = useI18n()
   const [server, setServer] = useState<GorvixServer | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [tab, setTab] = useState<ServerTab>(initialTab)
   const [cloneOpen, setCloneOpen] = useState(false)
   const [usageHistory, setUsageHistory] = useState<UsagePoint[]>([])
@@ -110,7 +111,7 @@ export default function ServerDetail({
       setUsageHistory((prev) => [...prev, point].slice(-60))
     } catch (err) {
       if (seq === loadSeqRef.current) {
-        toastError(err instanceof ApiError ? err.message : t('Gagal memuat server.'))
+        setError(err instanceof ApiError ? err.message : t('Gagal memuat server.'))
       }
     }
   }, [serverId, t])
@@ -135,18 +136,11 @@ export default function ServerDetail({
   async function act(action: PowerAction) {
     if (busy) return
     setBusy(action)
+    setError(null)
     try {
-      const updated = await serverAction(serverId, action)
-      setServer(updated)
-      toastSuccess(
-        action === 'start'
-          ? t('Server "{nama}" dinyalakan.', { nama: updated.name })
-          : action === 'stop'
-            ? t('Server "{nama}" dimatikan.', { nama: updated.name })
-            : t('Server "{nama}" di-restart.', { nama: updated.name }),
-      )
+      setServer(await serverAction(serverId, action))
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Aksi gagal, coba lagi.'))
+      setError(err instanceof ApiError ? err.message : t('Aksi gagal, coba lagi.'))
       if (
         err instanceof ApiError &&
         (err.status === 409 || /sudah berjalan|already running|tidak berjalan|not running/i.test(err.message))
@@ -162,22 +156,23 @@ export default function ServerDetail({
     if (busy || !server) return
     if (!window.confirm(t('Hapus server "{nama}"? File server ikut terhapus.', { nama: server.name }))) return
     setBusy('delete')
+    setError(null)
     try {
       await deleteServer(serverId)
-      toastSuccess(t('Server "{nama}" dihapus.', { nama: server.name }))
       onBack()
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : t('Gagal menghapus server.'))
+      setError(err instanceof ApiError ? err.message : t('Gagal menghapus server.'))
       setBusy(null)
     }
   }
 
   function handleCloned(cloned: GorvixServer | null) {
+    setError(null)
     if (cloned?.id && onOpenServer) {
       onOpenServer(cloned.id)
       return
     }
-    toastSuccess(
+    setNotice(
       cloned?.name
         ? t('Server berhasil diduplikat sebagai "{nama}".', { nama: cloned.name })
         : t('Server berhasil diduplikat. Salinannya ada di daftar server.'),
@@ -195,9 +190,18 @@ export default function ServerDetail({
         {t('Semua server')}
       </button>
 
-      
+      {error && (
+        <p className="mt-3 rounded-xl bg-[#f51313]/10 px-3 py-2.5 text-[13px] text-[#ededed] sm:mt-4 sm:px-4 sm:py-3">
+          {error}
+        </p>
+      )}
 
-      
+      {notice && (
+        <p className="mt-3 flex items-center gap-2 text-sm text-[#ededed] sm:mt-4">
+          <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
+          <span className="min-w-0 break-words">{notice}</span>
+        </p>
+      )}
 
       {!server ? (
         <ListSkeleton rows={3} />
