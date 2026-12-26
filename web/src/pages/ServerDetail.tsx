@@ -8,9 +8,10 @@ import DatabaseManager from '../components/DatabaseManager'
 import FileManager from '../components/FileManager'
 import Layout from '../components/Layout'
 import ScheduleManager from '../components/ScheduleManager'
+import ServerUsagePanel, { type UsagePoint } from '../components/ServerUsagePanel'
 import SubuserManager from '../components/SubuserManager'
 import type { Page } from '../components/Sidebar'
-import { LABEL_CLASS, StatusDot, formatUptime, statusLabel } from '../components/ui'
+import { LABEL_CLASS, StatusDot, statusLabel } from '../components/ui'
 import {
   ApiError,
   deleteServer,
@@ -50,6 +51,7 @@ export default function ServerDetail({
   const [notice, setNotice] = useState<string | null>(null)
   const [tab, setTab] = useState<ServerTab>(initialTab)
   const [cloneOpen, setCloneOpen] = useState(false)
+  const [usageHistory, setUsageHistory] = useState<UsagePoint[]>([])
   const tabBarRef = useRef<HTMLDivElement>(null)
 
   const visibleTabs: Array<[ServerTab, string]> = !server
@@ -99,15 +101,23 @@ export default function ServerDetail({
     async function load() {
       try {
         const data = await fetchServer(serverId)
-        if (!cancelled) setServer(data)
+        if (!cancelled) {
+          setServer(data)
+          const point: UsagePoint =
+            data.status === 'running' && data.usage
+              ? { cpu: data.usage.cpu_percent, memory: data.usage.memory_mb }
+              : { cpu: 0, memory: 0 }
+          setUsageHistory((prev) => [...prev, point].slice(-60))
+        }
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof ApiError ? err.message : t('Gagal memuat server.'))
         }
       }
     }
+    setUsageHistory([])
     void load()
-    const timer = setInterval(() => void load(), 3000)
+    const timer = setInterval(() => void load(), 2000)
     return () => {
       cancelled = true
       clearInterval(timer)
@@ -226,49 +236,6 @@ export default function ServerDetail({
             </div>
           </div>
 
-          <section
-            className="mt-3 grid grid-cols-3 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] sm:grid-cols-6"
-            aria-label={t('Info server')}
-          >
-            {(
-              [
-                [t('Egg'), server.egg],
-                [t('Port'), `:${server.port}`],
-                [
-                  t('RAM'),
-                  server.usage
-                    ? `${server.usage.memory_mb.toFixed(0)}/${server.memory_limit_mb} MB`
-                    : `-/${server.memory_limit_mb} MB`,
-                ],
-                [
-                  t('CPU'),
-                  server.usage
-                    ? `${server.usage.cpu_percent.toFixed(0)}%/${server.cpu_limit_percent}%`
-                    : `-/${server.cpu_limit_percent}%`,
-                ],
-                [
-                  t('Uptime'),
-                  server.usage ? formatUptime(server.usage.uptime_seconds, t) : '-',
-                ],
-                [t('Runtime'), server.runtime_mode === 'docker' ? t('Docker') : t('Proses')],
-              ] as Array<[string, string]>
-            ).map(([label, value], index) => (
-              <div
-                key={label}
-                className={`min-w-0 px-2.5 py-2.5 sm:px-4 ${
-                  index % 3 !== 0 ? 'border-l border-white/[0.06]' : ''
-                } ${index >= 3 ? 'border-t border-white/[0.06] sm:border-t-0' : ''} ${
-                  index === 3 ? 'sm:border-l' : ''
-                }`}
-              >
-                <p className={LABEL_CLASS}>{label}</p>
-                <p className="mt-1 truncate font-mono text-[12px] text-[#ededed] sm:text-[13px]" title={value}>
-                  {value}
-                </p>
-              </div>
-            ))}
-          </section>
-
           <details className="group mt-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-2.5 sm:px-4">
             <summary className="cursor-pointer list-none text-[13px] font-medium text-[#a1a1aa] transition-colors hover:text-[#ededed] [&::-webkit-details-marker]:hidden">
               {t('Detail teknis')}
@@ -320,12 +287,15 @@ export default function ServerDetail({
           </div>
 
           {effectiveTab === 'console' && (
-            <Console
-              serverId={server.id}
-              status={server.status}
-              runtimeMode={server.runtime_mode}
-              canCommand={serverHasPermission(server, 'console.command')}
-            />
+            <>
+              <Console
+                serverId={server.id}
+                status={server.status}
+                runtimeMode={server.runtime_mode}
+                canCommand={serverHasPermission(server, 'console.command')}
+              />
+              <ServerUsagePanel server={server} history={usageHistory} />
+            </>
           )}
           {effectiveTab === 'files' && (
             <FileManager
