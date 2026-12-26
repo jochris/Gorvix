@@ -317,7 +317,7 @@ func TestServeFrontend(t *testing.T) {
 	}
 	assertNoStore("/assets/nope-123.js", rec)
 	rec = do(t, h, http.MethodGet, "/api/health", "", nil)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"version":"0.8.3"`) {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"version":"0.9.0"`) {
 		t.Fatalf("health: code=%d body=%s", rec.Code, rec.Body)
 	}
 	assertNoStore("/api/health", rec)

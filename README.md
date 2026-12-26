@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.8.3-white" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.9.0-white" />
   <img alt="Backend" src="https://img.shields.io/badge/backend-Go-black" />
   <img alt="Frontend" src="https://img.shields.io/badge/frontend-React-black" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20amd64%20%7C%20arm64-black" />

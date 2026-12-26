@@ -87,7 +87,7 @@ func TestAuthFlow(t *testing.T) {
 
 	if rec := do(t, h, http.MethodGet, "/api/health", "", nil); rec.Code != http.StatusOK ||
 		!strings.Contains(rec.Body.String(), `"status":"ok"`) ||
-		!strings.Contains(rec.Body.String(), `"version":"0.8.3"`) {
+		!strings.Contains(rec.Body.String(), `"version":"0.9.0"`) {
 		t.Fatalf("health: code=%d body=%s", rec.Code, rec.Body)
 	}
 

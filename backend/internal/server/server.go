@@ -16,7 +16,7 @@ import (
 	"github.com/labstack/echo/v4/middleware"
 )
 
-const Version = "0.8.3"
+const Version = "0.9.0"
 
 const userContextKey = "gorvix_user"
 
