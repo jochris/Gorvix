@@ -252,6 +252,28 @@ func (s *Server) compressFile(c echo.Context) error {
 	return c.JSON(http.StatusCreated, map[string]any{"status": "ok", "result": result})
 }
 
+type moveFilesRequest struct {
+	Paths       []string `json:"paths"`
+	Directory   string   `json:"directory"`
+	Destination string   `json:"destination"`
+}
+
+func (s *Server) moveFiles(c echo.Context) error {
+	m := s.fileManager(c, permFilesWrite)
+	if m == nil {
+		return nil
+	}
+	var req moveFilesRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "request tidak valid"})
+	}
+	result, err := m.MoveMany(req.Paths, req.Directory, req.Destination)
+	if err != nil {
+		return fileError(c, err)
+	}
+	return c.JSON(http.StatusOK, map[string]any{"status": "ok", "result": result})
+}
+
 type deleteFilesRequest struct {
 	Paths []string `json:"paths"`
 }

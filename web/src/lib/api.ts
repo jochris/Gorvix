@@ -526,6 +526,25 @@ export async function deleteFileEntries(id: string, paths: string[]): Promise<nu
   return data.deleted ?? paths.length
 }
 
+export interface MoveResult {
+  moved: number
+  destination: string
+  paths: string[]
+}
+
+export async function moveFileEntries(
+  id: string,
+  paths: string[],
+  directory: string,
+  destination: string,
+): Promise<MoveResult> {
+  const data = await request<{ result: MoveResult }>(`${filesBase(id)}/move`, {
+    method: 'POST',
+    body: JSON.stringify({ paths, directory, destination }),
+  })
+  return data.result
+}
+
 export function fileDownloadUrl(id: string, path: string): string {
   return `${filesBase(id)}/download?path=${encodeURIComponent(path)}`
 }

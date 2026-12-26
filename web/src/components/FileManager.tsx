@@ -14,6 +14,7 @@ import {
   Home,
   LoaderCircle,
   MoreVertical,
+  Move,
   PackageOpen,
   Pencil,
   Plus,
@@ -35,6 +36,7 @@ import {
   fetchFileContent,
   fetchFiles,
   fileDownloadUrl,
+  moveFileEntries,
   renameFileEntry,
   saveFileContent,
   uploadFiles,
@@ -77,6 +79,26 @@ function EntryIcon({ entry }: { entry: FileEntry }) {
   return <File {...props} />
 }
 
+function resolveTypedPath(currentDir: string, input: string): string | null {
+  const value = input.trim()
+  if (!value || value.includes('\\') || value.includes('\0')) return null
+  const stack = value.startsWith('/') || !currentDir ? [] : currentDir.split('/')
+  for (const segment of value.split('/')) {
+    if (!segment || segment === '.') continue
+    if (segment === '..') {
+      if (stack.length === 0) return null
+      stack.pop()
+    } else {
+      stack.push(segment)
+    }
+  }
+  return stack.join('/')
+}
+
+function displayPath(path: string): string {
+  return path ? `/${path}` : '/'
+}
+
 function isArchive(name: string): boolean {
   const lower = name.toLowerCase()
   return lower.endsWith('.zip') || lower.endsWith('.tar.gz') || lower.endsWith('.tgz')
@@ -114,6 +136,12 @@ export default function FileManager({
   const [saving, setSaving] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const [movePaths, setMovePaths] = useState<string[] | null>(null)
+  const [moveDestination, setMoveDestination] = useState('../')
+  const [moveError, setMoveError] = useState<string | null>(null)
+  const [moving, setMoving] = useState(false)
+  const [pathEditing, setPathEditing] = useState(false)
+  const [pathInput, setPathInput] = useState('/')
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
   const headerCheckRef = useRef<HTMLInputElement>(null)
@@ -363,6 +391,56 @@ export default function FileManager({
     }
   }
 
+  function openMove(paths: string[], destination?: string) {
+    setOpenMenu(null)
+    setMovePaths(paths)
+    setMoveDestination(destination ?? (dir ? '../' : '/'))
+    setMoveError(null)
+  }
+
+  async function submitMove() {
+    if (!movePaths || movePaths.length === 0 || moving) return
+    if (resolveTypedPath(dir, moveDestination) === null) {
+      setMoveError(t('Path tujuan di luar root server.'))
+      return
+    }
+    setMoving(true)
+    setMoveError(null)
+    setError(null)
+    setNotice(null)
+    try {
+      const result = await moveFileEntries(serverId, movePaths, dir, moveDestination.trim())
+      if (editor) {
+        const index = movePaths.indexOf(editor.path)
+        if (index >= 0 && result.paths[index]) setEditor({ ...editor, path: result.paths[index] })
+      }
+      setMovePaths(null)
+      setNotice(
+        t('{jumlah} item berhasil dipindah ke {tujuan}.', {
+          jumlah: result.moved,
+          tujuan: displayPath(result.destination),
+        }),
+      )
+      await load(dir)
+    } catch (err) {
+      setMoveError(err instanceof ApiError ? err.message : t('Pindah gagal.'))
+    } finally {
+      setMoving(false)
+    }
+  }
+
+  function submitPath() {
+    const resolved = resolveTypedPath(dir, pathInput)
+    if (resolved === null) {
+      setError(t('Path tujuan di luar root server.'))
+      return
+    }
+    if (!confirmDiscard()) return
+    setPathEditing(false)
+    setEditor(null)
+    void load(resolved)
+  }
+
   async function onUpload(files: FileList | null) {
     if (!files || files.length === 0) return
     setBusy(true)
@@ -379,6 +457,7 @@ export default function FileManager({
   }
 
   const crumbs = dir ? dir.split('/') : []
+  const moveResolved = movePaths ? resolveTypedPath(dir, moveDestination) : null
   const rowGrid = canWrite
     ? 'grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_5.5rem_9.5rem_auto]'
     : 'grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_5.5rem_9.5rem_auto]'
@@ -418,6 +497,19 @@ export default function FileManager({
             )
           })}
         </nav>
+        <button
+          type="button"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+          onClick={() => {
+            setPathInput(displayPath(dir))
+            setPathEditing((open) => !open)
+          }}
+          aria-label={t('Ketik path')}
+          title={t('Ketik path')}
+          aria-expanded={pathEditing}
+        >
+          <Pencil size={14} strokeWidth={1.75} />
+        </button>
         {canWrite && (
           <>
             <button
@@ -474,6 +566,59 @@ export default function FileManager({
           onChange={(e) => void onUpload(e.target.files)}
         />
       </div>
+
+      {pathEditing && (
+        <form
+          className="flex items-center gap-2 border-b border-white/[0.06] bg-white/[0.02] px-3 py-2.5 sm:px-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            submitPath()
+          }}
+        >
+          <input
+            value={pathInput}
+            onChange={(e) => setPathInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setPathEditing(false)
+            }}
+            autoFocus
+            spellCheck={false}
+            className={`${INPUT_CLASS} min-w-0 flex-1 font-mono text-[13px]`}
+            aria-label={t('Path folder')}
+            placeholder="../"
+          />
+          <button type="submit" className={TOOL_BUTTON}>
+            {t('Buka path')}
+          </button>
+          {canWrite && selected.size > 0 && (
+            <button
+              type="button"
+              className={TOOL_BUTTON}
+              onClick={() => {
+                setPathEditing(false)
+                openMove(
+                  entries.filter((e) => selected.has(e.path)).map((e) => e.path),
+                  pathInput,
+                )
+              }}
+              aria-label={t('Pindah item terpilih ke path ini')}
+              title={t('Pindah item terpilih ke path ini')}
+            >
+              <Move size={14} strokeWidth={1.75} />
+              <span className="hidden sm:inline">{t('Pindah')}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className={TOOL_BUTTON}
+            onClick={() => setPathEditing(false)}
+            aria-label={t('Batal')}
+            title={t('Batal')}
+          >
+            <X size={14} strokeWidth={1.75} />
+          </button>
+        </form>
+      )}
 
       {!canWrite && (
         <p className="border-b border-white/[0.06] px-4 py-2.5 text-[13px] text-[#71717a]">
@@ -564,6 +709,17 @@ export default function FileManager({
                 {t('{jumlah} dipilih', { jumlah: selected.size })}
               </span>
               <span className="flex-1" />
+              <button
+                type="button"
+                className={TOOL_BUTTON}
+                disabled={moving}
+                onClick={() =>
+                  openMove(entries.filter((e) => selected.has(e.path)).map((e) => e.path))
+                }
+              >
+                <Move size={14} strokeWidth={1.75} />
+                {t('Pindah')}
+              </button>
               <button
                 type="button"
                 className={TOOL_BUTTON}
@@ -732,6 +888,15 @@ export default function FileManager({
                                     <Pencil size={14} strokeWidth={1.75} className="text-[#a1a1aa]" />
                                     {t('Rename')}
                                   </button>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={MENU_ITEM}
+                                    onClick={() => openMove([entry.path])}
+                                  >
+                                    <Move size={14} strokeWidth={1.75} className="text-[#a1a1aa]" />
+                                    {t('Pindah')}
+                                  </button>
                                   {!entry.is_dir && isArchive(entry.name) && (
                                     <button
                                       type="button"
@@ -777,6 +942,107 @@ export default function FileManager({
             </div>
           )}
         </>
+      )}
+
+      {movePaths && (
+        <div
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-3 sm:items-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('Pindah {jumlah} item', { jumlah: movePaths.length })}
+          onClick={() => {
+            if (!moving) setMovePaths(null)
+          }}
+        >
+          <form
+            className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111111] p-4 shadow-2xl"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void submitMove()
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[#ededed]">
+                <Move size={16} strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-semibold text-white">
+                  {t('Pindah {jumlah} item', { jumlah: movePaths.length })}
+                </h3>
+                <p className="mt-1 truncate font-mono text-[12px] text-[#71717a]">
+                  {movePaths.map((path) => path.split('/').pop()).join(', ')}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+                onClick={() => setMovePaths(null)}
+                disabled={moving}
+                aria-label={t('Batal')}
+              >
+                <X size={16} strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <label className="mt-4 block text-[13px] font-medium text-[#ededed]">
+              {t('Path tujuan')}
+              <input
+                value={moveDestination}
+                onChange={(e) => {
+                  setMoveDestination(e.target.value)
+                  setMoveError(null)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && !moving) setMovePaths(null)
+                }}
+                autoFocus
+                spellCheck={false}
+                className={`${INPUT_CLASS} mt-2 w-full font-mono text-[13px]`}
+                placeholder="../"
+              />
+            </label>
+            <p className="mt-2 text-[12px] leading-relaxed text-[#71717a]">
+              {t('Contoh: ../ buat naik satu folder, / buat root, /folder buat folder dari root.')}
+            </p>
+            <p
+              className={`mt-2 break-all font-mono text-[12px] ${
+                moveResolved === null ? 'text-[#f51313]' : 'text-[#a1a1aa]'
+              }`}
+            >
+              {moveResolved === null
+                ? t('Path tujuan di luar root server.')
+                : t('Tujuan akhir: {path}', { path: displayPath(moveResolved) })}
+            </p>
+            {moveError && (
+              <p className="mt-3 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-3 py-2.5 text-[13px] text-[#ededed]">
+                {moveError}
+              </p>
+            )}
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                className={TOOL_BUTTON}
+                onClick={() => setMovePaths(null)}
+                disabled={moving}
+              >
+                {t('Batal')}
+              </button>
+              <button
+                type="submit"
+                className="flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-white bg-white px-4 py-2 text-[13px] font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5"
+                disabled={moving || moveResolved === null}
+              >
+                {moving ? (
+                  <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
+                ) : (
+                  <Move size={14} strokeWidth={1.75} />
+                )}
+                {t('Pindah')}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </section>
   )
