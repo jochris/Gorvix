@@ -179,14 +179,14 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex min-w-0 items-center gap-3 border-b border-white/10 bg-[#0a0a0a]/90 px-4 py-3 backdrop-blur sm:px-6 sm:py-3.5 lg:px-8">
+        <header className="sticky top-0 z-20 flex min-w-0 items-center gap-2 border-b border-white/10 bg-[#0a0a0a]/90 px-3.5 py-2 backdrop-blur sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
           <button
             type="button"
             aria-label={t('Menu')}
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
-            className="-ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#ededed] transition-colors hover:bg-white/5 active:bg-white/10 lg:hidden"
+            className="-ml-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#ededed] transition-colors hover:bg-white/5 active:bg-white/10 lg:hidden"
           >
             <Menu size={22} strokeWidth={1.75} />
           </button>
@@ -209,7 +209,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
           </div>
         </header>
 
-        <main className="dot-grid min-w-0 flex-1 px-3.5 pb-28 pt-5 sm:px-6 sm:py-6 lg:px-8 lg:pb-8 lg:pt-8">
+        <main className="dot-grid min-w-0 flex-1 px-3 pb-28 pt-3.5 sm:px-6 sm:py-6 lg:px-8 lg:pb-8 lg:pt-8">
           <div className="mx-auto w-full min-w-0 max-w-5xl">{children}</div>
         </main>
       </div>

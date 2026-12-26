@@ -172,20 +172,20 @@ export default function ServerDetail({
       <button
         type="button"
         onClick={onBack}
-        className="flex items-center gap-1.5 text-sm text-[#a1a1aa] transition-colors hover:text-[#ededed]"
+        className="flex items-center gap-1 text-[13px] leading-5 text-[#a1a1aa] transition-colors hover:text-[#ededed] sm:gap-1.5 sm:text-sm"
       >
         <ArrowLeft size={15} strokeWidth={1.75} />
         {t('Semua server')}
       </button>
 
       {error && (
-        <p className="mt-4 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-3 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-3 py-2.5 text-[13px] text-[#ededed] sm:mt-4 sm:px-4 sm:py-3">
           {error}
         </p>
       )}
 
       {notice && (
-        <p className="mt-4 flex items-center gap-2 text-sm text-[#ededed]">
+        <p className="mt-3 flex items-center gap-2 text-sm text-[#ededed] sm:mt-4">
           <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
           <span className="min-w-0 break-words">{notice}</span>
         </p>
@@ -197,9 +197,9 @@ export default function ServerDetail({
         </div>
       ) : (
         <>
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-3 sm:px-4">
-            <div className="min-w-0 flex-1 basis-44">
-              <h1 className="flex min-w-0 items-center gap-2.5 text-lg font-medium tracking-tight text-[#ededed] sm:text-xl">
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-2.5 sm:mt-4 sm:gap-x-3 sm:gap-y-3 sm:px-4 sm:py-3">
+            <div className="flex min-w-0 flex-1 basis-44 items-baseline gap-2 sm:block">
+              <h1 className="flex min-w-0 items-center gap-2 text-[16px] font-medium tracking-tight text-[#ededed] sm:gap-2.5 sm:text-xl">
                 <StatusDot status={server.status} />
                 <span className="min-w-0 truncate">{server.name}</span>
                 {server.access_role === 'subuser' && (
@@ -208,7 +208,7 @@ export default function ServerDetail({
                   </span>
                 )}
               </h1>
-              <p className="mt-0.5 truncate pl-[1.125rem] text-[13px] text-[#a1a1aa]">
+              <p className="min-w-0 truncate text-xs leading-5 text-[#a1a1aa] sm:mt-0.5 sm:pl-[1.125rem] sm:text-[13px]">
                 {statusLabel(server.status, t)}
                 {server.access_role === 'subuser' && server.owner_email && (
                   <>
@@ -236,11 +236,11 @@ export default function ServerDetail({
             </div>
           </div>
 
-          <details className="group mt-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-2.5 sm:px-4">
-            <summary className="cursor-pointer list-none text-[13px] font-medium text-[#a1a1aa] transition-colors hover:text-[#ededed] [&::-webkit-details-marker]:hidden">
+          <details className="group mt-2 rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-1 sm:mt-3 sm:px-4 sm:py-2.5">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center text-[13px] font-medium text-[#a1a1aa] transition-colors hover:text-[#ededed] [&::-webkit-details-marker]:hidden sm:min-h-0">
               {t('Detail teknis')}
             </summary>
-            <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 pb-1 sm:grid-cols-2">
+            <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-2 pb-1 sm:mt-3 sm:grid-cols-2 sm:gap-y-3">
               <div className="min-w-0">
                 <dt className={LABEL_CLASS}>{t('Startup command')}</dt>
                 <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
@@ -264,7 +264,7 @@ export default function ServerDetail({
 
           <div
             ref={tabBarRef}
-            className="mt-5 flex max-w-full gap-1 overflow-x-auto border-b border-white/10 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mt-3 flex max-w-full gap-0.5 overflow-x-auto border-b border-white/10 [-ms-overflow-style:none] [scrollbar-width:none] sm:mt-5 sm:gap-1 [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label={t('Console, files, backup, schedule, database, dan subuser')}
           >
@@ -275,7 +275,7 @@ export default function ServerDetail({
                 role="tab"
                 aria-selected={effectiveTab === value}
                 onClick={() => setTab(value)}
-                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors sm:px-4 ${
+                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 py-2 text-[13px] font-medium transition-colors sm:px-4 sm:py-2.5 sm:text-sm ${
                   effectiveTab === value
                     ? 'border-white text-[#ededed]'
                     : 'border-transparent text-[#a1a1aa] hover:border-white/20 hover:text-[#ededed]'

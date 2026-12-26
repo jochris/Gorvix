@@ -105,7 +105,9 @@ function isArchive(name: string): boolean {
 }
 
 const TOOL_BUTTON =
-  'flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/20 px-2.5 py-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3.5 sm:py-1.5'
+  'flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/20 px-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3'
+const BULK_BUTTON =
+  'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
 const MENU_ITEM =
   'flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-[#ededed] transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40'
 const CHECKBOX_CLASS =
@@ -463,10 +465,10 @@ export default function FileManager({
     : 'grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_5.5rem_9.5rem_auto]'
 
   return (
-    <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02]">
-      <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2.5 sm:px-4">
+    <section className="mt-2 rounded-2xl border border-white/10 bg-white/[0.02] sm:mt-3">
+      <div className="flex items-center gap-1 border-b border-white/[0.06] px-2.5 py-1.5 sm:gap-1.5 sm:px-4 sm:py-2">
         <nav
-          className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-sm"
+          className="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden text-[13px] sm:gap-1 sm:text-sm"
           aria-label={t('Breadcrumb')}
         >
           <button
@@ -569,7 +571,7 @@ export default function FileManager({
 
       {pathEditing && (
         <form
-          className="flex items-center gap-2 border-b border-white/[0.06] bg-white/[0.02] px-3 py-2.5 sm:px-4"
+          className="flex items-center gap-1.5 border-b border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 sm:px-4 sm:py-2"
           onSubmit={(e) => {
             e.preventDefault()
             submitPath()
@@ -621,26 +623,26 @@ export default function FileManager({
       )}
 
       {!canWrite && (
-        <p className="border-b border-white/[0.06] px-4 py-2.5 text-[13px] text-[#71717a]">
+        <p className="border-b border-white/[0.06] px-3 py-2 text-[13px] text-[#71717a] sm:px-4">
           {t('Kamu cuma bisa baca dan download file server ini, mengubah file tidak diizinkan.')}
         </p>
       )}
 
       {notice && (
-        <p className="mx-3 mt-3 rounded-xl border border-emerald-400/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed] sm:mx-4">
+        <p className="mx-2.5 mt-2 rounded-xl border border-emerald-400/40 bg-white/[0.02] px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
           {notice}
         </p>
       )}
 
       {error && (
-        <p className="mx-3 mt-3 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-4 py-3 text-[13px] text-[#ededed] sm:mx-4">
+        <p className="mx-2.5 mt-2 rounded-xl border border-[#f51313]/40 bg-white/[0.02] px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
           {error}
         </p>
       )}
 
       {editor ? (
         <div>
-          <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2.5 sm:px-4">
+          <div className="flex items-center gap-1 border-b border-white/[0.06] px-2.5 py-1.5 sm:gap-1.5 sm:px-4 sm:py-2">
             <button
               type="button"
               className={TOOL_BUTTON}
@@ -665,7 +667,7 @@ export default function FileManager({
                 type="button"
                 disabled={!dirty || saving}
                 onClick={() => void save()}
-                className="flex shrink-0 items-center gap-1.5 rounded-full border border-white bg-white px-3.5 py-1.5 text-[13px] font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white bg-white px-3 text-[13px] font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3.5"
               >
                 {saving ? (
                   <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
@@ -704,69 +706,73 @@ export default function FileManager({
       ) : (
         <>
           {canWrite && selected.size > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.06] bg-white/[0.04] px-3 py-2 sm:px-4">
-              <span className="text-[13px] font-medium text-[#ededed]">
+            <div className="flex flex-nowrap items-center gap-1.5 border-b border-white/[0.06] bg-white/[0.04] px-2.5 py-1.5 sm:px-4">
+              <span className="min-w-0 truncate text-xs font-medium text-[#ededed] sm:text-[13px]">
                 {t('{jumlah} dipilih', { jumlah: selected.size })}
               </span>
-              <span className="flex-1" />
-              <button
-                type="button"
-                className={TOOL_BUTTON}
-                disabled={moving}
-                onClick={() =>
-                  openMove(entries.filter((e) => selected.has(e.path)).map((e) => e.path))
-                }
-              >
-                <Move size={14} strokeWidth={1.75} />
-                {t('Pindah')}
-              </button>
-              <button
-                type="button"
-                className={TOOL_BUTTON}
-                disabled={archiving !== null}
-                onClick={() => void compressSelected()}
-              >
-                {archiving === '__bulk__' ? (
-                  <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" />
-                ) : (
-                  <Archive size={14} strokeWidth={1.75} />
-                )}
-                {t('Compress')}
-              </button>
-              <button
-                type="button"
-                className={`${TOOL_BUTTON} hover:border-[#f51313]/60 hover:text-[#f51313]`}
-                disabled={busy}
-                onClick={() => void removeSelected()}
-              >
-                <Trash2 size={14} strokeWidth={1.75} />
-                {t('Hapus')}
-              </button>
-              <button
-                type="button"
-                className={TOOL_BUTTON}
-                onClick={() => setSelected(new Set())}
-                aria-label={t('Batal pilih')}
-                title={t('Batal pilih')}
-              >
-                <X size={14} strokeWidth={1.75} />
-                <span className="hidden sm:inline">{t('Batal')}</span>
-              </button>
+              <span className="min-w-2 flex-1" />
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  className={BULK_BUTTON}
+                  disabled={moving}
+                  onClick={() =>
+                    openMove(entries.filter((e) => selected.has(e.path)).map((e) => e.path))
+                  }
+                  aria-label={t('Pindah')}
+                  title={t('Pindah')}
+                >
+                  <Move size={15} strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  className={BULK_BUTTON}
+                  disabled={archiving !== null}
+                  onClick={() => void compressSelected()}
+                  aria-label={t('Compress')}
+                  title={t('Compress')}
+                >
+                  {archiving === '__bulk__' ? (
+                    <LoaderCircle size={15} strokeWidth={1.75} className="animate-spin" />
+                  ) : (
+                    <Archive size={15} strokeWidth={1.75} />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={`${BULK_BUTTON} hover:border-[#f51313]/60 hover:text-[#f51313]`}
+                  disabled={busy}
+                  onClick={() => void removeSelected()}
+                  aria-label={t('Hapus')}
+                  title={t('Hapus')}
+                >
+                  <Trash2 size={15} strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  className={BULK_BUTTON}
+                  onClick={() => setSelected(new Set())}
+                  aria-label={t('Batal pilih')}
+                  title={t('Batal pilih')}
+                >
+                  <X size={15} strokeWidth={1.75} />
+                </button>
+              </div>
             </div>
           )}
 
           {loading ? (
-            <div className="flex justify-center py-10">
+            <div className="flex justify-center py-8 sm:py-10">
               <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin text-[#71717a]" />
             </div>
           ) : entries.length === 0 ? (
-            <p className="px-4 py-8 text-sm text-[#71717a]">
+            <p className="px-3 py-6 text-sm text-[#71717a] sm:px-4 sm:py-8">
               {t('Folder ini kosong. Upload file atau buat file baru buat mulai.')}
             </p>
           ) : (
             <div>
               <div
-                className={`grid ${rowGrid} items-center gap-2 border-b border-white/[0.06] px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] sm:gap-3 sm:px-4`}
+                className={`grid ${rowGrid} items-center gap-2 border-b border-white/[0.06] px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] sm:gap-3 sm:px-4 sm:py-2`}
               >
                 {canWrite && (
                   <input
@@ -793,7 +799,7 @@ export default function FileManager({
                   return (
                     <li
                       key={entry.path}
-                      className={`relative grid ${rowGrid} items-center gap-2 px-3 py-1.5 transition-colors sm:gap-3 sm:px-4 ${
+                      className={`relative grid ${rowGrid} items-center gap-2 px-2.5 py-0.5 transition-colors sm:gap-3 sm:px-4 sm:py-1 ${
                         isSelected ? 'bg-white/[0.05]' : 'hover:bg-white/[0.02]'
                       }`}
                     >
@@ -809,11 +815,11 @@ export default function FileManager({
                       <button
                         type="button"
                         onClick={() => void openEntry(entry)}
-                        className="flex min-w-0 items-center gap-2.5 py-1 text-left"
+                        className="flex min-h-9 min-w-0 items-center gap-2 py-0.5 text-left sm:gap-2.5 sm:py-1"
                       >
                         <EntryIcon entry={entry} />
                         <span className="min-w-0">
-                          <span className="block truncate text-sm text-[#ededed]">
+                          <span className="block truncate text-[13px] leading-tight text-[#ededed] sm:text-sm">
                             {entry.name}
                             {entry.is_symlink && (
                               <span className="ml-2 text-[11px] uppercase tracking-[0.14em] text-[#52525b]">
@@ -821,7 +827,7 @@ export default function FileManager({
                               </span>
                             )}
                           </span>
-                          <span className="block text-[11px] text-[#71717a] sm:hidden">
+                          <span className="block truncate text-[11px] leading-tight text-[#71717a] sm:hidden">
                             {entry.is_dir ? t('Folder') : formatSize(entry.size)}
                             {' · '}
                             {formatDate(entry.mod_time, locale)}
@@ -967,7 +973,7 @@ export default function FileManager({
                 <Move size={16} strokeWidth={1.75} />
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="text-base font-semibold text-white">
+                <h3 className="text-[16px] font-semibold text-white">
                   {t('Pindah {jumlah} item', { jumlah: movePaths.length })}
                 </h3>
                 <p className="mt-1 truncate font-mono text-[12px] text-[#71717a]">
