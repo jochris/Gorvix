@@ -257,7 +257,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
                 type="button"
                 aria-label={t('Tutup menu')}
                 onClick={() => setMenuOpen(false)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
               >
                 <X size={17} strokeWidth={1.75} />
               </button>

@@ -264,7 +264,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
         </div>
       ) : eggs.length === 0 ? (
         <section className="mt-6 flex flex-col items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-10 text-center sm:px-6 sm:py-16">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[#a1a1aa]">
+          <span className="flex h-11 w-11 items-center justify-center text-[#a1a1aa]">
             <EggIcon size={18} strokeWidth={1.75} />
           </span>
           <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{t('Belum ada egg')}</h2>

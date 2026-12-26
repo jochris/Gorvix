@@ -93,7 +93,7 @@ export function CloneServerDialog({
                 aria-label={t('Tutup')}
                 disabled={submitting}
                 onClick={onClose}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <X size={15} strokeWidth={1.75} />
               </button>

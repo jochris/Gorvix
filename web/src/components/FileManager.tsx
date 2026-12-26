@@ -108,7 +108,7 @@ function isArchive(name: string): boolean {
 const TOOL_BUTTON =
   'flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/20 px-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3'
 const BULK_BUTTON =
-  'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40'
+  'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#ededed] transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40'
 const MENU_ITEM =
   'flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-[#ededed] transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40'
 const CHECKBOX_CLASS =
@@ -953,7 +953,7 @@ export default function FileManager({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[#ededed]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center text-[#ededed]">
                 <Move size={16} strokeWidth={1.75} />
               </span>
               <div className="min-w-0 flex-1">

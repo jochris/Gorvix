@@ -193,7 +193,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
             type="button"
             aria-label={t('Tutup petunjuk')}
             onClick={clearPending}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
           >
             <X size={15} strokeWidth={1.75} />
           </button>
@@ -262,7 +262,7 @@ export default function Servers({ user, onNavigate, onLogout, onOpenServer }: Se
         </div>
       ) : servers.length === 0 ? (
         <section className="mt-6 flex flex-col items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-10 sm:px-6 sm:py-16 text-center">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[#a1a1aa]">
+          <span className="flex h-11 w-11 items-center justify-center text-[#a1a1aa]">
             <Server size={18} strokeWidth={1.75} />
           </span>
           <h2 className="mt-4 text-[15px] font-medium text-[#ededed]">{t('Belum ada server')}</h2>

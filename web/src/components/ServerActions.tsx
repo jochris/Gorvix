@@ -117,7 +117,7 @@ export function ServerMenu({
       <button
         ref={anchorRef}
         type="button"
-        className="flex h-9 w-9 items-center justify-center rounded-full text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] active:bg-white/10"
+        className="flex h-9 w-9 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] active:bg-white/10"
         onClick={() => setOpen((v) => !v)}
         aria-label={t('Menu {nama}', { nama: server.name })}
         aria-haspopup="menu"

@@ -204,7 +204,7 @@ export default function ActivityLog({ isAdmin }: { isAdmin: boolean }) {
         <ul className="mt-4 max-h-[32rem] divide-y divide-white/[0.06] overflow-y-auto overflow-x-hidden pr-1">
           {entries.map((entry) => (
             <li key={entry.id} className="flex min-w-0 items-start gap-3 py-3">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-[#a1a1aa]">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center text-[#a1a1aa]">
                 <History size={14} strokeWidth={1.75} />
               </span>
               <div className="min-w-0 flex-1">
