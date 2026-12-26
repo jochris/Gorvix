@@ -329,30 +329,11 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#a1a1aa]">
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-zinc-100" />
-          Output
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-400" />
-          Error
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sky-400" />
-          {t('Sistem')}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400" />
-          Command
-        </span>
-      </div>
-
       <div className="relative mt-3">
         <div
           ref={scrollRef}
           onScroll={onScroll}
-          className="h-[52dvh] max-h-96 min-h-56 overflow-x-hidden overflow-y-auto rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-3 sm:h-96 sm:px-4 font-mono text-[13px] leading-relaxed"
+          className="h-[52dvh] max-h-96 min-h-56 overflow-x-hidden overflow-y-auto rounded-2xl border border-white/10 bg-white/[0.02] px-2.5 py-2 font-mono text-[12px] leading-[1.35] sm:h-96 sm:px-3 sm:text-[12.5px]"
         >
           {lines.length === 0 ? (
             <p className="text-[#71717a]">
@@ -399,7 +380,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
         </p>
       ) : (
       <form onSubmit={send} className="mt-3 flex items-center gap-2">
-        <span aria-hidden="true" className="font-mono text-sm text-[#71717a]">
+        <span aria-hidden="true" className="font-mono text-[12px] text-[#71717a]">
           &gt;
         </span>
         <input
@@ -414,7 +395,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
                 ? t('Ketik command lalu Enter')
                 : t('Server berhenti, command tidak bisa dikirim')
           }
-          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 font-mono sm:px-3.5 text-sm text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50"
+          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 font-mono text-[12px] text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[12px] placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50 sm:px-3.5 sm:text-[12.5px]"
           aria-label={t('Command console')}
           autoComplete="off"
           spellCheck={false}
@@ -422,7 +403,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
         <button
           type="submit"
           disabled={!canSend || !input.trim()}
-          className="shrink-0 rounded-full border border-white px-3.5 py-2.5 sm:px-4 sm:py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-white"
+          className="shrink-0 rounded-full border border-white px-3.5 py-2 text-[12.5px] font-medium text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-white sm:px-4"
         >
           {t('Kirim')}
         </button>
