@@ -215,8 +215,10 @@ func (s *Server) checkQuota(owner database.User, addServers, memoryMB, cpuPercen
 }
 
 type patchServerRequest struct {
-	MemoryLimitMB   *int `json:"memory_limit_mb"`
-	CPULimitPercent *int `json:"cpu_limit_percent"`
+	Name            *string `json:"name"`
+	StartupCommand  *string `json:"startup_command"`
+	MemoryLimitMB   *int    `json:"memory_limit_mb"`
+	CPULimitPercent *int    `json:"cpu_limit_percent"`
 }
 
 func (s *Server) patchServer(c echo.Context) error {
@@ -228,9 +230,23 @@ func (s *Server) patchServer(c echo.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "request tidak valid"})
 	}
-	if req.MemoryLimitMB == nil && req.CPULimitPercent == nil {
+	if req.Name == nil && req.StartupCommand == nil &&
+		req.MemoryLimitMB == nil && req.CPULimitPercent == nil {
 		return c.JSON(http.StatusBadRequest,
-			map[string]string{"error": "memory_limit_mb atau cpu_limit_percent wajib diisi"})
+			map[string]string{"error": "tidak ada perubahan yang dikirim"})
+	}
+	name, startup := srv.Name, srv.StartupCommand
+	if req.Name != nil {
+		name = strings.TrimSpace(*req.Name)
+		if name == "" {
+			return c.JSON(http.StatusBadRequest, map[string]string{"error": "nama server wajib diisi"})
+		}
+	}
+	if req.StartupCommand != nil {
+		startup = strings.TrimSpace(*req.StartupCommand)
+		if startup == "" {
+			return c.JSON(http.StatusBadRequest, map[string]string{"error": "startup command wajib diisi"})
+		}
 	}
 	memory, cpu := srv.MemoryLimitMB, srv.CPULimitPercent
 	if req.MemoryLimitMB != nil {
@@ -254,6 +270,18 @@ func (s *Server) patchServer(c echo.Context) error {
 	if user := currentUser(c); !isAdmin(user) && fresh.UserID != user.ID {
 		return c.JSON(http.StatusNotFound, map[string]string{"error": "server tidak ditemukan"})
 	}
+	if req.Name == nil {
+		name = fresh.Name
+	}
+	if req.StartupCommand == nil {
+		startup = fresh.StartupCommand
+	}
+	if req.MemoryLimitMB == nil {
+		memory = fresh.MemoryLimitMB
+	}
+	if req.CPULimitPercent == nil {
+		cpu = fresh.CPULimitPercent
+	}
 	if owner, err := s.db.GetUserByID(fresh.UserID); err == nil {
 		if msg, err := s.checkQuota(owner, 0, memory, cpu, fresh.ID); err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memeriksa kuota"})
@@ -263,10 +291,12 @@ func (s *Server) patchServer(c echo.Context) error {
 	} else if !errors.Is(err, database.ErrNotFound) {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat owner"})
 	}
-	if err := s.db.UpdateServerLimits(fresh.ID, memory, cpu); err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memperbarui limit server"})
+	if err := s.db.UpdateServerSettings(fresh.ID, name, startup, memory, cpu); err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memperbarui pengaturan server"})
 	}
 	updated, _ := s.db.GetServer(fresh.ID)
+	s.logActivity(currentUser(c), actServerUpdate,
+		fmt.Sprintf("pengaturan server %q diperbarui", updated.Name))
 	return c.JSON(http.StatusOK, map[string]any{"server": s.viewFor(currentUser(c), updated)})
 }
 

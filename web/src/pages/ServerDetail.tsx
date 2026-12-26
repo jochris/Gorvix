@@ -8,6 +8,7 @@ import DatabaseManager from '../components/DatabaseManager'
 import FileManager from '../components/FileManager'
 import Layout from '../components/Layout'
 import ScheduleManager from '../components/ScheduleManager'
+import ServerSettings from '../components/ServerSettings'
 import ServerUsagePanel, { type UsagePoint } from '../components/ServerUsagePanel'
 import SubuserManager from '../components/SubuserManager'
 import type { Page } from '../components/Sidebar'
@@ -23,7 +24,7 @@ import {
 } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 
-export type ServerTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser'
+export type ServerTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser' | 'settings'
 
 interface ServerDetailProps {
   user: User
@@ -62,6 +63,7 @@ export default function ServerDetail({
         ['schedule', t('Schedule')],
         ['database', t('Database')],
         ['subuser', t('Subuser')],
+        ['settings', t('Settings')],
       ]
     : [
         ...(serverHasPermission(server, 'console.view')
@@ -81,6 +83,9 @@ export default function ServerDetail({
           ? [['database', t('Database')] as [ServerTab, string]]
           : []),
         ['subuser', t('Subuser')] as [ServerTab, string],
+        ...(server.access_role !== 'subuser'
+          ? [['settings', t('Settings')] as [ServerTab, string]]
+          : []),
       ]
   const effectiveTab: ServerTab = visibleTabs.some(([value]) => value === tab)
     ? tab
@@ -266,7 +271,7 @@ export default function ServerDetail({
             ref={tabBarRef}
             className="mt-3 flex max-w-full gap-0.5 overflow-x-auto border-b border-white/10 [-ms-overflow-style:none] [scrollbar-width:none] sm:mt-5 sm:gap-1 [&::-webkit-scrollbar]:hidden"
             role="tablist"
-            aria-label={t('Console, files, backup, schedule, database, dan subuser')}
+            aria-label={t('Console, files, backup, schedule, database, subuser, dan settings')}
           >
             {visibleTabs.map(([value, label]) => (
               <button
@@ -309,6 +314,9 @@ export default function ServerDetail({
           {effectiveTab === 'schedule' && <ScheduleManager serverId={server.id} />}
           {effectiveTab === 'database' && <DatabaseManager serverId={server.id} />}
           {effectiveTab === 'subuser' && <SubuserManager serverId={server.id} />}
+          {effectiveTab === 'settings' && (
+            <ServerSettings server={server} onSaved={setServer} />
+          )}
           <CloneServerDialog
             server={cloneOpen ? server : null}
             onClose={() => setCloneOpen(false)}

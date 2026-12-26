@@ -132,6 +132,19 @@ func (db *DB) UpdateServerLimits(id string, memoryMB, cpuPercent int) error {
 	return nil
 }
 
+func (db *DB) UpdateServerSettings(id, name, startupCommand string, memoryMB, cpuPercent int) error {
+	_, err := db.sql.Exec(
+		`UPDATE servers SET name = ?, startup_command = ?, memory_limit_mb = ?,
+			cpu_limit_percent = ?, updated_at = ? WHERE id = ?`,
+		name, startupCommand, memoryMB, cpuPercent,
+		time.Now().UTC().Format(time.RFC3339), id,
+	)
+	if err != nil {
+		return fmt.Errorf("database: update server settings: %w", err)
+	}
+	return nil
+}
+
 func (db *DB) PortInUse(port int) (bool, error) {
 	var count int
 	err := db.sql.QueryRow(`SELECT COUNT(*) FROM servers WHERE port = ?`, port).Scan(&count)

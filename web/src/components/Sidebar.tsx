@@ -21,7 +21,7 @@ import { useI18n } from '../lib/i18n'
 
 export type Page = 'dashboard' | 'servers' | 'users' | 'eggs' | 'settings'
 
-export type ServerMenuTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser'
+export type ServerMenuTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser' | 'settings'
 export type SettingsSection = 'api-key' | 'activity'
 
 interface SidebarProps {
@@ -74,6 +74,7 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, 
         { label: t('Schedule'), icon: CalendarClock, active: activeServerTab === 'schedule', action: () => onOpenServerTab?.('schedule') },
         { label: t('Database'), icon: Database, active: activeServerTab === 'database', action: () => onOpenServerTab?.('database') },
         { label: t('Subuser'), icon: UserPlus, active: activeServerTab === 'subuser', action: () => onOpenServerTab?.('subuser') },
+        { label: t('Settings'), icon: Settings, active: activeServerTab === 'settings', action: () => onOpenServerTab?.('settings') },
       ],
     },
     {

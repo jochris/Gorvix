@@ -24,7 +24,7 @@ import { useI18n } from '../lib/i18n'
 import LanguageSwitcher from './LanguageSwitcher'
 import Sidebar, { Brand, type Page } from './Sidebar'
 
-export type ServerMenuTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser'
+export type ServerMenuTab = 'console' | 'files' | 'backup' | 'schedule' | 'database' | 'subuser' | 'settings'
 export type SettingsSection = 'api-key' | 'activity'
 
 interface LayoutProps {
@@ -138,6 +138,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
         { label: t('Schedule'), icon: CalendarClock, active: activeServerTab === 'schedule', action: () => openServerTab('schedule') },
         { label: t('Database'), icon: Database, active: activeServerTab === 'database', action: () => openServerTab('database') },
         { label: t('Subuser'), icon: UserPlus, active: activeServerTab === 'subuser', action: () => openServerTab('subuser') },
+        { label: t('Settings'), icon: Settings, active: activeServerTab === 'settings', action: () => openServerTab('settings') },
       ],
     },
     {

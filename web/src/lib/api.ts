@@ -343,6 +343,24 @@ export async function createServer(input: CreateServerInput): Promise<GorvixServ
   return data.server
 }
 
+export interface UpdateServerInput {
+  name: string
+  startup_command: string
+  memory_limit_mb: number
+  cpu_limit_percent: number
+}
+
+export async function updateServer(
+  id: string,
+  input: UpdateServerInput,
+): Promise<GorvixServer> {
+  const data = await request<{ server: GorvixServer }>(`/api/servers/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+  return data.server
+}
+
 export async function deleteServer(id: string): Promise<void> {
   await request<unknown>(`/api/servers/${id}`, { method: 'DELETE' })
 }
