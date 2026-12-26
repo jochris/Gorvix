@@ -1,9 +1,11 @@
-package console
+package console_test
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/jochris/gorvix/backend/internal/console"
 )
 
 func TestClassify(t *testing.T) {
@@ -25,8 +27,8 @@ func TestClassify(t *testing.T) {
 		{"log", "output lama", "stdout"},
 	}
 	for _, tc := range cases {
-		if got := Classify(tc.stream, tc.text); got != tc.kind {
-			t.Errorf("Classify(%q, %q) = %q, want %q", tc.stream, tc.text, got, tc.kind)
+		if got := console.Classify(tc.stream, tc.text); got != tc.kind {
+			t.Errorf("console.Classify(%q, %q) = %q, want %q", tc.stream, tc.text, got, tc.kind)
 		}
 	}
 }
@@ -39,7 +41,7 @@ func TestReadBacklogKinds(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, ".gorvix.log"), []byte(log), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	lines, err := ReadBacklog(dir)
+	lines, err := console.ReadBacklog(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,10 +61,10 @@ func TestReadBacklogKinds(t *testing.T) {
 }
 
 func TestBroadcastFillsKind(t *testing.T) {
-	hub := NewHub()
+	hub := console.NewHub()
 	ch, unsubscribe := hub.Subscribe("srv")
 	defer unsubscribe()
-	hub.Broadcast("srv", Line{Stream: "command", Text: "say halo"})
+	hub.Broadcast("srv", console.Line{Stream: "command", Text: "say halo"})
 	line := <-ch
 	if line.Kind != "command" || line.Type != "line" {
 		t.Fatalf("broadcast line = %+v", line)
