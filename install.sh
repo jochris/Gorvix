@@ -25,12 +25,28 @@ for arg in "$@"; do
 done
 
 TMP_DIR=""
+DOCKER_SCRIPT=""
+INSTALL_DIR=""
+CANCEL_MSG="Install cancelled. / Install dibatalkan."
 cleanup() {
   if [ -n "$TMP_DIR" ] && [ -d "$TMP_DIR" ]; then
     rm -rf "$TMP_DIR"
   fi
+  if [ -n "$DOCKER_SCRIPT" ]; then
+    rm -f "$DOCKER_SCRIPT"
+  fi
+  if [ -n "$INSTALL_DIR" ]; then
+    rm -f "$INSTALL_DIR/.gorvix.new" "$INSTALL_DIR/.sha256sums.txt" "$INSTALL_DIR/.images.tar.gz"
+  fi
 }
-trap cleanup EXIT INT TERM
+cancelled() {
+  trap - INT TERM
+  printf '\n%s\n' "$CANCEL_MSG" >&2
+  cleanup
+  exit 130
+}
+trap cleanup EXIT
+trap cancelled INT TERM
 
 LANG_CHOICE=id
 WARN_WORD=peringatan
@@ -109,8 +125,10 @@ ask() {
     if [ -n "$reply" ]; then
       ANSWER=$reply
     fi
+  elif [ -n "$reply" ]; then
+    ANSWER=$reply
   else
-    INTERACTIVE=0
+    cancelled
   fi
 }
 
@@ -131,10 +149,14 @@ elif [ "$INTERACTIVE" = "1" ]; then
         1) LANG_CHOICE=en; break ;;
         *) note "Type 1 or 2 / Ketik 1 atau 2."; say "" ;;
       esac
+    elif [ -n "$reply" ]; then
+      case $reply in
+        2) LANG_CHOICE=id; break ;;
+        1) LANG_CHOICE=en; break ;;
+        *) cancelled ;;
+      esac
     else
-      INTERACTIVE=0
-      LANG_CHOICE=id
-      break
+      cancelled
     fi
   done
   say ""
@@ -314,6 +336,8 @@ else
   T_CHANGE_PASSWORD="Setelah login pertama, ganti password admin dari pengaturan akun."
 fi
 
+CANCEL_MSG=$T_CANCELLED
+
 ask_choice() {
   choice_default=$4
   ANSWER=$choice_default
@@ -329,10 +353,13 @@ ask_choice() {
         1|2) ANSWER=$reply; return 0 ;;
         *) note "$T_NUMBER_INVALID"; say "" ;;
       esac
+    elif [ -n "$reply" ]; then
+      case $reply in
+        1|2) ANSWER=$reply; return 0 ;;
+        *) cancelled ;;
+      esac
     else
-      INTERACTIVE=0
-      ANSWER=$choice_default
-      return 0
+      cancelled
     fi
   done
 }
@@ -569,15 +596,15 @@ fetch() {
 
 install_docker() {
   say "$T_INSTALLING_DOCKER"
-  docker_script=$(mktemp "${TMPDIR:-/tmp}/gorvix-docker.XXXXXX") || return 1
-  if ! fetch "https://get.docker.com" "$docker_script"; then
-    rm -f "$docker_script"
+  DOCKER_SCRIPT=$(mktemp "${TMPDIR:-/tmp}/gorvix-docker.XXXXXX") || return 1
+  if ! fetch "https://get.docker.com" "$DOCKER_SCRIPT"; then
+    rm -f "$DOCKER_SCRIPT"
     return 1
   fi
-  if sh "$docker_script" </dev/null; then
-    rm -f "$docker_script"
+  if sh "$DOCKER_SCRIPT" </dev/null; then
+    rm -f "$DOCKER_SCRIPT"
   else
-    rm -f "$docker_script"
+    rm -f "$DOCKER_SCRIPT"
     return 1
   fi
   if [ "$HAS_SYSTEMD" = "1" ]; then
