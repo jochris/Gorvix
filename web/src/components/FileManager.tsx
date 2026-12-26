@@ -106,7 +106,7 @@ function isArchive(name: string): boolean {
 }
 
 const TOOL_BUTTON =
-  'flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/20 px-2 text-[13px] font-medium text-[#ededed] transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3'
+  'flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40 sm:px-3'
 const BULK_BUTTON =
   'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#ededed] transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40'
 const MENU_ITEM =
@@ -517,7 +517,7 @@ export default function FileManager({
           <>
             <button
               type="button"
-              className={`${TOOL_BUTTON} border-white bg-white text-black hover:border-white hover:bg-white/85`}
+              className={`${TOOL_BUTTON} text-white hover:text-white`}
               disabled={busy}
               onClick={() => uploadRef.current?.click()}
               aria-label={t('Upload')}

@@ -44,7 +44,7 @@ export default function LanguageSwitcher() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] px-2 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+        className="flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
       >
         <CurrentFlag />
         <ChevronDown size={14} strokeWidth={1.75} className={open ? 'rotate-180 transition-transform' : 'transition-transform'} />
