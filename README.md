@@ -28,14 +28,22 @@ general, but built simpler and able to run on small servers.
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Gorvix dashboard" width="260" />
-  <img src="docs/screenshots/console.png" alt="Gorvix console with CPU and RAM charts" width="260" />
-  <img src="docs/screenshots/editor.png" alt="Gorvix file editor with syntax highlighting" width="260" />
+  <img src="docs/screenshots/dashboard.png" alt="Gorvix dashboard" width="320" />
 </p>
 
+<p align="center"><strong>Dashboard</strong></p>
+
 <p align="center">
-  Dashboard | Console and usage charts | File editor
+  <img src="docs/screenshots/console.png" alt="Gorvix console with CPU and RAM charts" width="320" />
 </p>
+
+<p align="center"><strong>Console and usage charts</strong></p>
+
+<p align="center">
+  <img src="docs/screenshots/editor.png" alt="Gorvix file editor with syntax highlighting" width="320" />
+</p>
+
+<p align="center"><strong>File editor</strong></p>
 
 ## Features
 
