@@ -34,7 +34,6 @@ general, but built simpler and able to run on small servers.
       <br />
       <strong>Dashboard</strong>
     </td>
-    <td width="24"></td>
     <td align="center" valign="top" width="50%">
       <img src="docs/screenshots/console.png" alt="Gorvix console with CPU and RAM charts" width="280" />
       <br />
@@ -42,18 +41,16 @@ general, but built simpler and able to run on small servers.
     </td>
   </tr>
   <tr>
-    <td height="24"></td>
-    <td></td>
-    <td></td>
-  </tr>
-  <tr>
     <td align="center" valign="top" width="50%">
       <img src="docs/screenshots/editor.png" alt="Gorvix file editor with syntax highlighting" width="280" />
       <br />
       <strong>File editor</strong>
     </td>
-    <td width="24"></td>
-    <td width="50%"></td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/settings.png" alt="Gorvix server settings" width="280" />
+      <br />
+      <strong>Server settings</strong>
+    </td>
   </tr>
 </table>
 
