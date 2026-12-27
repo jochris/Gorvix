@@ -27,23 +27,35 @@ general, but built simpler and able to run on small servers.
 
 ## Screenshots
 
-<p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Gorvix dashboard" width="320" />
-</p>
-
-<p align="center"><strong>Dashboard</strong></p>
-
-<p align="center">
-  <img src="docs/screenshots/console.png" alt="Gorvix console with CPU and RAM charts" width="320" />
-</p>
-
-<p align="center"><strong>Console and usage charts</strong></p>
-
-<p align="center">
-  <img src="docs/screenshots/editor.png" alt="Gorvix file editor with syntax highlighting" width="320" />
-</p>
-
-<p align="center"><strong>File editor</strong></p>
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/dashboard.png" alt="Gorvix dashboard" width="280" />
+      <br />
+      <strong>Dashboard</strong>
+    </td>
+    <td width="24"></td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/console.png" alt="Gorvix console with CPU and RAM charts" width="280" />
+      <br />
+      <strong>Console and usage charts</strong>
+    </td>
+  </tr>
+  <tr>
+    <td height="24"></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/editor.png" alt="Gorvix file editor with syntax highlighting" width="280" />
+      <br />
+      <strong>File editor</strong>
+    </td>
+    <td width="24"></td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 ## Features
 

@@ -28,23 +28,35 @@ dibuat lebih sederhana dan bisa jalan di perangkat kecil.
 
 ## Tampilan
 
-<p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Dashboard Gorvix" width="320" />
-</p>
-
-<p align="center"><strong>Dashboard</strong></p>
-
-<p align="center">
-  <img src="docs/screenshots/console.png" alt="Console Gorvix dengan diagram CPU dan RAM" width="320" />
-</p>
-
-<p align="center"><strong>Console dan diagram pemakaian</strong></p>
-
-<p align="center">
-  <img src="docs/screenshots/editor.png" alt="Editor file Gorvix dengan syntax highlighting" width="320" />
-</p>
-
-<p align="center"><strong>Editor file</strong></p>
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/dashboard.png" alt="Dashboard Gorvix" width="280" />
+      <br />
+      <strong>Dashboard</strong>
+    </td>
+    <td width="24"></td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/console.png" alt="Console Gorvix dengan diagram CPU dan RAM" width="280" />
+      <br />
+      <strong>Console dan diagram pemakaian</strong>
+    </td>
+  </tr>
+  <tr>
+    <td height="24"></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/editor.png" alt="Editor file Gorvix dengan syntax highlighting" width="280" />
+      <br />
+      <strong>Editor file</strong>
+    </td>
+    <td width="24"></td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 ## Fitur
 
