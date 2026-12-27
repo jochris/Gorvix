@@ -25,6 +25,18 @@ The frontend is embedded into the backend binary, so the panel runs
 from one file on one port. The concept is similar to server panels in
 general, but built simpler and able to run on small servers.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="Gorvix dashboard" width="260" />
+  <img src="docs/screenshots/console.png" alt="Gorvix console with CPU and RAM charts" width="260" />
+  <img src="docs/screenshots/editor.png" alt="Gorvix file editor with syntax highlighting" width="260" />
+</p>
+
+<p align="center">
+  Dashboard | Console and usage charts | File editor
+</p>
+
 ## Features
 
 ### Servers

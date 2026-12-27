@@ -26,6 +26,18 @@ Frontend sudah ter-embed ke binary backend, jadi panel jalan dari satu
 file di satu port. Konsepnya mirip panel server pada umumnya, tapi
 dibuat lebih sederhana dan bisa jalan di perangkat kecil.
 
+## Tampilan
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="Dashboard Gorvix" width="260" />
+  <img src="docs/screenshots/console.png" alt="Console Gorvix dengan diagram CPU dan RAM" width="260" />
+  <img src="docs/screenshots/editor.png" alt="Editor file Gorvix dengan syntax highlighting" width="260" />
+</p>
+
+<p align="center">
+  Dashboard | Console dan diagram pemakaian | Editor file
+</p>
+
 ## Fitur
 
 ### Server
