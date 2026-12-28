@@ -1,7 +1,7 @@
-FROM --platform=linux/amd64 ghcr.io/gorvix/base:0.11.0
+ARG BASE_IMAGE=ghcr.io/jochris/gorvix-base:0.11.0
+FROM ${BASE_IMAGE}
 
-ARG TARGETPLATFORM=linux/amd64
-ARG BUILDPLATFORM=linux/amd64
+ARG TARGETARCH
 
 USER root
 
@@ -11,7 +11,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" -o /tmp/node.tar.xz \
+RUN case "${TARGETARCH}" in amd64) NODE_ARCH=x64 ;; arm64) NODE_ARCH=arm64 ;; *) echo "unsupported arch ${TARGETARCH}" >&2; exit 1 ;; esac \
+    && curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" -o /tmp/node.tar.xz \
     && tar -C /usr/local --strip-components=1 -xJf /tmp/node.tar.xz \
     && rm /tmp/node.tar.xz
 

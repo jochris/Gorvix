@@ -1,13 +1,13 @@
-FROM --platform=linux/amd64 ghcr.io/gorvix/base:0.11.0
+ARG BASE_IMAGE=ghcr.io/jochris/gorvix-base:0.11.0
+FROM ${BASE_IMAGE}
 
-ARG TARGETPLATFORM=linux/amd64
-ARG BUILDPLATFORM=linux/amd64
+ARG TARGETARCH
 
 USER root
 
 ENV GO_VERSION=1.26.5
 
-RUN curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o /tmp/go.tar.gz \
+RUN curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-${TARGETARCH}.tar.gz" -o /tmp/go.tar.gz \
     && tar -C /usr/local -xzf /tmp/go.tar.gz \
     && rm /tmp/go.tar.gz
 

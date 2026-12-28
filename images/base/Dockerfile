@@ -1,7 +1,4 @@
-FROM --platform=linux/amd64 ubuntu:24.04
-
-ARG TARGETPLATFORM=linux/amd64
-ARG BUILDPLATFORM=linux/amd64
+FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 

@@ -1,7 +1,7 @@
-FROM --platform=linux/amd64 ghcr.io/gorvix/base:0.11.0
+ARG BASE_IMAGE=ghcr.io/jochris/gorvix-base:0.11.0
+FROM ${BASE_IMAGE}
 
-ARG TARGETPLATFORM=linux/amd64
-ARG BUILDPLATFORM=linux/amd64
+ARG TARGETARCH
 
 USER root
 

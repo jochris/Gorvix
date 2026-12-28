@@ -74,7 +74,7 @@ func load(dir, name string) (Egg, error) {
 		Source:         "builtin",
 		Name:           name,
 		Path:           path,
-		Image:          "ghcr.io/gorvix/" + name + ":latest",
+		Image:          "ghcr.io/jochris/gorvix-" + name + ":latest",
 		Description:    "Egg " + name,
 		StartupCommand: "bash main.sh",
 		Env:            map[string]string{},
