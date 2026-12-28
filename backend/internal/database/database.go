@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -185,7 +186,12 @@ func (db *DB) Migrate() error {
 	return db.assignOrphanServers()
 }
 
+var sqlIdentifier = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
+
 func (db *DB) ensureColumn(table, column, definition string) error {
+	if !sqlIdentifier.MatchString(table) || !sqlIdentifier.MatchString(column) {
+		return fmt.Errorf("database: invalid identifier %s.%s", table, column)
+	}
 	rows, err := db.sql.Query(`PRAGMA table_info(` + table + `)`)
 	if err != nil {
 		return fmt.Errorf("database: table_info %s: %w", table, err)
