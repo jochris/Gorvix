@@ -300,10 +300,10 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
 
   return (
     <section
-      className="mt-3 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
+      className="-mx-3 mt-3 bg-white/[0.04] px-0 py-3 sm:mx-0 sm:rounded-2xl sm:p-6"
       aria-label={t('Console')}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-3 sm:px-0">
         <p className={LABEL_CLASS}>{t('Console')}</p>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <span className="flex items-center gap-1.5 text-[13px] text-[#a1a1aa]">
@@ -334,7 +334,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
         <div
           ref={scrollRef}
           onScroll={onScroll}
-          className="h-[52dvh] max-h-96 min-h-56 overflow-x-hidden overflow-y-auto rounded-2xl bg-black/50 px-2.5 py-2 font-mono text-[12px] leading-[1.35] sm:h-96 sm:px-3 sm:text-[12.5px]"
+          className="h-[52dvh] max-h-96 min-h-56 overflow-x-hidden overflow-y-auto bg-black/50 px-2 py-2 font-mono text-[10.5px] leading-[1.3] sm:h-96 sm:rounded-2xl sm:px-3 sm:text-[12.5px] sm:leading-[1.35]"
         >
           {lines.length === 0 ? (
             <p className="text-[#71717a]">
@@ -382,11 +382,11 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
       </div>
 
       {!canCommand ? (
-        <p className="mt-3 text-[13px] text-[#71717a]">
+        <p className="mt-3 px-3 text-[13px] text-[#71717a] sm:px-0">
           {t('Kamu cuma bisa lihat console server ini, kirim command tidak diizinkan.')}
         </p>
       ) : (
-      <form onSubmit={send} className="mt-3 flex items-center gap-2">
+      <form onSubmit={send} className="mt-3 flex items-center gap-2 px-3 sm:px-0">
         <span aria-hidden="true" className="font-mono text-[12px] text-[#71717a]">
           &gt;
         </span>
@@ -402,7 +402,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
                 ? t('Ketik command lalu Enter')
                 : t('Server berhenti, command tidak bisa dikirim')
           }
-          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-[12px] text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[12px] placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50 sm:px-3.5 sm:text-[12.5px]"
+          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-[11px] text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[11px] placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50 sm:px-3.5 sm:text-[12.5px]"
           aria-label={t('Command console')}
           autoComplete="off"
           spellCheck={false}
@@ -416,7 +416,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
         </button>
       </form>
       )}
-      <p className="mt-3 text-[13px] text-[#71717a]">
+      <p className="mt-3 px-3 text-[12px] text-[#71717a] sm:px-0 sm:text-[13px]">
         {runtimeMode === 'docker'
           ? t('Mode Docker: log dari container, command dikirim ke stdin container.')
           : t('Command dikirim ke stdin proses. Server yang jalan dari sebelum backend restart perlu di-restart dulu biar bisa terima command.')}
