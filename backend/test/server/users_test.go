@@ -62,6 +62,7 @@ type ownedServerJSON struct {
 	UserID          int64  `json:"user_id"`
 	OwnerEmail      string `json:"owner_email"`
 	Name            string `json:"name"`
+	Egg             string `json:"egg"`
 	Workdir         string `json:"workdir"`
 	MemoryLimitMB   int    `json:"memory_limit_mb"`
 	CPULimitPercent int    `json:"cpu_limit_percent"`
@@ -281,8 +282,17 @@ func TestAdminCreatesForOwner(t *testing.T) {
 	_ = other
 	rec = do(t, h, http.MethodPost, "/api/servers",
 		fmt.Sprintf(`{"name":"punyaku","egg":"nodejs","owner_id":%d,"memory_limit_mb":128,"cpu_limit_percent":10}`, owner.ID), otherCookie)
-	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "hanya admin") {
-		t.Fatalf("regular user create server: code=%d body=%s, want 403", rec.Code, rec.Body)
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "akunmu sendiri") {
+		t.Fatalf("regular user create for other: code=%d body=%s, want 403", rec.Code, rec.Body)
+	}
+	rec = do(t, h, http.MethodPost, "/api/servers",
+		`{"name":"punyaku","egg":"python","memory_limit_mb":128,"cpu_limit_percent":10}`, otherCookie)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("regular user create own: code=%d body=%s, want 201", rec.Code, rec.Body)
+	}
+	own := decodeOwnedServer(t, rec.Body.Bytes())
+	if own.UserID != other.ID || own.Egg != "python" {
+		t.Fatalf("regular user own server: %+v", own)
 	}
 }
 

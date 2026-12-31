@@ -58,11 +58,11 @@ general, but built simpler and able to run on small servers.
 
 ### Servers
 
-- Admins create servers from eggs for any owner, users run and manage their own servers
+- Users create their own servers from any egg within their quota, admins can create for any owner
 - Real-time console, live logs, and sending commands to the server
 - CPU and RAM usage charts, uptime ticking every second
 - Edit the name, startup command, RAM limit, and CPU limit
-- Admins clone a server together with its folder contents
+- Clone your own server together with its folder contents
 - Indonesian and English languages
 
 ### Files

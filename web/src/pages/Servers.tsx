@@ -192,7 +192,6 @@ export default function Servers({ user, pendingTab, onClearPending, onNavigate, 
                 })}
           </p>
         </div>
-        {isAdmin && (
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
@@ -201,7 +200,6 @@ export default function Servers({ user, pendingTab, onClearPending, onNavigate, 
           {showForm ? <X size={16} strokeWidth={1.75} /> : <Plus size={16} strokeWidth={1.75} />}
           {showForm ? t('Tutup') : t('Buat Server')}
         </button>
-        )}
       </div>
 
       {runtime && !runtime.docker_available && (
@@ -223,10 +221,11 @@ export default function Servers({ user, pendingTab, onClearPending, onNavigate, 
         </p>
       )}
 
-      {isAdmin && showForm && (
+      {showForm && (
         <CreateForm
           user={user}
           owners={owners}
+          servers={servers ?? []}
           eggs={eggs}
           dockerAvailable={runtime?.docker_available ?? false}
           onCreated={(server) => {
@@ -246,10 +245,10 @@ export default function Servers({ user, pendingTab, onClearPending, onNavigate, 
           hint={
             isAdmin
               ? t('Klik Buat Server di kanan atas, pilih egg dan owner, atur limit RAM sama CPU, lalu server siap di-start dari daftar ini.')
-              : t('Belum ada server buat akunmu. Minta admin buat bikinin server, nanti servernya langsung muncul di daftar ini.')
+              : t('Klik Buat Server di kanan atas, pilih egg yang kamu mau, atur limit RAM sama CPU sesuai kuotamu, lalu server siap di-start dari daftar ini.')
           }
         >
-          {isAdmin && !showForm && (
+          {!showForm && (
             <button
               type="button"
               onClick={() => setShowForm(true)}
@@ -361,7 +360,7 @@ export default function Servers({ user, pendingTab, onClearPending, onNavigate, 
                       server={server}
                       busy={busy?.id === server.id}
                       onOpen={() => openPicked(server)}
-                      canClone={isAdmin}
+                      canClone={server.access_role !== 'subuser'}
                       onClone={() => setCloneTarget(server)}
                       onDelete={() => void remove(server)}
                     />
@@ -373,7 +372,7 @@ export default function Servers({ user, pendingTab, onClearPending, onNavigate, 
         </section>
       )}
       <CloneDialog
-        server={isAdmin ? cloneTarget : null}
+        server={cloneTarget}
         onClose={() => setCloneTarget(null)}
         onCloned={(cloned) => void handleCloned(cloned)}
       />
@@ -384,12 +383,14 @@ export default function Servers({ user, pendingTab, onClearPending, onNavigate, 
 function CreateForm({
   user,
   owners,
+  servers,
   eggs,
   dockerAvailable,
   onCreated,
 }: {
   user: User
   owners: AdminUser[]
+  servers: GorvixServer[]
   eggs: Egg[]
   dockerAvailable: boolean
   onCreated: (server: GorvixServer) => void
@@ -407,6 +408,27 @@ function CreateForm({
   const [submitting, setSubmitting] = useState(false)
 
   const selectedEgg = eggs.find((e) => e.name === eggName) ?? eggs[0]
+  const quotaOwner = isAdmin
+    ? owners.find((owner) => String(owner.id) === ownerId)
+    : undefined
+  const ownServers = servers.filter((server) => server.user_id === user.id)
+  const quota = quotaOwner
+    ? {
+        servers: quotaOwner.max_servers - quotaOwner.server_count,
+        memory: quotaOwner.max_memory_mb - quotaOwner.allocated_memory_mb,
+        cpu: quotaOwner.max_cpu_percent - quotaOwner.allocated_cpu_percent,
+        unlimited: quotaOwner.role === 'admin' && quotaOwner.max_servers === 0,
+      }
+    : {
+        servers: user.max_servers - ownServers.length,
+        memory:
+          user.max_memory_mb -
+          ownServers.reduce((sum, server) => sum + server.memory_limit_mb, 0),
+        cpu:
+          user.max_cpu_percent -
+          ownServers.reduce((sum, server) => sum + server.cpu_limit_percent, 0),
+        unlimited: isAdmin && user.max_servers === 0,
+      }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -520,6 +542,15 @@ function CreateForm({
         />
       </div>
       <p className="mt-3 text-[13px] text-[#71717a]">
+        {quota.unlimited
+          ? t('Kuota owner ini tidak dibatasi.')
+          : t('Sisa kuota: {server} server, RAM {ram} MB, CPU {cpu}%.', {
+              server: Math.max(quota.servers, 0),
+              ram: Math.max(quota.memory, 0),
+              cpu: Math.max(quota.cpu, 0),
+            })}
+      </p>
+      <p className="mt-1 text-[13px] text-[#71717a]">
         {t('Port dialokasikan otomatis dan tersedia sebagai env PORT di server.')}
       </p>
       {error && <p className="mt-3 text-sm text-[#f51313]">{error}</p>}

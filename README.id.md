@@ -59,11 +59,11 @@ dibuat lebih sederhana dan bisa jalan di perangkat kecil.
 
 ### Server
 
-- Admin membuat server dari egg untuk owner mana pun, user menjalankan dan mengelola server miliknya
+- User membuat server sendiri dari egg mana pun sesuai kuotanya, admin bisa membuatkan untuk owner mana pun
 - Console realtime, log live, dan kirim command ke server
 - Grafik pemakaian CPU dan RAM, uptime berjalan per detik
 - Edit nama, startup command, limit RAM, dan limit CPU
-- Admin clone server lengkap dengan isi foldernya
+- Clone server sendiri lengkap dengan isi foldernya
 - Bahasa Indonesia dan English
 
 ### File

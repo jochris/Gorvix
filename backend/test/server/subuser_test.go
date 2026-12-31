@@ -439,7 +439,7 @@ func TestEggImportExportDelete(t *testing.T) {
 		names = append(names, egg.Name)
 		byName[egg.Name] = egg
 	}
-	if strings.Join(names, ",") != "deno-bot,nodejs,ptero-egg" {
+	if strings.Join(names, ",") != "deno-bot,nodejs,ptero-egg,python" {
 		t.Fatalf("egg list order: %v", names)
 	}
 	if byName["nodejs"].Source != "builtin" || byName["nodejs"].Custom ||

@@ -31,6 +31,12 @@ func newTestServerDir(t *testing.T) (http.Handler, string) {
 	if err := os.WriteFile(filepath.Join(imagesDir, "nodejs", "Dockerfile"), []byte("FROM node\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.MkdirAll(filepath.Join(imagesDir, "python"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(imagesDir, "python", "Dockerfile"), []byte("FROM python\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.MkdirAll(filepath.Join(imagesDir, "empty"), 0o755); err != nil {
 		t.Fatal(err)
 	}

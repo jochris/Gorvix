@@ -101,6 +101,10 @@ func (s *Server) createServer(c echo.Context) error {
 	s.quotaMu.Lock()
 	defer s.quotaMu.Unlock()
 	owner := currentUser(c)
+	if !isAdmin(owner) && req.OwnerID != nil && *req.OwnerID != owner.ID {
+		return c.JSON(http.StatusForbidden,
+			map[string]string{"error": "kamu hanya bisa membuat server untuk akunmu sendiri"})
+	}
 	if isAdmin(owner) && req.OwnerID != nil {
 		target, err := s.db.GetUserByID(*req.OwnerID)
 		if errors.Is(err, database.ErrNotFound) {

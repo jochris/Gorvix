@@ -81,7 +81,7 @@ const EXACT: Record<string, string> = {
   'gagal menyimpan egg': 'Failed to save egg',
   'gagal mereset password': 'Failed to reset password',
   'hanya admin yang bisa mengakses ini': 'Only admins can access this',
-  'hanya admin yang bisa membuat server': 'Only admins can create servers',
+  'kamu hanya bisa membuat server untuk akunmu sendiri': 'You can only create servers for your own account',
   'hanya owner atau admin yang bisa melakukan ini': 'Only the owner or an admin can do this',
   'itu file, bukan folder': 'That is a file, not a folder',
   'itu folder, bukan file': 'That is a folder, not a file',

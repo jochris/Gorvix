@@ -59,12 +59,12 @@ func TestCloneServer(t *testing.T) {
 	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, sub); rec.Code != http.StatusForbidden {
 		t.Fatalf("clone as subuser: code=%d body=%s", rec.Code, rec.Body)
 	}
-	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, stranger); rec.Code != http.StatusForbidden {
-		t.Fatalf("clone as stranger: code=%d body=%s", rec.Code, rec.Body)
+	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, stranger); rec.Code != http.StatusNotFound {
+		t.Fatalf("clone as stranger: code=%d body=%s, want 404", rec.Code, rec.Body)
 	}
 
-	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, owner); rec.Code != http.StatusForbidden {
-		t.Fatalf("clone as owner: code=%d body=%s, want 403", rec.Code, rec.Body)
+	if rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, owner); rec.Code != http.StatusCreated {
+		t.Fatalf("clone as owner: code=%d body=%s, want 201", rec.Code, rec.Body)
 	}
 	rec := do(t, h, http.MethodPost, "/api/servers/"+srv.ID+"/clone", `{}`, admin)
 	if rec.Code != http.StatusCreated {

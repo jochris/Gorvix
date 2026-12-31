@@ -112,8 +112,17 @@ func TestAPIKeyLifecycleAndBearerAuth(t *testing.T) {
 	}
 	rec = doBearer(t, h, http.MethodPost, "/api/servers",
 		`{"name":"via-key","egg":"nodejs","runtime_mode":"process","startup_command":"sleep 30"}`, key)
-	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "hanya admin") {
-		t.Fatalf("create server via user key: code=%d body=%s, want 403", rec.Code, rec.Body)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create server via user key: code=%d body=%s, want 201", rec.Code, rec.Body)
+	}
+	viaKey := decodeOwnedServer(t, rec.Body.Bytes())
+	if viaKey.Name != "via-key" {
+		t.Fatalf("server via key: %+v", viaKey)
+	}
+	rec = doBearer(t, h, http.MethodPost, "/api/servers",
+		`{"name":"buat-b","egg":"nodejs","owner_id":99999}`, key)
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "akunmu sendiri") {
+		t.Fatalf("create for other via user key: code=%d body=%s, want 403", rec.Code, rec.Body)
 	}
 
 	rec = do(t, h, http.MethodGet, "/api/auth/api-keys", "", cookieA)
