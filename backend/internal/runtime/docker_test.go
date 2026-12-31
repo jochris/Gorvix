@@ -80,3 +80,17 @@ func TestDockerSendCommandNotRunning(t *testing.T) {
 		t.Fatalf("err: %v", err)
 	}
 }
+
+func TestRemoveDocker(t *testing.T) {
+	var calls []string
+	fakeDocker(t, func(args ...string) (string, error) {
+		calls = append(calls, strings.Join(args, " "))
+		return "gorvix-abc", nil
+	})
+	if err := RemoveDocker("abc"); err != nil {
+		t.Fatalf("RemoveDocker: %v", err)
+	}
+	if strings.Join(calls, "\n") != "rm -f gorvix-abc" {
+		t.Fatalf("calls: %v", calls)
+	}
+}

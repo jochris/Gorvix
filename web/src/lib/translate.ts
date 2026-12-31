@@ -20,6 +20,12 @@ const EXACT: Record<string, string> = {
   'database tidak ditemukan': 'Database not found',
   'egg bawaan tidak bisa dihapus': 'Built-in eggs cannot be deleted',
   'egg tidak ditemukan': 'Egg not found',
+  'egg wajib dipilih': 'An egg must be selected',
+  'server harus berhenti dulu sebelum reinstall': 'The server must be stopped before reinstalling',
+  'gagal membuang container lama': 'Failed to remove the old container',
+  'gagal menghapus file server': 'Failed to delete server files',
+  'gagal menyiapkan folder server': 'Failed to prepare the server folder',
+  'gagal reinstall server': 'Failed to reinstall the server',
   'email sudah dipakai user lain': 'That email is already used by another user',
   'email wajib diisi': 'Email is required',
   'endpoint ini hanya bisa diakses lewat session login, bukan API key':
@@ -268,6 +274,14 @@ const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^server (".*") di-restart$/, (name) => `Server ${name} restarted`],
   [/^server (".*") disalin jadi (".*")$/, (a, b) => `Server ${a} copied to ${b}`],
   [/^pengaturan server (".*") diperbarui$/, (name) => `Server ${name} settings updated`],
+  [
+    /^server (".*") di-reinstall dari egg (.+) ke egg (.+), file disimpan$/,
+    (name, from, to) => `Server ${name} reinstalled from egg ${from} to egg ${to}, files kept`,
+  ],
+  [
+    /^server (".*") di-reinstall dari egg (.+) ke egg (.+), file dihapus bersih$/,
+    (name, from, to) => `Server ${name} reinstalled from egg ${from} to egg ${to}, files wiped`,
+  ],
   [/^backup (.+) dibuat untuk server (".*")$/, (name, srv) => `Backup ${name} created for server ${srv}`],
   [/^backup (.+) di-restore ke server (".*")$/, (name, srv) => `Backup ${name} restored to server ${srv}`],
   [/^(.+) ditambah jadi subuser server (".*")$/, (email, srv) => `${email} added as a subuser of server ${srv}`],

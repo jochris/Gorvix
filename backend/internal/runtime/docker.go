@@ -141,6 +141,18 @@ func KillDocker(id string) error {
 	return err
 }
 
+func RemoveDocker(id string) error {
+	closeDockerAttach(id)
+	if !DockerAvailable() {
+		return ErrDockerUnavailable
+	}
+	_, err := dockerCmd("rm", "-f", containerName(id))
+	if isNoSuchContainer(err) {
+		return nil
+	}
+	return err
+}
+
 func DockerRunning(id string) bool {
 	if !DockerAvailable() {
 		return false

@@ -375,6 +375,18 @@ export async function updateServer(
   return data.server
 }
 
+export async function reinstallServer(
+  id: string,
+  egg: string,
+  wipeFiles: boolean,
+): Promise<GorvixServer> {
+  const data = await request<{ server: GorvixServer }>(`/api/servers/${id}/reinstall`, {
+    method: 'POST',
+    body: JSON.stringify({ egg, wipe_files: wipeFiles }),
+  })
+  return data.server
+}
+
 export async function deleteServer(id: string): Promise<void> {
   await request<unknown>(`/api/servers/${id}`, { method: 'DELETE' })
 }

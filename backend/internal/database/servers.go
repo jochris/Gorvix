@@ -145,6 +145,20 @@ func (db *DB) UpdateServerSettings(id, name, startupCommand string, memoryMB, cp
 	return nil
 }
 
+func (db *DB) UpdateServerEgg(id, egg, startupCommand string, env map[string]string) error {
+	raw, _ := json.Marshal(env)
+	_, err := db.sql.Exec(
+		`UPDATE servers SET egg = ?, startup_command = ?, env_json = ?,
+			status = ?, pid = 0, updated_at = ? WHERE id = ?`,
+		egg, startupCommand, string(raw), StatusStopped,
+		time.Now().UTC().Format(time.RFC3339), id,
+	)
+	if err != nil {
+		return fmt.Errorf("database: update server egg: %w", err)
+	}
+	return nil
+}
+
 func (db *DB) PortInUse(port int) (bool, error) {
 	var count int
 	err := db.sql.QueryRow(`SELECT COUNT(*) FROM servers WHERE port = ?`, port).Scan(&count)

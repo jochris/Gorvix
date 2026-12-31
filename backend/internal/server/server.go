@@ -116,6 +116,7 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.GET("/servers/:id/databases/:dbId/download", s.downloadServerDatabaseHandler, s.requireAuth)
 	api.DELETE("/servers/:id/databases/:dbId", s.deleteServerDatabaseHandler, s.requireAuth)
 	api.POST("/servers/:id/clone", s.cloneServerHandler, s.requireAuth)
+	api.POST("/servers/:id/reinstall", s.reinstallServer, s.requireAuth)
 	api.GET("/activity", s.listActivityHandler, s.requireAuth)
 	s.echo.GET("/*", s.serveWebUI)
 	s.echo.HEAD("/*", s.serveWebUI)

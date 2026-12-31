@@ -20,6 +20,7 @@ const (
 	actServerKill        = "server.kill"
 	actServerClone       = "server.clone"
 	actServerUpdate      = "server.update"
+	actServerReinstall   = "server.reinstall"
 	actBackupCreate      = "backup.create"
 	actBackupRestore     = "backup.restore"
 	actUserCreate        = "user.create"
