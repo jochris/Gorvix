@@ -403,6 +403,7 @@ export default function ServerDetail({
                 />
               </div>
               <Console
+                key={server.id}
                 serverId={server.id}
                 status={server.status}
                 runtimeMode={server.runtime_mode}

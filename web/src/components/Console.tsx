@@ -1,5 +1,5 @@
 import { ArrowDownToLine, Eraser, SendHorizontal } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ServerStatus } from '../lib/api'
 import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
@@ -168,6 +168,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
   const historyRef = useRef<string[]>([])
   const historyIndexRef = useRef(-1)
   const followingRef = useRef(true)
+  const autoScrollTopRef = useRef(-1)
 
   useEffect(() => {
     followingRef.current = following
@@ -241,22 +242,34 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
     }
   }, [serverId])
 
-  useEffect(() => {
+  function scrollToBottom() {
     const el = scrollRef.current
-    if (el && following) el.scrollTop = el.scrollHeight
-  }, [lines, following])
+    if (!el) return
+    el.scrollTop = el.scrollHeight
+    autoScrollTopRef.current = el.scrollTop
+  }
+
+  useLayoutEffect(() => {
+    if (followingRef.current) scrollToBottom()
+  }, [lines])
+
+  useEffect(() => {
+    if (!following) return
+    const frame = requestAnimationFrame(scrollToBottom)
+    return () => cancelAnimationFrame(frame)
+  }, [following])
 
   function onScroll() {
     const el = scrollRef.current
     if (!el) return
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+    if (Math.abs(el.scrollTop - autoScrollTopRef.current) < 2) return
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80
     if (nearBottom !== followingRef.current) setFollowing(nearBottom)
   }
 
   function jumpToBottom() {
     setFollowing(true)
-    const el = scrollRef.current
-    if (el) el.scrollTop = el.scrollHeight
+    scrollToBottom()
   }
 
   function send(event: React.FormEvent) {
@@ -323,7 +336,10 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
           </span>
           <button
             type="button"
-            onClick={() => setLines([])}
+            onClick={() => {
+              setLines([])
+              setFollowing(true)
+            }}
             className="flex items-center gap-1 text-[11px] text-[#a1a1aa] transition-colors hover:text-[#ededed]"
           >
             <Eraser size={11} strokeWidth={1.75} />
