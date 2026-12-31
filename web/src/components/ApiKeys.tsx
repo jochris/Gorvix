@@ -103,7 +103,7 @@ export default function ApiKeys() {
     <section
       id="api-key"
       aria-label={t('API key')}
-      className="mt-3 scroll-mt-24 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
+      className="mt-3 scroll-mt-24 rounded-2xl bg-white/[0.035] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>{t('API key')}</p>
       <p className="mt-2 max-w-xl text-sm text-[#a1a1aa]">
@@ -149,7 +149,7 @@ export default function ApiKeys() {
             </span>
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <code className="min-w-0 flex-1 break-all rounded-xl bg-white/[0.06] px-3.5 py-2.5 font-mono text-[13px] text-[#ededed]">
+            <code className="min-w-0 flex-1 break-all rounded-2xl bg-white/[0.06] px-3.5 py-2.5 font-mono text-[13px] text-[#ededed]">
               {freshKey.key}
             </code>
             <button
@@ -158,7 +158,7 @@ export default function ApiKeys() {
               className="flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 sm:py-2"
             >
               {copied ? (
-                <Check size={15} strokeWidth={1.75} className="text-emerald-400" />
+                <Check size={15} strokeWidth={1.75} className="text-[#00fa9a]" />
               ) : (
                 <Copy size={15} strokeWidth={1.75} />
               )}
@@ -177,13 +177,13 @@ export default function ApiKeys() {
       )}
 
       {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-2xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
       {success && (
         <p className="mt-4 flex items-start gap-2 text-sm text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-emerald-400" />
+          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-[#00fa9a]" />
           <span className="min-w-0 break-words">{success}</span>
         </p>
       )}
@@ -191,7 +191,7 @@ export default function ApiKeys() {
       {loading && keys.length === 0 ? (
         <ListSkeleton rows={3} />
       ) : keys.length === 0 ? (
-        <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
+        <div className="mt-6 rounded-2xl bg-white/[0.03] px-4 py-8 text-center">
           <KeyRound size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
           <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada API key.')}</p>
           <p className="mt-1 text-[13px] text-[#71717a]">
@@ -199,7 +199,7 @@ export default function ApiKeys() {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-white/[0.04]">
+        <ul className="mt-4 space-y-1 p-1.5">
           {keys.map((apiKey) => {
             const revoking = revokingId === String(apiKey.id)
             return (

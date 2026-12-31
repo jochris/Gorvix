@@ -100,13 +100,13 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-2xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
       {notice && (
-        <p className="mt-4 flex items-center gap-2 rounded-xl bg-white/[0.04] px-4 py-3 text-[13px] text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
+        <p className="mt-4 flex items-center gap-2 rounded-2xl bg-white/[0.035] px-4 py-3 text-[13px] text-[#ededed]">
+          <Check size={15} strokeWidth={1.75} className="shrink-0 text-[#00fa9a]" />
           <span className="min-w-0">{notice}</span>
         </p>
       )}
@@ -141,15 +141,15 @@ export default function Users({ user, onNavigate, onLogout }: UsersProps) {
           )}
         </EmptyState>
       ) : (
-        <section className="mt-6 overflow-hidden rounded-2xl bg-white/[0.04]" aria-label={t('Daftar user')}>
-          <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] items-center gap-3 border-b border-white/[0.06] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] md:grid">
+        <section className="mt-6 overflow-hidden rounded-2xl bg-white/[0.035]" aria-label={t('Daftar user')}>
+          <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] items-center gap-3 bg-white/[0.02] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] md:grid">
             <span>{t('Email')}</span>
             <span>{t('Pemakaian dan limit')}</span>
             <span className="text-right">{t('Aksi')}</span>
           </div>
-          <ul className="divide-y divide-white/[0.04]">
+          <ul className="space-y-1 p-1.5">
             {users.map((entry) => (
-              <li key={entry.id} className="px-3 py-3 transition-colors hover:bg-white/[0.03] sm:px-4">
+              <li key={entry.id} className="rounded-2xl px-3 py-3 transition-colors hover:bg-white/[0.03] sm:px-4">
                 <div className="grid min-w-0 items-start gap-2 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] md:gap-3">
                   <div className="min-w-0">
                     <p className="flex min-w-0 items-center gap-2">
@@ -256,7 +256,7 @@ function ActionButton({
       className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] transition-colors ${
         active
           ? 'bg-white/[0.12] text-[#ededed]'
-          : 'bg-white/[0.04] text-[#a1a1aa] hover:bg-white/[0.08] hover:text-[#ededed]'
+          : 'bg-white/[0.035] text-[#a1a1aa] hover:bg-white/[0.08] hover:text-[#ededed]'
       }`}
     >
       {children}
@@ -377,7 +377,7 @@ function CreateUserForm({ onCreated }: { onCreated: (email: string) => Promise<v
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-6 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
+      className="mt-6 rounded-2xl bg-white/[0.035] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>{t('User baru')}</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">

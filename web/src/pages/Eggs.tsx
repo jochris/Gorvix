@@ -174,13 +174,13 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-2xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
       {success && (
         <p className="mt-4 flex items-start gap-2 text-sm text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-emerald-400" />
+          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-[#00fa9a]" />
           <span className="min-w-0 break-words">{success}</span>
         </p>
       )}
@@ -188,7 +188,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
       {isAdmin && (
         <form
           onSubmit={handleImport}
-          className="mt-6 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
+          className="mt-6 rounded-2xl bg-white/[0.035] p-4 sm:p-6"
         >
           <p className={LABEL_CLASS}>{t('Import egg (admin)')}</p>
           <p className="mt-2 max-w-xl text-sm text-[#a1a1aa]">
@@ -218,7 +218,7 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
             <summary className="cursor-pointer text-[13px] text-[#a1a1aa] transition-colors hover:text-[#ededed]">
               {t('Contoh format egg Gorvix')}
             </summary>
-            <pre className="mt-2 max-w-full overflow-x-auto rounded-xl bg-black/30 px-4 py-3 font-mono text-[12px] leading-relaxed text-[#a1a1aa]">
+            <pre className="mt-2 max-w-full overflow-x-auto rounded-2xl bg-black/30 px-4 py-3 font-mono text-[12px] leading-relaxed text-[#a1a1aa]">
               {EXAMPLE}
             </pre>
             <p className="mt-2 text-[13px] text-[#71717a]">
@@ -274,20 +274,20 @@ export default function Eggs({ user, onNavigate, onLogout }: EggsProps) {
           }
         />
       ) : (
-        <section className="mt-6 overflow-hidden rounded-2xl bg-white/[0.04]" aria-label={t('Daftar egg')}>
-          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] items-center gap-3 border-b border-white/[0.06] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] md:grid">
+        <section className="mt-6 overflow-hidden rounded-2xl bg-white/[0.035]" aria-label={t('Daftar egg')}>
+          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] items-center gap-3 bg-white/[0.02] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] md:grid">
             <span>{t('Nama')}</span>
             <span>{t('Image dan startup')}</span>
             <span className="text-right">{t('Aksi')}</span>
           </div>
-          <ul className="divide-y divide-white/[0.04]">
+          <ul className="space-y-1 p-1.5">
             {eggs.map((egg) => {
               const custom = isCustom(egg)
               const envEntries = Object.entries(egg.env ?? {})
               const exporting = busyKey === `export:${egg.name}`
               const deleting = busyKey === `delete:${egg.name}`
               return (
-                <li key={egg.name} className="px-3 py-3 transition-colors hover:bg-white/[0.03] sm:px-4">
+                <li key={egg.name} className="rounded-2xl px-3 py-3 transition-colors hover:bg-white/[0.03] sm:px-4">
                   <div className="grid min-w-0 items-start gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] md:gap-3">
                     <div className="min-w-0">
                       <p className="flex min-w-0 items-center gap-2">

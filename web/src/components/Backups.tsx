@@ -144,7 +144,7 @@ export default function Backups({ serverId, status }: BackupsProps) {
   const running = status === 'running'
 
   return (
-    <section className="mt-3 rounded-2xl bg-white/[0.04] p-4 sm:p-6">
+    <section className="mt-3 rounded-2xl bg-white/[0.035] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={LABEL_CLASS}>{t('Backup')}</p>
@@ -193,13 +193,13 @@ export default function Backups({ serverId, status }: BackupsProps) {
       </form>
 
       {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-2xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
       {success && (
         <p className="mt-4 flex items-start gap-2 text-sm text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-emerald-400" />
+          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-[#00fa9a]" />
           <span className="min-w-0 break-words">{success}</span>
         </p>
       )}
@@ -207,7 +207,7 @@ export default function Backups({ serverId, status }: BackupsProps) {
       {loading && backups.length === 0 ? (
         <ListSkeleton rows={3} />
       ) : backups.length === 0 ? (
-        <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
+        <div className="mt-6 rounded-2xl bg-white/[0.03] px-4 py-8 text-center">
           <Archive size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
           <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada backup.')}</p>
           <p className="mt-1 text-[13px] text-[#71717a]">
@@ -215,7 +215,7 @@ export default function Backups({ serverId, status }: BackupsProps) {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-white/[0.04]">
+        <ul className="mt-4 space-y-1 p-1.5">
           {backups.map((backup) => {
             const downloading = busyKey === `download:${backup.name}`
             const restoring = busyKey === `restore:${backup.name}`

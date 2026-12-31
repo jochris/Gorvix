@@ -79,7 +79,7 @@ export function CloneDialog({
             aria-label={t('Duplikat server {nama}', { nama: server.name })}
             onSubmit={handleSubmit}
             onClick={(event) => event.stopPropagation()}
-            className="w-full min-w-0 max-w-md rounded-2xl bg-[#141414] p-4 sm:p-6"
+            className="menu-in w-full min-w-0 max-w-md rounded-3xl bg-[#151515] p-5 shadow-[0_18px_44px_rgba(0,0,0,0.55)] sm:p-6"
           >
             <div className="flex min-w-0 items-start gap-3">
               <div className="min-w-0 flex-1">
@@ -93,7 +93,7 @@ export function CloneDialog({
                 aria-label={t('Tutup')}
                 disabled={submitting}
                 onClick={onClose}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <X size={15} strokeWidth={1.75} />
               </button>
@@ -112,7 +112,7 @@ export function CloneDialog({
               />
             </label>
             {error && (
-              <p className="mt-3 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+              <p className="mt-3 rounded-2xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
                 {error}
               </p>
             )}

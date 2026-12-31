@@ -9,7 +9,7 @@ interface StatProps {
 
 export default function Stat({ label, value, hint, icon: Icon }: StatProps) {
   return (
-    <div className="min-w-0 rounded-2xl bg-white/[0.04] p-4 sm:p-5 transition-colors hover:bg-white/[0.06]">
+    <div className="min-w-0 rounded-2xl bg-white/[0.035] p-4 transition-all duration-500 hover:-translate-y-0.5 hover:bg-white/[0.055] sm:p-5">
       <div className="flex items-center justify-between">
         <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
           {label}

@@ -54,7 +54,7 @@ export default function Settings({ initialSection, onOpenSettingsSection, user, 
 
       <section
         aria-label={t('Profil')}
-        className="mt-6 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
+        className="mt-6 rounded-2xl bg-white/[0.035] p-4 sm:p-6"
       >
         <div className="flex items-center gap-2.5">
           <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-[#ededed]">
@@ -88,7 +88,7 @@ export default function Settings({ initialSection, onOpenSettingsSection, user, 
 
 function LimitItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl bg-black/25 px-3.5 py-3">
+    <div className="min-w-0 rounded-2xl bg-black/25 px-3.5 py-3">
       <dt className={LABEL_CLASS}>{label}</dt>
       <dd className="mt-1.5 truncate font-mono text-sm text-[#ededed]">{value}</dd>
     </div>
@@ -98,7 +98,7 @@ function LimitItem({ label, value }: { label: string; value: string }) {
 function SuccessNote({ message }: { message: string }) {
   return (
     <p className="mt-3 flex items-center gap-2 text-sm text-[#ededed]">
-      <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
+      <Check size={15} strokeWidth={1.75} className="shrink-0 text-[#00fa9a]" />
       <span className="min-w-0">{message}</span>
     </p>
   )
@@ -140,7 +140,7 @@ function ChangeEmailForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="min-w-0 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
+      className="min-w-0 rounded-2xl bg-white/[0.035] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>{t('Ubah email')}</p>
       <div className="mt-4 flex flex-col gap-4">
@@ -214,7 +214,7 @@ function ChangePasswordForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="min-w-0 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
+      className="min-w-0 rounded-2xl bg-white/[0.035] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>{t('Ubah password')}</p>
       <div className="mt-4 flex flex-col gap-4">

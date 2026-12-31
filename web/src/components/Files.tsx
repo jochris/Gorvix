@@ -107,13 +107,13 @@ function isArchive(name: string): boolean {
 }
 
 const TOOL_BUTTON =
-  'flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40 sm:px-3'
+  'flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40 sm:px-3'
 const BULK_BUTTON =
-  'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#ededed] transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40'
+  'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#ededed] transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40'
 const MENU_ITEM =
   'flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-[#ededed] transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40'
 const CHECKBOX_CLASS =
-  'h-4 w-4 shrink-0 cursor-pointer appearance-none rounded border border-white/25 bg-white/[0.03] transition-colors checked:border-white checked:bg-white checked:bg-[url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.5%27%3E%3Cpath d=%27M3 8.5l3.5 3.5L13 4.5%27/%3E%3C/svg%3E")] checked:bg-center checked:bg-no-repeat indeterminate:border-white indeterminate:bg-white/60'
+  'h-4 w-4 shrink-0 cursor-pointer appearance-none rounded-md bg-white/[0.08] transition-colors checked:bg-white checked:bg-[url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.5%27%3E%3Cpath d=%27M3 8.5l3.5 3.5L13 4.5%27/%3E%3C/svg%3E")] checked:bg-center checked:bg-no-repeat indeterminate:bg-white/60'
 
 interface EditorState {
   path: string
@@ -468,7 +468,7 @@ export default function Files({
     : 'grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_5.5rem_9.5rem_auto]'
 
   return (
-    <section className="mt-2 rounded-2xl bg-white/[0.04] max-sm:mb-20 sm:mt-3">
+    <section className="mt-2 rounded-2xl bg-white/[0.035] max-sm:mb-20 sm:mt-3">
       <div className="flex items-center gap-1 px-2.5 py-1.5 sm:gap-1.5 sm:px-4 sm:py-2">
         <nav
           className="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden text-[13px] sm:gap-1 sm:text-sm"
@@ -504,7 +504,7 @@ export default function Files({
         </nav>
         <button
           type="button"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
           onClick={() => {
             setPathInput(displayPath(dir))
             setPathEditing((open) => !open)
@@ -574,7 +574,7 @@ export default function Files({
 
       {pathEditing && (
         <form
-          className="mx-2.5 mb-1 flex items-center gap-1.5 rounded-xl bg-black/25 px-2.5 py-1.5 sm:mx-4 sm:px-4 sm:py-2"
+          className="mx-2.5 mb-1 flex items-center gap-1.5 rounded-2xl bg-black/25 px-2.5 py-1.5 sm:mx-4 sm:px-4 sm:py-2"
           onSubmit={(e) => {
             e.preventDefault()
             submitPath()
@@ -632,13 +632,13 @@ export default function Files({
       )}
 
       {notice && (
-        <p className="mx-2.5 mt-2 rounded-xl bg-emerald-400/10 px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
+        <p className="mx-2.5 mt-2 rounded-2xl bg-[#00fa9a]/10 px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
           {notice}
         </p>
       )}
 
       {error && (
-        <p className="mx-2.5 mt-2 rounded-xl bg-[#f51313]/10 px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
+        <p className="mx-2.5 mt-2 rounded-2xl bg-[#f51313]/10 px-3 py-2 text-[13px] text-[#ededed] sm:mx-4 sm:mt-3 sm:px-4 sm:py-2.5">
           {error}
         </p>
       )}
@@ -764,7 +764,7 @@ export default function Files({
           ) : (
             <div>
               <div
-                className={`grid ${rowGrid} items-center gap-2 border-b border-white/[0.06] px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] sm:gap-3 sm:px-4 sm:py-2`}
+                className={`grid ${rowGrid} items-center gap-2 bg-white/[0.02] px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] sm:gap-3 sm:px-4 sm:py-2`}
               >
                 {canWrite && (
                   <input
@@ -785,13 +785,13 @@ export default function Files({
                 <span className="hidden text-right sm:block">{t('Diubah')}</span>
                 <span className="w-9" aria-hidden="true" />
               </div>
-              <ul className="divide-y divide-white/[0.04]">
+              <ul className="space-y-1 p-1.5">
                 {entries.map((entry) => {
                   const isSelected = selected.has(entry.path)
                   return (
                     <li
                       key={entry.path}
-                      className={`relative grid ${rowGrid} items-center gap-2 px-2.5 py-0.5 transition-colors sm:gap-3 sm:px-4 sm:py-1 ${
+                      className={`relative grid rounded-2xl ${rowGrid} items-center gap-2 px-2.5 py-0.5 transition-colors sm:gap-3 sm:px-4 sm:py-1 ${
                         isSelected ? 'bg-white/[0.05]' : 'hover:bg-white/[0.02]'
                       }`}
                     >
@@ -835,7 +835,7 @@ export default function Files({
                       <span className="relative justify-self-end">
                         <button
                           type="button"
-                          className="flex h-9 w-9 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
                           onClick={(e) => {
                             setMenuAnchor(e.currentTarget)
                             setOpenMenu(openMenu === entry.path ? null : entry.path)
@@ -919,7 +919,7 @@ export default function Files({
                                       {t('Compress')}
                                     </button>
                                   )}
-                                  <span className="my-1 block border-t border-white/[0.06]" />
+                                  <span className="my-1 block h-1" />
                                   <button
                                     type="button"
                                     role="menuitem"
@@ -953,7 +953,7 @@ export default function Files({
           }}
         >
           <form
-            className="w-full max-w-md rounded-2xl bg-[#161616] p-4 shadow-2xl"
+            className="menu-in w-full max-w-md rounded-3xl bg-[#151515] p-5 shadow-[0_18px_44px_rgba(0,0,0,0.55)]"
             onSubmit={(e) => {
               e.preventDefault()
               void submitMove()
@@ -974,7 +974,7 @@ export default function Files({
               </div>
               <button
                 type="button"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
                 onClick={() => setMovePaths(null)}
                 disabled={moving}
                 aria-label={t('Batal')}
@@ -1013,7 +1013,7 @@ export default function Files({
                 : t('Tujuan akhir: {path}', { path: displayPath(moveResolved) })}
             </p>
             {moveError && (
-              <p className="mt-3 rounded-xl bg-[#f51313]/10 px-3 py-2.5 text-[13px] text-[#ededed]">
+              <p className="mt-3 rounded-2xl bg-[#f51313]/10 px-3 py-2.5 text-[13px] text-[#ededed]">
                 {moveError}
               </p>
             )}

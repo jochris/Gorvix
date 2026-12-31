@@ -83,7 +83,7 @@ export function Menu({
       ref={menuRef}
       role="menu"
       onClick={(e) => e.stopPropagation()}
-      className="fixed z-[60] overflow-y-auto rounded-2xl border border-white/10 bg-[#262626] py-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.75)] ring-1 ring-black/40"
+      className="menu-in fixed z-[60] overflow-y-auto rounded-2xl bg-[#151515] py-1.5 shadow-[0_18px_44px_rgba(0,0,0,0.55)]"
       style={{
         left: position?.left ?? 0,
         top: position?.top ?? 0,

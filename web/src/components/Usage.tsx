@@ -33,7 +33,7 @@ function UsageChart({ label, values, current, limit, maxLabel, color, fill }: Ch
   const last = points[points.length - 1]?.split(',') ?? ['100', '34']
 
   return (
-    <div className="min-w-0 rounded-2xl bg-white/[0.04] p-3 sm:p-4">
+    <div className="min-w-0 rounded-2xl bg-white/[0.035] p-3 sm:p-4">
       <div className="flex min-w-0 items-baseline justify-between gap-2">
         <p className={LABEL_CLASS}>{label}</p>
         <p className="min-w-0 truncate text-right font-mono text-[12px] text-[#ededed] sm:text-[13px]">
@@ -51,18 +51,6 @@ function UsageChart({ label, values, current, limit, maxLabel, color, fill }: Ch
           role="img"
           aria-label={`${label} ${current} / ${limit}`}
         >
-          {[9, 18, 27].map((y) => (
-            <line
-              key={y}
-              x1="0"
-              y1={y}
-              x2={width}
-              y2={y}
-              stroke="rgba(255,255,255,0.06)"
-              strokeWidth="0.35"
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
           {area && <polygon points={area} fill={fill} stroke="none" />}
           {line && (
             <polyline
@@ -140,7 +128,7 @@ export default function Usage({ server, history }: UsageProps) {
   return (
     <div className="mt-3 space-y-3">
       <section
-        className="grid grid-cols-3 overflow-hidden rounded-2xl bg-white/[0.04] sm:grid-cols-6"
+        className="grid grid-cols-3 overflow-hidden rounded-2xl bg-white/[0.035] sm:grid-cols-6"
         aria-label={t('Info server')}
       >
         {info.map(([label, value]) => (
@@ -159,8 +147,8 @@ export default function Usage({ server, history }: UsageProps) {
           current={`${cpu.toFixed(1)}%`}
           limit={`${server.cpu_limit_percent}%`}
           maxLabel={`${Math.max(cpuPeak * 1.25, 1).toFixed(0)}%`}
-          color="#0a84ff"
-          fill="rgba(10,132,255,0.14)"
+          color="#ededed"
+          fill="rgba(255,255,255,0.08)"
         />
         <UsageChart
           label={t('Pemakaian RAM')}

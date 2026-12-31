@@ -64,11 +64,11 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       {children}
       {state &&
         createPortal(
-          <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-4 sm:items-center" onMouseDown={close}>
+          <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-4 backdrop-blur-[2px] sm:items-center" onMouseDown={close}>
             <div
               role="dialog"
               aria-modal="true"
-              className="w-full max-w-sm rounded-2xl bg-[#161616] p-5 shadow-2xl"
+              className="menu-in w-full max-w-sm rounded-3xl bg-[#151515] p-6 shadow-[0_18px_44px_rgba(0,0,0,0.55)]"
               onMouseDown={(event) => event.stopPropagation()}
             >
               <p className="text-sm leading-relaxed text-white">{state.kind === 'confirm' ? state.options : state.options.message}</p>
@@ -80,7 +80,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') submit()
                   }}
-                  className="mt-4 w-full rounded-xl bg-white/[0.06] px-3 py-2.5 text-sm text-white outline-none focus:bg-white/[0.09]"
+                  className="mt-4 w-full rounded-2xl bg-white/[0.06] px-4 py-2.5 text-sm text-white outline-none focus:bg-white/[0.09]"
                 />
               )}
               <div className="mt-5 flex justify-end gap-2">

@@ -93,7 +93,7 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, 
     },
   ]
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto px-4 py-5 lg:flex">
+    <aside className="sticky top-3 m-3 mr-0 hidden h-[calc(100dvh-1.5rem)] w-60 shrink-0 flex-col overflow-y-auto rounded-3xl bg-white/[0.03] px-3.5 py-5 lg:flex">
       <div className="px-2">
         <Brand />
       </div>
@@ -112,9 +112,9 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, 
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={action}
-                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
+                  className={`flex items-center gap-2.5 rounded-full px-3.5 py-2 text-left text-sm transition-colors ${
                     active
-                      ? 'bg-white/[0.08] text-[#ededed]'
+                      ? 'bg-white/[0.09] text-[#ededed]'
                       : 'text-[#a1a1aa] hover:bg-white/5 hover:text-[#ededed]'
                   }`}
                 >
@@ -132,7 +132,7 @@ export default function Sidebar({ user, page, onNavigate, onLogout, loggingOut, 
           type="button"
           onClick={onLogout}
           disabled={loggingOut}
-          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex w-full items-center gap-2.5 rounded-full px-3.5 py-2 text-left text-sm text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loggingOut ? (
             <LoaderCircle size={17} strokeWidth={1.75} className="animate-spin" />

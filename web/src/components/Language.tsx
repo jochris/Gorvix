@@ -5,7 +5,7 @@ import { Menu } from './Menu'
 
 function FlagID() {
   return (
-    <svg viewBox="0 0 24 16" className="h-4 w-6 shrink-0 rounded-[3px] ring-1 ring-white/10" aria-hidden="true">
+    <svg viewBox="0 0 24 16" className="h-4 w-6 shrink-0 rounded-[3px]" aria-hidden="true">
       <rect width="24" height="8" fill="#e70011" />
       <rect y="8" width="24" height="8" fill="#ffffff" />
     </svg>
@@ -14,7 +14,7 @@ function FlagID() {
 
 function FlagEN() {
   return (
-    <svg viewBox="0 0 24 16" className="h-4 w-6 shrink-0 rounded-[3px] ring-1 ring-white/10" aria-hidden="true">
+    <svg viewBox="0 0 24 16" className="h-4 w-6 shrink-0 rounded-[3px]" aria-hidden="true">
       <rect width="24" height="16" fill="#012169" />
       <path d="M0 0 L24 16 M24 0 L0 16" stroke="#ffffff" strokeWidth="3.2" />
       <path d="M0 0 L24 16 M24 0 L0 16" stroke="#C8102E" strokeWidth="1.3" />
@@ -44,7 +44,7 @@ export default function Language() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+        className="flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
       >
         <CurrentFlag />
         <ChevronDown size={14} strokeWidth={1.75} className={open ? 'rotate-180 transition-transform' : 'transition-transform'} />

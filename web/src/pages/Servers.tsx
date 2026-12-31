@@ -166,7 +166,7 @@ export default function Servers({ user, pendingTab, onClearPending, onNavigate, 
   return (
     <Layout user={user} page="servers" title={t('Servers')} onNavigate={onNavigate} onLogout={onLogout}>
       {pendingTab && (
-        <div className="mb-4 flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3">
+        <div className="mb-4 flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.035] px-4 py-3">
           <p className="min-w-0 flex-1 text-sm text-[#a1a1aa]">
             {t('Pilih server dulu buat buka {menu}-nya.', { menu: pendingLabel ?? '' })}
           </p>
@@ -174,7 +174,7 @@ export default function Servers({ user, pendingTab, onClearPending, onNavigate, 
             type="button"
             aria-label={t('Tutup petunjuk')}
             onClick={onClearPending}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
           >
             <X size={15} strokeWidth={1.75} />
           </button>
@@ -205,20 +205,20 @@ export default function Servers({ user, pendingTab, onClearPending, onNavigate, 
       </div>
 
       {runtime && !runtime.docker_available && (
-        <p className="mt-4 rounded-xl bg-white/[0.04] px-4 py-3 text-[13px] text-[#a1a1aa]">
+        <p className="mt-4 rounded-2xl bg-white/[0.035] px-4 py-3 text-[13px] text-[#a1a1aa]">
           {t(
             'Docker tidak tersedia di host ini, jadi mode Docker lagi nonaktif. Mode proses tetap jalan normal.',
           )}
         </p>
       )}
       {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-2xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
       {notice && (
         <p className="mt-4 flex items-center gap-2 text-sm text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="shrink-0 text-emerald-400" />
+          <Check size={15} strokeWidth={1.75} className="shrink-0 text-[#00fa9a]" />
           <span className="min-w-0">{notice}</span>
         </p>
       )}
@@ -262,22 +262,22 @@ export default function Servers({ user, pendingTab, onClearPending, onNavigate, 
         </EmptyState>
       ) : (
         <section
-          className="mt-6 overflow-hidden rounded-2xl bg-white/[0.04]"
+          className="mt-6 overflow-hidden rounded-2xl bg-white/[0.035]"
           aria-label={t('Daftar server')}
         >
-          <div className="hidden grid-cols-[minmax(0,1fr)_7rem_5rem_9rem_auto] items-center gap-3 border-b border-white/[0.06] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] md:grid">
+          <div className="hidden grid-cols-[minmax(0,1fr)_7rem_5rem_9rem_auto] items-center gap-3 bg-white/[0.02] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a] md:grid">
             <span>{t('Nama')}</span>
             <span>{t('Egg')}</span>
             <span>{t('Port')}</span>
             <span>{t('Pemakaian')}</span>
             <span className="w-[9.5rem] text-right">{t('Aksi')}</span>
           </div>
-          <ul className="divide-y divide-white/[0.04]">
+          <ul className="space-y-1 p-1.5">
             {servers.map((server) => (
               <li key={server.id}>
                 <article
                   onClick={() => openPicked(server)}
-                  className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 transition-colors hover:bg-white/[0.03] active:bg-white/[0.05] sm:px-4 md:grid-cols-[minmax(0,1fr)_7rem_5rem_9rem_auto] md:gap-3"
+                  className="grid cursor-pointer rounded-2xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 transition-colors hover:bg-white/[0.03] active:bg-white/[0.05] sm:px-4 md:grid-cols-[minmax(0,1fr)_7rem_5rem_9rem_auto] md:gap-3"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <StatusDot status={server.status} />
@@ -434,7 +434,7 @@ function CreateForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-6 rounded-2xl bg-white/[0.04] p-4 sm:p-6"
+      className="mt-6 rounded-2xl bg-white/[0.035] p-4 sm:p-6"
     >
       <p className={LABEL_CLASS}>{t('Server baru')}</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">

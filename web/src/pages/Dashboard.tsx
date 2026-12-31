@@ -65,7 +65,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
       {servers === null ? (
         <section aria-hidden="true" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="rounded-2xl bg-white/[0.04] p-4 sm:p-5">
+            <div key={index} className="rounded-2xl bg-white/[0.035] p-4 sm:p-5">
               <Skeleton className="h-3 w-20" />
               <Skeleton className="mt-4 h-8 w-16" />
               <Skeleton className="mt-3 h-3 w-28 max-w-full" />
@@ -108,7 +108,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
       )}
 
       {servers === null ? (
-        <section aria-hidden="true" className="mt-3 rounded-2xl bg-white/[0.04] p-4 sm:p-6">
+        <section aria-hidden="true" className="mt-3 rounded-2xl bg-white/[0.035] p-4 sm:p-6">
           <Skeleton className="h-3 w-28" />
           {Array.from({ length: 3 }).map((_, index) => (
             <div key={index} className="flex items-center gap-3 py-3">
@@ -141,7 +141,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
         </EmptyState>
       ) : (
         (
-          <section className="mt-3 rounded-2xl bg-white/[0.04] p-4 sm:p-6">
+          <section className="mt-3 rounded-2xl bg-white/[0.035] p-4 sm:p-6">
             <div className="flex items-center justify-between">
               <p className={LABEL_CLASS}>{t('Server terbaru')}</p>
               <button
@@ -152,13 +152,13 @@ export default function Dashboard({ user, onNavigate, onLogout, onOpenServer }: 
                 {t('Lihat semua')}
               </button>
             </div>
-            <ul className="mt-4 divide-y divide-white/5">
+            <ul className="mt-4 space-y-1 p-1.5">
               {servers.slice(0, 5).map((server) => (
                 <li key={server.id}>
                   <button
                     type="button"
                     onClick={() => onOpenServer(server.id)}
-                    className="flex w-full min-w-0 items-center gap-3 py-3 text-left"
+                    className="flex w-full min-w-0 items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-white/[0.03]"
                   >
                     <StatusDot status={server.status} />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-[#ededed]">

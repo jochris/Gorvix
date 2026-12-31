@@ -176,14 +176,14 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex min-w-0 items-center gap-2 bg-[#0a0a0a]/90 px-3.5 py-2 backdrop-blur sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
+        <header className="sticky top-3 z-20 mx-3 mt-3 flex min-w-0 items-center gap-2 rounded-full bg-white/[0.04] px-3.5 py-2 shadow-[0_14px_36px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:mx-6 sm:gap-3 sm:px-5 lg:mx-8">
           <button
             type="button"
             aria-label={t('Menu')}
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
-            className="-ml-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#ededed] transition-colors hover:bg-white/5 active:bg-white/10 lg:hidden"
+            className="-ml-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-[#ededed] transition-colors hover:bg-white/10 active:bg-white/[0.14] lg:hidden"
           >
             <Menu size={22} strokeWidth={1.75} />
           </button>
@@ -206,14 +206,14 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
           </div>
         </header>
 
-        <main className="dot-grid min-w-0 flex-1 px-3 pb-28 pt-3.5 sm:px-6 sm:py-6 lg:px-8 lg:pb-8 lg:pt-8">
+        <main className="page-in min-w-0 flex-1 px-3 pb-28 pt-5 sm:px-6 sm:py-7 lg:px-8 lg:pb-10 lg:pt-8">
           <div className="mx-auto w-full min-w-0 max-w-5xl">{children}</div>
         </main>
       </div>
 
       <nav
         aria-label={t('Utama')}
-        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-stretch gap-1 rounded-full bg-[#161616]/90 p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-stretch gap-1 rounded-full bg-white/[0.05] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:hidden"
       >
         {dock.map(({ label, icon: Icon, active, action }) => (
           <button
@@ -222,7 +222,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
             aria-current={active ? 'page' : undefined}
             onClick={action}
             className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-0.5 py-1.5 text-[11px] font-medium leading-tight tracking-tight transition-colors ${
-              active ? 'bg-white/10 text-[#ededed]' : 'text-[#a1a1aa] hover:text-[#ededed]'
+              active ? 'bg-white/[0.09] text-[#ededed]' : 'text-[#a1a1aa] hover:bg-white/[0.05] hover:text-[#ededed]'
             }`}
           >
             <Icon size={19} strokeWidth={1.75} />
@@ -239,7 +239,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
             onClick={() => setMenuOpen(false)}
             className="sheet-backdrop absolute inset-0 h-full w-full cursor-default bg-black/60 backdrop-blur-[2px]"
           />
-          <div className="drawer-panel absolute inset-y-0 left-0 flex h-full w-[min(85vw,320px)] flex-col overflow-y-auto bg-[#101010] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] shadow-[14px_0_36px_rgba(0,0,0,0.45)]">
+          <div className="drawer-panel absolute inset-y-0 left-0 flex h-full w-[min(85vw,320px)] flex-col overflow-y-auto bg-[#111111] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] shadow-[14px_0_36px_rgba(0,0,0,0.45)]">
             <Brand />
             <div className="mt-4 flex min-w-0 items-center gap-3">
               <span
@@ -258,7 +258,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
                 type="button"
                 aria-label={t('Tutup menu')}
                 onClick={() => setMenuOpen(false)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#a1a1aa] transition-colors hover:bg-white/5 hover:text-[#ededed]"
               >
                 <X size={17} strokeWidth={1.75} />
               </button>
@@ -280,7 +280,7 @@ export default function Layout({ user, page, title, onNavigate, onLogout, filesA
                         onClick={action}
                         className={`flex min-w-0 items-center gap-3 rounded-full px-3.5 py-2.5 text-left text-sm transition-colors ${
                           active
-                            ? 'bg-white/10 text-[#ededed]'
+                            ? 'bg-white/[0.09] text-[#ededed]'
                             : 'text-[#a1a1aa] hover:bg-white/5 hover:text-[#ededed]'
                         }`}
                       >

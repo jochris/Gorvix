@@ -46,7 +46,7 @@ function lineClass(line: ConsoleLine): string {
     case 'stderr':
       return 'text-red-400'
     case 'command':
-      return 'font-medium text-emerald-400'
+      return 'font-medium text-[#00fa9a]'
     case 'system-start':
       return 'font-semibold text-cyan-300'
     case 'system-exit':
@@ -300,7 +300,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
 
   return (
     <section
-      className="-mx-3 mt-3 bg-white/[0.04] px-0 py-3 sm:mx-0 sm:rounded-2xl sm:p-6"
+      className="-mx-3 mt-3 bg-white/[0.035] px-0 py-3 sm:mx-0 sm:rounded-2xl sm:p-6"
       aria-label={t('Console')}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 sm:px-0">
@@ -310,7 +310,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
             <span
               aria-hidden="true"
               className={`h-2 w-2 rounded-full ${
-                connected ? 'bg-emerald-400' : connection === 'menyambung' ? 'bg-amber-400' : 'bg-[#f51313]'
+                connected ? 'bg-[#00fa9a]' : connection === 'menyambung' ? 'bg-amber-400' : 'bg-[#f51313]'
               }`}
             />
             {connection === 'terhubung'
@@ -334,7 +334,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
         <div
           ref={scrollRef}
           onScroll={onScroll}
-          className="h-[52dvh] max-h-96 min-h-56 overflow-x-hidden overflow-y-auto bg-black/50 px-2 py-2 font-mono text-[10.5px] leading-[1.3] sm:h-96 sm:rounded-2xl sm:px-3 sm:text-[12.5px] sm:leading-[1.35]"
+          className="h-[52dvh] max-h-96 min-h-56 overflow-x-hidden overflow-y-auto bg-black/40 px-2 py-2 font-mono text-[10.5px] leading-[1.3] sm:h-96 sm:rounded-2xl sm:px-3 sm:text-[12.5px] sm:leading-[1.35]"
         >
           {lines.length === 0 ? (
             <p className="text-[#71717a]">
@@ -402,7 +402,7 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
                 ? t('Ketik command lalu Enter')
                 : t('Server berhenti, command tidak bisa dikirim')
           }
-          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-[11px] text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[11px] placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50 sm:px-3.5 sm:text-[12.5px]"
+          className="min-w-0 flex-1 rounded-2xl bg-white/[0.035] px-3 py-2 font-mono text-[11px] text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[11px] placeholder:text-[#71717a] focus:bg-white/[0.07] disabled:opacity-50 sm:px-3.5 sm:text-[12.5px]"
           aria-label={t('Command console')}
           autoComplete="off"
           spellCheck={false}

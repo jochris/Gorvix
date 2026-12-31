@@ -33,7 +33,7 @@ export default function Editor({
 
   return (
     <div>
-      <div className="flex h-[min(62dvh,34rem)] min-h-72 w-full max-w-full overflow-hidden rounded-b-2xl bg-[#0d1117]">
+      <div className="flex h-[min(62dvh,34rem)] min-h-72 w-full max-w-full overflow-hidden rounded-b-2xl bg-[#0d0d0d]">
         <div
           ref={gutterRef}
           aria-hidden="true"

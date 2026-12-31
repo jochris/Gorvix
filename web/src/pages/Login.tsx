@@ -10,7 +10,7 @@ interface LoginProps {
 }
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-[#ededed] outline-none transition-colors placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50'
+  'w-full rounded-2xl bg-white/[0.035] px-4 py-2.5 text-sm text-[#ededed] outline-none transition-colors placeholder:text-[#71717a] focus:bg-white/[0.07] disabled:opacity-50'
 
 export default function Login({ onSuccess }: LoginProps) {
   const { t } = useI18n()
@@ -42,7 +42,7 @@ export default function Login({ onSuccess }: LoginProps) {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center px-4 py-8 sm:py-10">
+    <main className="page-in relative flex min-h-dvh items-center justify-center px-4 py-8 sm:py-10">
       <div className="absolute right-4 top-4">
         <Language />
       </div>
@@ -51,7 +51,7 @@ export default function Login({ onSuccess }: LoginProps) {
           <Brand />
         </div>
 
-        <div className="mt-8 rounded-2xl bg-white/[0.04] p-4 sm:p-5 sm:p-7">
+        <div className="mt-8 rounded-3xl bg-white/[0.035] p-5 sm:p-7">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
             {t('Selamat datang')}
           </p>
@@ -120,7 +120,7 @@ export default function Login({ onSuccess }: LoginProps) {
             {error && (
               <p
                 role="alert"
-                className="rounded-xl bg-red-400/10 px-3.5 py-2.5 text-[13px] leading-relaxed text-red-200"
+                className="rounded-2xl bg-red-400/10 px-3.5 py-2.5 text-[13px] leading-relaxed text-red-200"
               >
                 {error}
               </p>

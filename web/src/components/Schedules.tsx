@@ -180,7 +180,7 @@ function statusLabel(status: string | null, t: Translate): string | null {
 const TOOL_BUTTON =
   'flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 sm:py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40'
 const ICON_BUTTON =
-  'rounded-lg p-2 text-[#71717a] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40'
+  'rounded-full p-2 text-[#71717a] transition-colors hover:bg-white/5 hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-40'
 
 export default function Schedules({ serverId }: { serverId: string }) {
   const { t, locale, lang } = useI18n()
@@ -357,7 +357,7 @@ export default function Schedules({ serverId }: { serverId: string }) {
   const previewCron = cronFromForm(form)
 
   return (
-    <section className="mt-3 rounded-2xl bg-white/[0.04] p-4 sm:p-6">
+    <section className="mt-3 rounded-2xl bg-white/[0.035] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={LABEL_CLASS}>{t('Schedule')}</p>
@@ -388,13 +388,13 @@ export default function Schedules({ serverId }: { serverId: string }) {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
+        <p className="mt-4 rounded-2xl bg-[#f51313]/10 px-4 py-3 text-[13px] text-[#ededed]">
           {error}
         </p>
       )}
       {success && (
         <p className="mt-4 flex items-start gap-2 text-sm text-[#ededed]">
-          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-emerald-400" />
+          <Check size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-[#00fa9a]" />
           <span className="min-w-0 break-words">{success}</span>
         </p>
       )}
@@ -545,7 +545,7 @@ export default function Schedules({ serverId }: { serverId: string }) {
       {loading && schedules.length === 0 ? (
         <ListSkeleton rows={3} />
       ) : schedules.length === 0 ? (
-        <div className="mt-6 rounded-xl bg-white/[0.03] px-4 py-8 text-center">
+        <div className="mt-6 rounded-2xl bg-white/[0.03] px-4 py-8 text-center">
           <CalendarClock size={20} strokeWidth={1.75} className="mx-auto text-[#52525b]" />
           <p className="mt-3 text-sm text-[#a1a1aa]">{t('Belum ada jadwal.')}</p>
           <p className="mt-1 text-[13px] text-[#71717a]">
@@ -553,7 +553,7 @@ export default function Schedules({ serverId }: { serverId: string }) {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-white/[0.04]">
+        <ul className="mt-4 space-y-1 p-1.5">
           {schedules.map((schedule) => {
             const lastStatus = statusLabel(schedule.last_status, t)
             const toggling = busyId === `toggle:${schedule.id}`
@@ -606,7 +606,7 @@ export default function Schedules({ serverId }: { serverId: string }) {
                             lastStatus === t('Gagal')
                               ? 'text-[#f51313]'
                               : lastStatus === t('Berhasil')
-                                ? 'text-emerald-400'
+                                ? 'text-[#00fa9a]'
                                 : undefined
                           }
                         >

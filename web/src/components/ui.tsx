@@ -19,7 +19,7 @@ const identityT: TranslateFn = (source, vars) => {
 }
 
 export const INPUT_CLASS =
-  'w-full min-w-0 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-[#ededed] outline-none transition-colors placeholder:text-[#71717a] focus:border-white/30 disabled:opacity-50'
+  'w-full min-w-0 rounded-2xl bg-white/[0.035] px-4 py-2.5 text-sm text-[#ededed] outline-none transition-colors placeholder:text-[#71717a] focus:bg-white/[0.07] disabled:opacity-50'
 
 export const LABEL_CLASS =
   'text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717a]'
@@ -63,7 +63,7 @@ export function Select({
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => setOpen((prev) => !prev)}
-        className={`${INPUT_CLASS} flex items-center justify-between gap-2 text-left ${open ? 'border-white/30 bg-white/[0.07]' : ''} ${className ?? 'mt-2'}`}
+        className={`${INPUT_CLASS} flex items-center justify-between gap-2 text-left ${open ? 'bg-white/[0.07]' : ''} ${className ?? 'mt-2'}`}
       >
         <span className="min-w-0 flex-1 truncate">{selected?.label ?? value}</span>
         <ChevronDown
@@ -153,7 +153,7 @@ export function LimitSelect({
 export function StatusDot({ status }: { status: ServerStatus }) {
   const color =
     status === 'running'
-      ? 'bg-emerald-400'
+      ? 'bg-[#00fa9a]'
       : status === 'error'
         ? 'bg-[#f51313]'
         : 'bg-[#52525b]'
@@ -224,8 +224,8 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 export function ListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <section aria-hidden="true" className="mt-6 overflow-hidden rounded-2xl bg-white/[0.04]">
-      <ul className="divide-y divide-white/[0.04]">
+    <section aria-hidden="true" className="mt-6 overflow-hidden rounded-2xl bg-white/[0.035]">
+      <ul className="space-y-1 p-1.5">
         {Array.from({ length: rows }).map((_, index) => (
           <li key={index} className="flex items-center gap-3 px-4 py-3.5">
             <Skeleton className="h-2 w-2 shrink-0 rounded-full" />
