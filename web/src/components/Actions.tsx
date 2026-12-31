@@ -4,6 +4,7 @@ import {
   MoreVertical,
   Play,
   RotateCcw,
+  Skull,
   Square,
   SquareArrowOutUpRight,
   Trash2,
@@ -17,7 +18,7 @@ import {
 import { useI18n } from '../lib/i18n'
 import { Menu } from './Menu'
 
-export type PowerAction = 'start' | 'restart' | 'stop'
+export type PowerAction = 'start' | 'restart' | 'stop' | 'kill'
 
 interface PowerButton {
   action: PowerAction
@@ -85,6 +86,63 @@ export function PowerGroup({
         )
       })}
     </span>
+  )
+}
+
+export function ConsolePowerBar({
+  server,
+  busyAction,
+  onAction,
+}: {
+  server: GorvixServer
+  busyAction: PowerAction | null
+  onAction: (action: PowerAction) => void
+}) {
+  const { t } = useI18n()
+  const running = server.status === 'running'
+  const buttons: Array<{
+    action: PowerAction
+    label: string
+    icon: typeof Play
+    permission: 'power.start' | 'power.restart' | 'power.stop'
+    className: string
+  }> = [
+    { action: 'start', label: t('Start'), icon: Play, permission: 'power.start', className: 'bg-[#14532d] text-emerald-100 hover:bg-[#166534]' },
+    { action: 'restart', label: t('Restart'), icon: RotateCcw, permission: 'power.restart', className: 'bg-[#ea580c] text-white hover:bg-[#f97316]' },
+    { action: 'stop', label: t('Stop'), icon: Square, permission: 'power.stop', className: 'bg-zinc-700 text-zinc-100 hover:bg-zinc-600' },
+    { action: 'kill', label: 'Kill', icon: Skull, permission: 'power.stop', className: 'bg-[#dc2626] text-white hover:bg-[#ef4444]' },
+  ]
+  const visible = buttons.filter((b) => serverHasPermission(server, b.permission))
+  if (visible.length === 0) return null
+  return (
+    <div
+      className="grid w-full gap-1.5"
+      style={{ gridTemplateColumns: `repeat(${visible.length}, minmax(0, 1fr))` }}
+      role="group"
+      aria-label={t('Power {nama}', { nama: server.name })}
+    >
+      {visible.map(({ action, label, icon: Icon, className }) => {
+        const disabled = busyAction !== null || (action === 'start' ? running : !running)
+        const busy = busyAction === action
+        return (
+          <button
+            key={action}
+            type="button"
+            disabled={disabled}
+            onClick={() => onAction(action)}
+            aria-label={`${label} ${server.name}`}
+            className={`flex h-8 min-w-0 items-center justify-center gap-1 rounded-md px-1 text-[11px] font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:gap-1.5 sm:text-[12.5px] ${className}`}
+          >
+            {busy ? (
+              <LoaderCircle size={13} strokeWidth={2} className="shrink-0 animate-spin" />
+            ) : (
+              <Icon size={13} strokeWidth={2} className="shrink-0" />
+            )}
+            <span className="truncate">{label}</span>
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

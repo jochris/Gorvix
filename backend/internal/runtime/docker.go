@@ -128,6 +128,19 @@ func StopDocker(id string) error {
 	return err
 }
 
+func KillDocker(id string) error {
+	closeDockerAttach(id)
+	if !DockerAvailable() {
+		return ErrDockerUnavailable
+	}
+	_, _ = dockerCmd("kill", containerName(id))
+	_, err := dockerCmd("rm", "-f", containerName(id))
+	if isNoSuchContainer(err) {
+		return nil
+	}
+	return err
+}
+
 func DockerRunning(id string) bool {
 	if !DockerAvailable() {
 		return false
@@ -147,6 +160,7 @@ func DockerUsage(id string) (Usage, bool) {
 	var stats struct {
 		CPUPerc  string `json:"CPUPerc"`
 		MemUsage string `json:"MemUsage"`
+		NetIO    string `json:"NetIO"`
 	}
 	if json.Unmarshal([]byte(out), &stats) != nil {
 		return Usage{}, false
@@ -155,6 +169,10 @@ func DockerUsage(id string) (Usage, bool) {
 	u.CPUPercent, _ = strconv.ParseFloat(strings.TrimSuffix(stats.CPUPerc, "%"), 64)
 	if parts := strings.Fields(stats.MemUsage); len(parts) > 0 {
 		u.MemoryMB = parseDockerSize(parts[0])
+	}
+	if parts := strings.Split(stats.NetIO, "/"); len(parts) == 2 {
+		u.NetworkRxBytes = uint64(parseDockerSize(strings.TrimSpace(parts[0])) * 1024 * 1024)
+		u.NetworkTxBytes = uint64(parseDockerSize(strings.TrimSpace(parts[1])) * 1024 * 1024)
 	}
 	return u, true
 }

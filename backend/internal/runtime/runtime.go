@@ -38,10 +38,12 @@ type Spec struct {
 }
 
 type Usage struct {
-	PID           int     `json:"pid"`
-	MemoryMB      float64 `json:"memory_mb"`
-	CPUPercent    float64 `json:"cpu_percent"`
-	UptimeSeconds int64   `json:"uptime_seconds"`
+	PID            int     `json:"pid"`
+	MemoryMB       float64 `json:"memory_mb"`
+	CPUPercent     float64 `json:"cpu_percent"`
+	UptimeSeconds  int64   `json:"uptime_seconds"`
+	NetworkRxBytes uint64  `json:"network_rx_bytes"`
+	NetworkTxBytes uint64  `json:"network_tx_bytes"`
 }
 
 type ExitFunc func(id string, pid int, err error, intentional bool)
@@ -414,6 +416,23 @@ func (m *Manager) StopProcess(id string) error {
 	return nil
 }
 
+func (m *Manager) KillProcess(id string) error {
+	m.mu.Lock()
+	p, ok := m.procs[id]
+	if ok {
+		p.intentional = true
+	}
+	m.mu.Unlock()
+	if !ok {
+		return nil
+	}
+	_ = syscall.Kill(-p.pid, syscall.SIGKILL)
+	for i := 0; i < 50 && m.Running(id); i++ {
+		time.Sleep(100 * time.Millisecond)
+	}
+	return nil
+}
+
 func (m *Manager) Usage(id string) (Usage, bool) {
 	m.mu.Lock()
 	p, ok := m.procs[id]
@@ -423,6 +442,7 @@ func (m *Manager) Usage(id string) (Usage, bool) {
 	}
 	u := sampleGroup(p.pid)
 	u.PID = p.pid
+	u.NetworkRxBytes, u.NetworkTxBytes = networkTotals()
 	u.UptimeSeconds = int64(time.Since(p.startedAt).Seconds())
 
 	m.mu.Lock()

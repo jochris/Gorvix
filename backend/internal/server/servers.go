@@ -389,9 +389,26 @@ func (s *Server) stopServer(srv database.Server) error {
 	return s.db.SetServerState(srv.ID, database.StatusStopped, 0)
 }
 
+func (s *Server) killServer(srv database.Server) error {
+	if srv.RuntimeMode == "docker" {
+		if err := runtime.KillDocker(srv.ID); err != nil && !errors.Is(err, runtime.ErrDockerUnavailable) {
+			return err
+		}
+		s.console.Broadcast(srv.ID, console.Line{
+			Stream: "system", Text: "[gorvix] server dihentikan paksa (docker)",
+		})
+	} else {
+		if !s.runtime.Running(srv.ID) && srv.PID > 0 {
+			_ = s.runtime.Reattach(s.specFor(srv), srv.PID)
+		}
+		_ = s.runtime.KillProcess(srv.ID)
+	}
+	return s.db.SetServerState(srv.ID, database.StatusStopped, 0)
+}
+
 func (s *Server) serverAction(action string) echo.HandlerFunc {
 	perm := map[string]string{
-		"start": permPowerStart, "stop": permPowerStop, "restart": permPowerRestart,
+		"start": permPowerStart, "stop": permPowerStop, "restart": permPowerRestart, "kill": permPowerStop,
 	}[action]
 	return func(c echo.Context) error {
 		srv, _, ok := s.loadServerPerm(c, perm)
@@ -416,6 +433,8 @@ func (s *Server) serverAction(action string) echo.HandlerFunc {
 			err = s.startServer(srv)
 		case "stop":
 			err = s.stopServer(srv)
+		case "kill":
+			err = s.killServer(srv)
 		case "restart":
 			if err := s.stopServer(srv); err != nil {
 				return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -435,10 +454,10 @@ func (s *Server) serverAction(action string) echo.HandlerFunc {
 		}
 		updated, _ := s.db.GetServer(srv.ID)
 		act := map[string]string{
-			"start": actServerStart, "stop": actServerStop, "restart": actServerRestart,
+			"start": actServerStart, "stop": actServerStop, "restart": actServerRestart, "kill": actServerKill,
 		}[action]
 		verb := map[string]string{
-			"start": "dinyalakan", "stop": "dimatikan", "restart": "di-restart",
+			"start": "dinyalakan", "stop": "dimatikan", "restart": "di-restart", "kill": "dimatikan paksa",
 		}[action]
 		s.logActivity(currentUser(c), act,
 			fmt.Sprintf("server %q %s", srv.Name, verb))

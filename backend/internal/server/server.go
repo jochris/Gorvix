@@ -83,6 +83,7 @@ func New(cfg config.Config, db *database.DB) *Server {
 	api.POST("/servers/:id/start", s.serverAction("start"), s.requireAuth)
 	api.POST("/servers/:id/stop", s.serverAction("stop"), s.requireAuth)
 	api.POST("/servers/:id/restart", s.serverAction("restart"), s.requireAuth)
+	api.POST("/servers/:id/kill", s.serverAction("kill"), s.requireAuth)
 	api.GET("/servers/:id/console", s.serverConsole, s.requireAuth)
 	api.GET("/servers/:id/files", s.listFiles, s.requireAuth)
 	api.POST("/servers/:id/files", s.createFile, s.requireAuth)

@@ -1,9 +1,8 @@
-import { ArrowDownToLine, Eraser } from 'lucide-react'
+import { ArrowDownToLine, Eraser, SendHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ServerStatus } from '../lib/api'
 import { translateBackendText } from '../lib/translate'
 import { useI18n } from '../lib/i18n'
-import { LABEL_CLASS } from './ui'
 
 type LineKind = 'stdout' | 'stderr' | 'system' | 'system-start' | 'system-exit' | 'command'
 
@@ -150,13 +149,6 @@ function LineText({ text }: { text: string }) {
   )
 }
 
-function formatTime(at: string | undefined, locale: string): string | null {
-  if (!at) return null
-  const date = new Date(at)
-  if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleTimeString(locale, { hour12: false })
-}
-
 interface ConsoleProps {
   serverId: string
   status: ServerStatus
@@ -165,7 +157,7 @@ interface ConsoleProps {
 }
 
 export default function Console({ serverId, status, runtimeMode, canCommand = true }: ConsoleProps) {
-  const { t, locale, lang } = useI18n()
+  const { t, lang } = useI18n()
   const [lines, setLines] = useState<ConsoleLine[]>([])
   const [connection, setConnection] = useState<ConnectionState>('menyambung')
   const [following, setFollowing] = useState(true)
@@ -300,16 +292,26 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
 
   return (
     <section
-      className="-mx-3 mt-3 bg-white/[0.035] px-0 py-3 sm:mx-0 sm:rounded-2xl sm:p-6"
+      className="-mx-3 mt-2 bg-black sm:mx-0 sm:rounded-lg"
       aria-label={t('Console')}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-3 sm:px-0">
-        <p className={LABEL_CLASS}>{t('Console')}</p>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <span className="flex items-center gap-1.5 text-[13px] text-[#a1a1aa]">
+      <div className="flex items-center justify-between gap-3 px-3 pb-1 pt-2.5">
+        <span
+          className={`rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${
+            running
+              ? 'bg-emerald-500/15 text-emerald-400'
+              : status === 'error'
+                ? 'bg-red-500/15 text-red-400'
+                : 'bg-white/10 text-zinc-400'
+          }`}
+        >
+          {running ? 'Running' : status === 'error' ? 'Error' : 'Stopped'}
+        </span>
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-1.5 text-[11px] text-[#71717a]">
             <span
               aria-hidden="true"
-              className={`h-2 w-2 rounded-full ${
+              className={`h-1.5 w-1.5 rounded-full ${
                 connected ? 'bg-[#00fa9a]' : connection === 'menyambung' ? 'bg-amber-400' : 'bg-[#f51313]'
               }`}
             />
@@ -322,19 +324,19 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
           <button
             type="button"
             onClick={() => setLines([])}
-            className="flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 text-[13px] font-medium text-[#ededed] transition-colors hover:bg-white/[0.1]"
+            className="flex items-center gap-1 text-[11px] text-[#a1a1aa] transition-colors hover:text-[#ededed]"
           >
-            <Eraser size={13} strokeWidth={1.75} />
+            <Eraser size={11} strokeWidth={1.75} />
             {t('Bersihkan')}
           </button>
         </div>
       </div>
 
-      <div className="relative mt-3">
+      <div className="relative">
         <div
           ref={scrollRef}
           onScroll={onScroll}
-          className="h-[52dvh] max-h-96 min-h-56 overflow-x-hidden overflow-y-auto bg-black/40 px-2 py-2 font-mono text-[10.5px] leading-[1.3] sm:h-96 sm:rounded-2xl sm:px-3 sm:text-[12.5px] sm:leading-[1.35]"
+          className="h-[44dvh] max-h-[420px] min-h-64 overflow-x-hidden overflow-y-auto bg-black px-3 py-2 font-mono text-[10.5px] leading-[1.5] sm:h-[380px] sm:text-[12px]"
         >
           {lines.length === 0 ? (
             <p className="text-[#71717a]">
@@ -343,37 +345,31 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
                 : t('Server berhenti. Output terakhir bakal tampil di sini.')}
             </p>
           ) : (
-            lines.map((line) => {
-              const time = formatTime(line.at, locale)
-              return (
-                <div
-                  key={line.id}
-                  data-kind={line.kind}
-                  className={`flex min-w-0 gap-2 rounded px-1 -mx-1 sm:gap-3 ${
-                    line.kind === 'stderr' ? 'bg-red-500/[0.06]' : ''
-                  }`}
-                >
-                  {time && <span className="hidden shrink-0 text-[#52525b] min-[420px]:block">{time}</span>}
-                  <span className={`min-w-0 flex-1 whitespace-pre-wrap break-all ${lineClass(line)}`}>
-                    {line.kind === 'command' ? '> ' : ''}
-                    <LineText
-                      text={
-                        line.kind.startsWith('system') || line.stream === 'error'
-                          ? translateBackendText(line.text, lang)
-                          : line.text
-                      }
-                    />
-                  </span>
-                </div>
-              )
-            })
+            lines.map((line) => (
+              <div
+                key={line.id}
+                data-kind={line.kind}
+                className={`min-w-0 whitespace-pre-wrap break-all ${
+                  line.kind === 'stderr' ? 'bg-red-500/[0.06]' : ''
+                } ${lineClass(line)}`}
+              >
+                {line.kind === 'command' ? '> ' : ''}
+                <LineText
+                  text={
+                    line.kind.startsWith('system') || line.stream === 'error'
+                      ? translateBackendText(line.text, lang)
+                      : line.text
+                  }
+                />
+              </div>
+            ))
           )}
         </div>
         {!following && (
           <button
             type="button"
             onClick={jumpToBottom}
-            className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[13px] font-medium text-black transition-colors hover:bg-white/85"
+            className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12px] font-medium text-black transition-colors hover:bg-white/85"
           >
             <ArrowDownToLine size={13} strokeWidth={1.75} />
             {t('Ke bawah')}
@@ -382,41 +378,42 @@ export default function Console({ serverId, status, runtimeMode, canCommand = tr
       </div>
 
       {!canCommand ? (
-        <p className="mt-3 px-3 text-[13px] text-[#71717a] sm:px-0">
+        <p className="bg-white/[0.03] px-3 py-2.5 text-[12px] text-[#71717a]">
           {t('Kamu cuma bisa lihat console server ini, kirim command tidak diizinkan.')}
         </p>
       ) : (
-      <form onSubmit={send} className="mt-3 flex items-center gap-2 px-3 sm:px-0">
-        <span aria-hidden="true" className="font-mono text-[12px] text-[#71717a]">
-          &gt;
-        </span>
-        <input
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={onInputKeyDown}
-          disabled={!canSend}
-          placeholder={
-            !connected
-              ? t('Console belum terhubung')
-              : running
-                ? t('Ketik command lalu Enter')
-                : t('Server berhenti, command tidak bisa dikirim')
-          }
-          className="min-w-0 flex-1 rounded-2xl bg-white/[0.035] px-3 py-2 font-mono text-[11px] text-[#ededed] outline-none transition-colors placeholder:font-sans placeholder:text-[11px] placeholder:text-[#71717a] focus:bg-white/[0.07] disabled:opacity-50 sm:px-3.5 sm:text-[12.5px]"
-          aria-label={t('Command console')}
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <button
-          type="submit"
-          disabled={!canSend || !input.trim()}
-          className="shrink-0 rounded-full bg-white px-3.5 py-2 text-[12.5px] font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white sm:px-4"
-        >
-          {t('Kirim')}
-        </button>
-      </form>
+        <form onSubmit={send} className="flex items-center gap-2 bg-white/[0.03] px-3 py-2">
+          <span aria-hidden="true" className="shrink-0 font-mono text-[11px] text-[#52525b]">
+            &gt;&gt;
+          </span>
+          <input
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={onInputKeyDown}
+            disabled={!canSend}
+            placeholder={
+              !connected
+                ? t('Console belum terhubung')
+                : running
+                  ? t('Ketik command lalu Enter')
+                  : t('Server berhenti, command tidak bisa dikirim')
+            }
+            className="min-w-0 flex-1 bg-transparent font-mono text-[11px] text-[#ededed] outline-none placeholder:font-mono placeholder:text-[11px] placeholder:text-[#52525b] disabled:opacity-50 sm:text-[12px]"
+            aria-label={t('Command console')}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <button
+            type="submit"
+            disabled={!canSend || !input.trim()}
+            aria-label={t('Kirim')}
+            className="shrink-0 rounded-md p-1.5 text-[#a1a1aa] transition-colors hover:bg-white/[0.07] hover:text-[#ededed] disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <SendHorizontal size={14} strokeWidth={1.75} />
+          </button>
+        </form>
       )}
-      <p className="mt-3 px-3 text-[12px] text-[#71717a] sm:px-0 sm:text-[13px]">
+      <p className="px-3 py-2 text-[11px] leading-4 text-[#52525b]">
         {runtimeMode === 'docker'
           ? t('Mode Docker: log dari container, command dikirim ke stdin container.')
           : t('Command dikirim ke stdin proses. Server yang jalan dari sebelum backend restart perlu di-restart dulu biar bisa terima command.')}

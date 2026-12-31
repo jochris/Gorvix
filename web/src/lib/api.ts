@@ -279,6 +279,8 @@ export interface ServerUsage {
   memory_mb: number
   cpu_percent: number
   uptime_seconds: number
+  network_rx_bytes?: number
+  network_tx_bytes?: number
 }
 
 export interface GorvixServer {
@@ -411,7 +413,7 @@ export async function fetchActivity(limit = 100): Promise<ActivityEntry[]> {
 
 export async function serverAction(
   id: string,
-  action: 'start' | 'stop' | 'restart',
+  action: 'start' | 'stop' | 'restart' | 'kill',
 ): Promise<GorvixServer> {
   const data = await request<{ server: GorvixServer }>(`/api/servers/${id}/${action}`, {
     method: 'POST',

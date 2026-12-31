@@ -2,7 +2,7 @@ import { ArrowLeft, Check } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Backups from '../components/Backups'
 import { CloneDialog } from '../components/Clone'
-import { PowerGroup, ServerMenu, type PowerAction } from '../components/Actions'
+import { ConsolePowerBar, PowerGroup, ServerMenu, type PowerAction } from '../components/Actions'
 import Console from '../components/Console'
 import Databases from '../components/Databases'
 import Files from '../components/Files'
@@ -111,8 +111,14 @@ export default function ServerDetail({
       setServer(data)
       const point: UsagePoint =
         data.status === 'running' && data.usage
-          ? { cpu: data.usage.cpu_percent, memory: data.usage.memory_mb }
-          : { cpu: 0, memory: 0 }
+          ? {
+              cpu: data.usage.cpu_percent,
+              memory: data.usage.memory_mb,
+              rx: data.usage.network_rx_bytes ?? 0,
+              tx: data.usage.network_tx_bytes ?? 0,
+              at: Date.now(),
+            }
+          : { cpu: 0, memory: 0, rx: 0, tx: 0, at: Date.now() }
       setUsageHistory((prev) => [...prev, point].slice(-60))
     } catch (err) {
       if (seq === loadSeqRef.current) {
@@ -185,16 +191,46 @@ export default function ServerDetail({
     )
   }
 
+  const detailsBlock = server ? (
+          <details className="group mt-2 rounded-2xl bg-white/[0.035] px-3 py-1 sm:mt-3 sm:px-4 sm:py-2.5">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center text-[13px] font-medium text-[#a1a1aa] transition-colors hover:text-[#ededed] [&::-webkit-details-marker]:hidden sm:min-h-0">
+              {t('Detail teknis')}
+            </summary>
+            <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-2 pb-1 sm:mt-3 sm:grid-cols-2 sm:gap-y-3">
+              <div className="min-w-0">
+                <dt className={LABEL_CLASS}>{t('Startup command')}</dt>
+                <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
+                  {server.startup_command}
+                </dd>
+              </div>
+              <div>
+                <dt className={LABEL_CLASS}>{t('PID')}</dt>
+                <dd className="mt-1 font-mono text-[13px] text-[#ededed]">
+                  {server.pid || '-'}
+                </dd>
+              </div>
+              <div className="min-w-0 sm:col-span-2">
+                <dt className={LABEL_CLASS}>{t('Folder server')}</dt>
+                <dd className="mt-1 break-all font-mono text-[13px] text-[#ededed]">
+                  {server.workdir}
+                </dd>
+              </div>
+            </dl>
+          </details>
+  ) : null
+
   return (
     <Layout user={user} page="servers" title={t('Servers')} onNavigate={onNavigate} onLogout={onLogout} filesActive={effectiveTab === 'files'} onOpenFiles={() => onTabChange('files')} activeServerTab={effectiveTab} onOpenServerTab={onTabChange}>
-      <button
-        type="button"
-        onClick={onBack}
-        className="flex items-center gap-1 text-[13px] leading-5 text-[#a1a1aa] transition-colors hover:text-[#ededed] sm:gap-1.5 sm:text-sm"
-      >
-        <ArrowLeft size={15} strokeWidth={1.75} />
-        {t('Semua server')}
-      </button>
+      {effectiveTab !== 'console' && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center gap-1 text-[13px] leading-5 text-[#a1a1aa] transition-colors hover:text-[#ededed] sm:gap-1.5 sm:text-sm"
+        >
+          <ArrowLeft size={15} strokeWidth={1.75} />
+          {t('Semua server')}
+        </button>
+      )}
 
       {error && (
         <p className="mt-3 rounded-2xl bg-[#f51313]/10 px-3 py-2.5 text-[13px] text-[#ededed] sm:mt-4 sm:px-4 sm:py-3">
@@ -213,6 +249,50 @@ export default function ServerDetail({
         <ListSkeleton rows={3} />
       ) : (
         <>
+          {effectiveTab === 'console' ? (
+            <div>
+              <div className="flex min-w-0 items-center justify-between gap-3">
+                <p className="min-w-0 truncate text-[11px] text-[#71717a]">
+                  {t('Panel')} <span className="text-[#52525b]">/</span>{' '}
+                  <span className="text-[#a1a1aa]">{server.name}</span>{' '}
+                  <span className="text-[#52525b]">/</span> {t('Console')}
+                </p>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={onBack}
+                    className="flex items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition-colors hover:bg-white/85"
+                  >
+                    <ArrowLeft size={12} strokeWidth={2} />
+                    {t('Semua server')}
+                  </button>
+                  <ServerMenu
+                    server={server}
+                    busy={busy !== null}
+                    canClone={user.role === 'admin'}
+                    onClone={() => setCloneOpen(true)}
+                    onDelete={() => void remove()}
+                  />
+                </div>
+              </div>
+              <p className="mt-4 text-[10px] font-medium uppercase tracking-[0.14em] text-[#71717a]">
+                {server.egg} <span className="text-[#52525b]">·</span> Port :{server.port}
+              </p>
+              <h1 className="mt-0.5 flex min-w-0 items-center gap-2 text-xl font-semibold tracking-tight text-[#ededed]">
+                <span className="min-w-0 truncate">{server.name}</span>
+                {server.access_role === 'subuser' && (
+                  <span className="shrink-0 rounded-full bg-amber-400/10 px-2 py-0.5 text-[11px] font-medium text-amber-400">
+                    {t('Subuser')}
+                  </span>
+                )}
+              </h1>
+              {server.access_role === 'subuser' && server.owner_email && (
+                <p className="mt-0.5 text-xs text-[#a1a1aa]">
+                  {t('owner')} {server.owner_email}
+                </p>
+              )}
+            </div>
+          ) : (
           <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2.5 rounded-2xl bg-white/[0.035] px-3 py-2.5 sm:mt-4 sm:flex-nowrap sm:gap-x-3 sm:px-4 sm:py-3">
             <div className="order-1 flex min-w-0 flex-1 items-baseline gap-2 sm:block">
               <h1 className="flex min-w-0 items-center gap-2 text-[16px] font-medium tracking-tight text-[#ededed] sm:gap-2.5 sm:text-xl">
@@ -255,6 +335,9 @@ export default function ServerDetail({
             </div>
           </div>
 
+          )}
+
+          {effectiveTab !== 'console' && (
           <details className="group mt-2 rounded-2xl bg-white/[0.035] px-3 py-1 sm:mt-3 sm:px-4 sm:py-2.5">
             <summary className="flex min-h-9 cursor-pointer list-none items-center text-[13px] font-medium text-[#a1a1aa] transition-colors hover:text-[#ededed] [&::-webkit-details-marker]:hidden sm:min-h-0">
               {t('Detail teknis')}
@@ -280,6 +363,7 @@ export default function ServerDetail({
               </div>
             </dl>
           </details>
+          )}
 
           <div
             ref={tabBarRef}
@@ -307,6 +391,17 @@ export default function ServerDetail({
 
           {effectiveTab === 'console' && (
             <>
+              <div className="mt-3">
+                <ConsolePowerBar
+                  server={server}
+                  busyAction={
+                    busy === 'start' || busy === 'restart' || busy === 'stop' || busy === 'kill'
+                      ? busy
+                      : null
+                  }
+                  onAction={(action) => void act(action)}
+                />
+              </div>
               <Console
                 serverId={server.id}
                 status={server.status}
@@ -314,6 +409,7 @@ export default function ServerDetail({
                 canCommand={serverHasPermission(server, 'console.command')}
               />
               <Usage server={server} history={usageHistory} />
+              <div className="mt-2">{detailsBlock}</div>
             </>
           )}
           {effectiveTab === 'files' && (

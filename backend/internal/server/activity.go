@@ -17,6 +17,7 @@ const (
 	actServerStart       = "server.start"
 	actServerStop        = "server.stop"
 	actServerRestart     = "server.restart"
+	actServerKill        = "server.kill"
 	actServerClone       = "server.clone"
 	actServerUpdate      = "server.update"
 	actBackupCreate      = "backup.create"
